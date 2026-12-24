@@ -183,6 +183,17 @@ public sealed class PostgresRlsIntegrationTests
             Assert.Equal(createdStore.Id, createdAudit.StoreId);
             Assert.Equal(createdStore.Id, createdAudit.ResourceId);
             createdAuditId = createdAudit.Id;
+            var onboardingExecutor = new StoreOnboardingExecutor(accessExecutor);
+            var onboarding = await onboardingExecutor.GetProgressAsync(userD, createdStore.Id);
+            Assert.Equal(10, onboarding.TotalSteps);
+            Assert.Equal(1, onboarding.CompletedSteps);
+            Assert.Equal("completed", onboarding.Steps.Single(step => step.StepKey == "store_created").Status);
+            var deferredStep = await onboardingExecutor.UpdateProgressAsync(userD, createdStore.Id, "activity", "deferred");
+            Assert.Equal("deferred", deferredStep!.Status);
+            await Assert.ThrowsAsync<ArgumentException>(() =>
+                onboardingExecutor.UpdateProgressAsync(userD, createdStore.Id, "activity", "completed"));
+            await Assert.ThrowsAsync<StoreAccessDeniedException>(() =>
+                onboardingExecutor.GetProgressAsync(userA, createdStore.Id));
         }
 
         await using (var auditConnection = new NpgsqlConnection(connectionString))
