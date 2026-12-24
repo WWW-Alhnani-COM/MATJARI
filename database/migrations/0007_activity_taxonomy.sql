@@ -15,7 +15,10 @@ CREATE TABLE public.activity_categories (
     updated_at timestamptz NOT NULL,
     CONSTRAINT fk_activity_categories_parent FOREIGN KEY (parent_id)
         REFERENCES public.activity_categories (id) ON DELETE RESTRICT,
-        ((level = 1 AND parent_id IS NULL) OR (level IN (2, 3) AND parent_id IS NOT NULL)),
+    CONSTRAINT ck_activity_categories_level_parent CHECK (
+        (level = 1 AND parent_id IS NULL) OR
+        (level IN (2, 3) AND parent_id IS NOT NULL)
+    )
 );
 CREATE UNIQUE INDEX ux_activity_categories_root_key
     ON public.activity_categories (key) WHERE parent_id IS NULL;
