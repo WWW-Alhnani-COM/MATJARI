@@ -11,6 +11,15 @@ The ASP.NET Core API currently exposes:
 - `GET /api/v1/auth/sessions`: lists active sessions for the current account.
 - `DELETE /api/v1/auth/sessions/{sessionId}`: revokes one of the current account's sessions.
 
+## Host-to-store resolution
+- With a database connection configured, middleware normalizes the incoming Host as a DNS hostname, including IDN-to-ASCII conversion.
+- A host maps to a store only when `store_domains.verification_status = 'verified'` and `ssl_status = 'active'`.
+- Resolution uses the narrow PostgreSQL verified-host SELECT policy before tenant context exists; it never trusts a caller-supplied store ID.
+- Platform subdomains and custom domains use the same registry. Store provisioning must create platform-subdomain records as verified and TLS-active.
+- Unknown, pending, failed, malformed, IP-literal and non-TLS-active hosts do not establish tenant context.
+- The middleware clears request tenant context after the downstream pipeline completes.
+- Tenant context is routing metadata, not authorization. Merchant operations must verify ownership/membership and run database work through the transaction-local tenant executor.
+
 ## Authentication and sessions
 - Passwords use PBKDF2-HMAC-SHA256, a unique random salt and a 600,000-iteration work factor.
 - The browser receives a cryptographically random opaque token in an HttpOnly cookie. PostgreSQL stores only its SHA-256 hash.
@@ -23,12 +32,12 @@ The ASP.NET Core API currently exposes:
 ## Client flow
 1. Call `GET /api/v1/auth/csrf` and retain `requestToken` in memory.
 2. Send it in `X-CSRF-TOKEN` on registration, login, logout and other unsafe API calls.
-3. Send browser requests with credentials enabled so the HttpOnly cookie is included.
+3. Send browser requests with credentials enabled so the HttpOnly session cookie is included.
 4. Call `GET /api/v1/auth/me` to restore the current account after reload.
 
 The antiforgery cookie is HttpOnly; JavaScript only handles the returned request token. Production cookies require HTTPS. Development uses non-Secure cookies for localhost.
 
 ## Not yet implemented
-Verified-host tenant resolution, store membership authorization, branch-scoped RBAC, email verification delivery, MFA, account recovery, account lockout and platform-admin access are not implemented. Account authentication alone is not authorization to any store. No tenant-owned merchant operations are exposed yet.
+Store membership authorization, branch-scoped RBAC, email verification delivery, MFA, account recovery, account lockout, platform-admin access, CORS allow-listing and trusted proxy forwarding are not implemented. Account authentication and host resolution alone do not authorize any store operation.
 
 Liveness is not a readiness check for PostgreSQL or external dependencies.

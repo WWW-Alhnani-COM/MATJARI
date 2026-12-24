@@ -91,6 +91,16 @@ public sealed class PostgresRlsIntegrationTests
         Assert.Equal(0L, await ScalarLongAsync(connection, transaction,
             "SELECT count(*) FROM store_domains WHERE hostname = @hostname", ("hostname", pendingHost)));
 
+        var resolverOptions = new DbContextOptionsBuilder<MatjariDbContext>().UseNpgsql(connection).Options;
+        await using (var resolverContext = new MatjariDbContext(resolverOptions, new TenantContext()))
+        {
+            await resolverContext.Database.UseTransactionAsync(transaction);
+            var resolver = new StoreHostResolver(resolverContext);
+            Assert.Equal(storeB, await resolver.ResolveStoreIdAsync(verifiedHost));
+            Assert.Null(await resolver.ResolveStoreIdAsync(pendingHost));
+            Assert.Null(await resolver.ResolveStoreIdAsync("bad..hostname"));
+        }
+
         await ExecuteAsync(connection, transaction,
             "SELECT set_config('app.current_tenant_id', @tenant, true)",
             ("tenant", storeA.ToString()));

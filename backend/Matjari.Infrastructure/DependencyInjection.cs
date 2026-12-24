@@ -12,6 +12,8 @@ public static class DependencyInjection
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
         services.AddScoped<TenantContext>();
         services.AddScoped<ITenantContext>(provider => provider.GetRequiredService<TenantContext>());
+        services.AddScoped<ITenantContextAccessor>(provider => provider.GetRequiredService<TenantContext>());
+        services.AddScoped<IStoreHostResolver, StoreHostResolver>();
         services.AddDbContext<MatjariDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<TenantTransactionExecutor>();
         services.AddSingleton<PasswordHashService>();

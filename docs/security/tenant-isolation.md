@@ -55,3 +55,12 @@ ALTER TABLE order_items
 - Audit privilege changes, refunds, inventory adjustments, domain changes and administrative access.
 - Rotate integration secrets and support revocation.
 - Security tests must run in CI and against a real PostgreSQL instance; mocks alone do not prove RLS behavior.
+
+
+## Verified host-to-tenant resolution
+- Normalize the incoming Host as a DNS name using IDN-to-ASCII; reject malformed names and IP literals.
+- Establish tenant context only from a unique `store_domains` record with `verification_status = 'verified'` and `ssl_status = 'active'`.
+- Use `IgnoreQueryFilters()` only to bypass the EF convenience filter; PostgreSQL RLS remains active and permits only verified-host SELECT rows before tenant context exists.
+- Clear request-scoped tenant context after the request pipeline.
+- Treat resolved tenant context as routing metadata, not authorization. Ownership/membership and permission checks remain mandatory before merchant operations.
+- Platform-managed subdomains and custom domains share the same registry; provisioning must create platform-subdomain mappings as verified/TLS-active records.
