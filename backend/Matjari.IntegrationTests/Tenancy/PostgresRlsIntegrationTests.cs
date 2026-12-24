@@ -88,6 +88,8 @@ public sealed class PostgresRlsIntegrationTests
         await InsertRoleAsync(connection, roleA, storeA);
         await InsertRoleAsync(connection, roleB, storeB);
         var storeReadPermissionId = await GetPermissionIdAsync(connection, "store.read");
+        var storeManagePermissionId = await GetPermissionIdAsync(connection, "store.manage");
+        Assert.NotEqual(Guid.Empty, storeManagePermissionId);
         await InsertMembershipAsync(connection, membershipC, storeB, userC, "suspended");
         await InsertMembershipRoleAsync(connection, storeB, membershipB, roleB);
         await InsertMembershipRoleAsync(connection, storeB, membershipC, roleB);
@@ -134,6 +136,20 @@ public sealed class PostgresRlsIntegrationTests
             "SELECT count(*) FROM roles WHERE store_id = @store", ("store", storeB)));
         Assert.Equal(1L, await ScalarLongAsync(connection, transaction,
             "SELECT count(*) FROM store_ownerships WHERE store_id = @store", ("store", storeA)));
+
+        await ExecuteAsync(connection, transaction,
+            "INSERT INTO store_onboarding_steps (store_id, step_key, sort_order, status, is_required, updated_at) VALUES (@store, 'activity', 1, 'pending', true, now())",
+            ("store", storeA));
+        await ExecuteAsync(connection, transaction,
+            "SELECT set_config('app.current_tenant_id', @tenant, true)",
+            ("tenant", storeB.ToString()));
+        Assert.Equal(0L, await ScalarLongAsync(connection, transaction,
+            "SELECT count(*) FROM store_onboarding_steps WHERE store_id = @store", ("store", storeA)));
+        await ExecuteAsync(connection, transaction,
+            "SELECT set_config('app.current_tenant_id', @tenant, true)",
+            ("tenant", storeA.ToString()));
+        Assert.Equal(1L, await ScalarLongAsync(connection, transaction,
+            "SELECT count(*) FROM store_onboarding_steps WHERE store_id = @store", ("store", storeA)));
 
         await ExecuteAsync(connection, transaction, "SAVEPOINT cross_tenant_write");
         var rlsException = await Assert.ThrowsAsync<PostgresException>(() =>
