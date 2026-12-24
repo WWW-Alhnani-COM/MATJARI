@@ -30,19 +30,17 @@ public sealed class StoreActivityExecutor(StoreAccessExecutor accessExecutor)
         CancellationToken cancellationToken = default) =>
         accessExecutor.ExecuteAsync(userId, storeId, "store.manage", async (db, ct) =>
         {
-            var category = await db.ActivityCategories.AsNoTracking()
-                .SingleOrDefaultAsync(item => item.Id == activityCategoryId, ct);
-            if (category is null || !category.IsActive || !category.IsSelectable)
+            var categories = await db.ActivityCategories.AsNoTracking()
+                .ToDictionaryAsync(item => item.Id, ct);
+            if (ActivitySelectionValidator.Validate(categories, activityCategoryId) != ActivitySelectionValidation.Valid)
                 throw new InvalidActivitySelectionException();
+            var category = categories[activityCategoryId];
 
             var profileKey = category.Key;
             var parentId = category.ParentId;
-            while (parentId is not null)
+            while (parentId is Guid id)
             {
-                var parent = await db.ActivityCategories.AsNoTracking()
-                    .SingleOrDefaultAsync(item => item.Id == parentId.Value, ct);
-                if (parent is null || !parent.IsActive)
-                    throw new InvalidActivitySelectionException();
+                var parent = categories[id];
                 profileKey = parent.Key;
                 parentId = parent.ParentId;
             }
