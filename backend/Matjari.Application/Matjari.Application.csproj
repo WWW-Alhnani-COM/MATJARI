@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><RootNamespace>Matjari.Application</RootNamespace></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../Matjari.Domain/Matjari.Domain.csproj" /></ItemGroup>
+</Project>

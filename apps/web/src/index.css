@@ -1,0 +1,10 @@
+@import "tailwindcss";
+@import "@matjari/design-system/tokens.css";
+
+:root{font-family:"IBM Plex Sans Arabic","Inter",system-ui,sans-serif;color:var(--color-ink);background:var(--color-canvas);font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+*{box-sizing:border-box}
+html{min-width:320px;scroll-behavior:smooth}
+body{min-width:320px;margin:0}
+a{color:inherit;text-decoration:none}
+a{-webkit-tap-highlight-color:transparent}
+::selection{color:#fff;background:#d11a32}

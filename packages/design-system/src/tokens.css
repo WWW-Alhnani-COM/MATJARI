@@ -1,0 +1,16 @@
+@theme inline {
+  --color-primary: #d11a32;
+  --color-ink: #111111;
+  --color-foreground: #111111;
+  --color-canvas: #ffffff;
+  --color-surface: #f5f5f5;
+  --color-line: #e7e7e7;
+  --color-muted: #737373;
+}
+:root {
+  color-scheme: light;
+  --matjari-primary: #d11a32;
+  --matjari-ink: #111111;
+  --matjari-white: #ffffff;
+  --matjari-gray: #737373;
+}
