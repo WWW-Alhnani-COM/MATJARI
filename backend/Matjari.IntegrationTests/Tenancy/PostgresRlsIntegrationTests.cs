@@ -154,15 +154,29 @@ public sealed class PostgresRlsIntegrationTests
             "INSERT INTO store_onboarding_steps (store_id, step_key, sort_order, status, is_required, updated_at) VALUES (@store, 'activity', 1, 'pending', true, now())",
             ("store", storeA));
         await ExecuteAsync(connection, transaction,
+            "INSERT INTO store_activity_selections (store_id, activity_category_id, selected_at) VALUES (@store, '20000000-0000-4000-8000-000000000001', now())",
+            ("store", storeA));
+        await ExecuteAsync(connection, transaction,
             "SELECT set_config('app.current_tenant_id', @tenant, true)",
             ("tenant", storeB.ToString()));
         Assert.Equal(0L, await ScalarLongAsync(connection, transaction,
             "SELECT count(*) FROM store_onboarding_steps WHERE store_id = @store", ("store", storeA)));
+        Assert.Equal(0L, await ScalarLongAsync(connection, transaction,
+            "SELECT count(*) FROM store_activity_selections WHERE store_id = @store", ("store", storeA)));
+        await ExecuteAsync(connection, transaction, "SAVEPOINT cross_tenant_activity_selection");
+        var crossTenantSelection = await Assert.ThrowsAsync<PostgresException>(() =>
+            ExecuteAsync(connection, transaction,
+                "INSERT INTO store_activity_selections (store_id, activity_category_id, selected_at) VALUES (@store, '20000000-0000-4000-8000-000000000001', now())",
+                ("store", storeA)));
+        Assert.Equal("42501", crossTenantSelection.SqlState);
+        await ExecuteAsync(connection, transaction, "ROLLBACK TO SAVEPOINT cross_tenant_activity_selection");
         await ExecuteAsync(connection, transaction,
             "SELECT set_config('app.current_tenant_id', @tenant, true)",
             ("tenant", storeA.ToString()));
         Assert.Equal(1L, await ScalarLongAsync(connection, transaction,
             "SELECT count(*) FROM store_onboarding_steps WHERE store_id = @store", ("store", storeA)));
+        Assert.Equal(1L, await ScalarLongAsync(connection, transaction,
+            "SELECT count(*) FROM store_activity_selections WHERE store_id = @store", ("store", storeA)));
 
         await ExecuteAsync(connection, transaction, "SAVEPOINT cross_tenant_write");
         var rlsException = await Assert.ThrowsAsync<PostgresException>(() =>
