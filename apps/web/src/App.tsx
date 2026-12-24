@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
 
 type AuthUser = { id: string; email: string; emailVerified: boolean; status: string };
 type OnboardingStep = { stepKey: string; sortOrder: number; status: "pending" | "in_progress" | "deferred" | "completed"; isRequired: boolean; updatedAt: string; completedAt: string | null };
@@ -69,7 +70,7 @@ export default function App() {
     return () => { active = false; };
   }, [loadProgress]);
 
-  const submitAuth = async (event: React.FormEvent) => {
+  const submitAuth = async (event: FormEvent) => {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
       const response = await fetch(`${API}/api/v1/auth/${authMode === "register" ? "register" : "login"}`, {
