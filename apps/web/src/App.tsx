@@ -46,6 +46,7 @@ export default function App() {
   const [store, setStore] = useState<StoreCreated | null>(null);
   const [progress, setProgress] = useState<OnboardingProgress | null>(null);
   const [activities, setActivities] = useState<ActivityOption[]>([]);
+  const [selectedActivityId, setSelectedActivityId] = useState("");
   const [savedActivity, setSavedActivity] = useState<SelectedActivity | null>(null);
   const [activityLocale, setActivityLocale] = useState<"ar" | "en">("ar");
   const [primaryActivityId, setPrimaryActivityId] = useState("");
@@ -75,10 +76,13 @@ export default function App() {
     setProgress(await progressResponse.json());
     if (activityResponse.status === 204) {
       setSavedActivity(null);
+      setSelectedActivityId("");
       setPrimaryActivityId(""); setSecondaryActivityId(""); setSpecialtyActivityId("");
     } else {
       if (!activityResponse.ok) throw new Error(await readError(activityResponse));
-      setSavedActivity(await activityResponse.json());
+      const selected: SelectedActivity = await activityResponse.json();
+      setSavedActivity(selected);
+      setSelectedActivityId(selected.activityCategoryId);
     }
   }, []);
 
@@ -101,8 +105,8 @@ export default function App() {
   }, [store?.storeId, activityLocale, loadActivityCatalog]);
 
   useEffect(() => {
-    if (!savedActivity || activities.length === 0) return;
-    const selected = activities.find(item => item.id === savedActivity.activityCategoryId);
+    if (!selectedActivityId || activities.length === 0) return;
+    const selected = activities.find(item => item.id === selectedActivityId);
     if (!selected) return;
     if (selected.level === 2) {
       setPrimaryActivityId(selected.parentId ?? "");
@@ -114,12 +118,11 @@ export default function App() {
       setSecondaryActivityId(parent?.id ?? "");
       setSpecialtyActivityId(selected.id);
     }
-  }, [savedActivity, activities]);
+  }, [selectedActivityId, activities]);
 
   const primaryActivities = activities.filter(item => item.level === 1);
   const secondaryActivities = activities.filter(item => item.level === 2 && item.parentId === primaryActivityId);
   const specialtyActivities = activities.filter(item => item.level === 3 && item.parentId === secondaryActivityId);
-  const selectedActivityId = specialtyActivityId || secondaryActivityId;
   const selectedActivity = activities.find(item => item.id === selectedActivityId);
   const canSaveActivity = Boolean(selectedActivity?.isSelectable);
 
@@ -296,17 +299,17 @@ export default function App() {
                             activities.length === 0 ? <p className="rounded-xl bg-surface p-3 text-sm text-muted">لا توجد أنشطة متاحة حالياً.</p> :
                             <div className="grid gap-3 md:grid-cols-3">
                               <label className="block text-xs font-bold">النشاط الرئيسي
-                                <select value={primaryActivityId} onChange={e=>{setPrimaryActivityId(e.target.value);setSecondaryActivityId("");setSpecialtyActivityId("");}} className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-3 text-sm font-normal">
+                                <select value={primaryActivityId} onChange={e=>{setPrimaryActivityId(e.target.value);setSecondaryActivityId("");setSpecialtyActivityId("");setSelectedActivityId("");}} className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-3 text-sm font-normal">
                                   <option value="">اختر النشاط الرئيسي</option>{primaryActivities.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
                                 </select>
                               </label>
                               <label className="block text-xs font-bold">التصنيف الفرعي
-                                <select value={secondaryActivityId} onChange={e=>{setSecondaryActivityId(e.target.value);setSpecialtyActivityId("");}} disabled={!primaryActivityId} className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-3 text-sm font-normal disabled:opacity-50">
+                                <select value={secondaryActivityId} onChange={e=>{setSecondaryActivityId(e.target.value);setSpecialtyActivityId("");setSelectedActivityId(e.target.value);}} disabled={!primaryActivityId} className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-3 text-sm font-normal disabled:opacity-50">
                                   <option value="">اختر التصنيف الفرعي</option>{secondaryActivities.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
                                 </select>
                               </label>
                               <label className="block text-xs font-bold">التخصص
-                                <select value={specialtyActivityId} onChange={e=>setSpecialtyActivityId(e.target.value)} disabled={!secondaryActivityId || specialtyActivities.length===0} className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-3 text-sm font-normal disabled:opacity-50">
+                                <select value={specialtyActivityId} onChange={e=>{setSpecialtyActivityId(e.target.value);setSelectedActivityId(e.target.value || secondaryActivityId);}} disabled={!secondaryActivityId || specialtyActivities.length===0} className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-3 text-sm font-normal disabled:opacity-50">
                                   <option value="">{specialtyActivities.length ? "اختر التخصص" : "لا يوجد تخصص إضافي"}</option>{specialtyActivities.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
                                 </select>
                               </label>
