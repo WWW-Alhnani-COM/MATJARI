@@ -6,10 +6,12 @@ This project owns implementations for external and persistence-facing ports defi
 
 - EF Core 10 is the selected ORM.
 - Npgsql EF Core provider 10.0.4 connects to PostgreSQL.
-- Package versions are centrally pinned in the repository root.
-- PostgreSQL-specific constraints and RLS are explicit migration responsibilities.
+- Package versions are centrally pinned.
+- The initial identity/tenancy migration is an EF Core migration backed by reviewed embedded SQL resources.
+- PostgreSQL-specific composite constraints and RLS policies are explicit in the migration.
 - Tenant query filters are convenience guardrails, not a security boundary.
 - Tenant RLS context is set transaction-locally inside an explicit database transaction.
+- The application role is a non-login group role without BYPASSRLS; deployment must provide a separate restricted runtime login.
 
 ## Other adapters
 

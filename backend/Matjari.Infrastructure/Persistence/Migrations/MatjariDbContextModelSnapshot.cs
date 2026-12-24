@@ -1,0 +1,166 @@
+using Matjari.Domain.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+
+namespace Matjari.Infrastructure.Persistence.Migrations;
+
+[DbContext(typeof(MatjariDbContext))]
+public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
+{
+    public static void BuildSnapshotModel(ModelBuilder modelBuilder) => new MatjariDbContextModelSnapshot().BuildModel(modelBuilder);
+
+    protected override void BuildModel(ModelBuilder modelBuilder)
+    {
+        modelBuilder
+            .HasAnnotation("ProductVersion", "10.0.16")
+            .HasAnnotation("Relational:MaxIdentifierLength", 63);
+
+        NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity<User>(b =>
+        {
+            b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnName("id").HasColumnType("uuid");
+            b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
+            b.Property<string?>("NormalizedEmail").HasMaxLength(320).HasColumnName("normalized_email").HasColumnType("character varying(320)");
+            b.Property<string?>("NormalizedPhone").HasMaxLength(32).HasColumnName("normalized_phone").HasColumnType("character varying(32)");
+            b.Property<string>("Status").IsRequired().HasMaxLength(32).HasColumnName("status").HasColumnType("character varying(32)");
+            b.HasKey("Id");
+            b.HasIndex("NormalizedEmail").IsUnique().HasFilter("\"normalized_email\" IS NOT NULL");
+            b.HasIndex("NormalizedPhone").IsUnique().HasFilter("\"normalized_phone\" IS NOT NULL");
+            b.ToTable("users", t => t.HasCheckConstraint("ck_users_identifier_present", "\"normalized_email\" IS NOT NULL OR \"normalized_phone\" IS NOT NULL"));
+        });
+
+        modelBuilder.Entity<Store>(b =>
+        {
+            b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnName("id").HasColumnType("uuid");
+            b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
+            b.Property<string>("DefaultCurrency").IsRequired().HasMaxLength(3).HasColumnName("default_currency").HasColumnType("character varying(3)");
+            b.Property<string>("DefaultLocale").IsRequired().HasMaxLength(16).HasColumnName("default_locale").HasColumnType("character varying(16)");
+            b.Property<string>("Name").IsRequired().HasMaxLength(160).HasColumnName("name").HasColumnType("character varying(160)");
+            b.Property<string>("Slug").IsRequired().HasMaxLength(80).HasColumnName("slug").HasColumnType("character varying(80)");
+            b.Property<string>("Status").IsRequired().HasMaxLength(32).HasColumnName("status").HasColumnType("character varying(32)");
+            b.HasKey("Id");
+            b.HasIndex("Slug").IsUnique();
+            b.ToTable("stores", t =>
+            {
+                t.HasCheckConstraint("ck_stores_currency_uppercase", "\"default_currency\" = upper(\"default_currency\")");
+                t.HasCheckConstraint("ck_stores_slug_lowercase", "\"slug\" = lower(\"slug\")");
+            });
+        });
+
+        modelBuilder.Entity<StoreOwnership>(b =>
+        {
+            b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid");
+            b.Property<Guid>("UserId").HasColumnName("user_id").HasColumnType("uuid");
+            b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
+            b.Property<string>("OwnershipType").IsRequired().HasMaxLength(32).HasColumnName("ownership_type").HasColumnType("character varying(32)");
+            b.HasKey("StoreId", "UserId");
+            b.HasIndex("StoreId").IsUnique().HasFilter("\"ownership_type\" = 'primary'");
+            b.HasIndex("UserId");
+            b.ToTable("store_ownerships", t => t.HasCheckConstraint("ck_store_ownerships_type", "\"ownership_type\" IN ('primary', 'co_owner')"));
+        });
+
+        modelBuilder.Entity<StoreMembership>(b =>
+        {
+            b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnName("id").HasColumnType("uuid");
+            b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
+            b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid");
+            b.Property<string>("Status").IsRequired().HasMaxLength(32).HasColumnName("status").HasColumnType("character varying(32)");
+            b.Property<Guid>("UserId").HasColumnName("user_id").HasColumnType("uuid");
+            b.HasKey("Id");
+            b.HasAlternateKey("StoreId", "Id");
+            b.HasIndex("StoreId", "UserId").IsUnique();
+            b.HasIndex("UserId");
+            b.ToTable("store_memberships", t => t.HasCheckConstraint("ck_store_memberships_status", "\"status\" IN ('invited', 'active', 'suspended', 'removed')"));
+        });
+
+        modelBuilder.Entity<Role>(b =>
+        {
+            b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnName("id").HasColumnType("uuid");
+            b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
+            b.Property<string>("Key").IsRequired().HasMaxLength(80).HasColumnName("key").HasColumnType("character varying(80)");
+            b.Property<string>("Name").IsRequired().HasMaxLength(120).HasColumnName("name").HasColumnType("character varying(120)");
+            b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid");
+            b.Property<string>("Scope").IsRequired().HasMaxLength(32).HasColumnName("scope").HasColumnType("character varying(32)");
+            b.HasKey("Id");
+            b.HasAlternateKey("StoreId", "Id");
+            b.HasIndex("StoreId", "Key").IsUnique();
+            b.ToTable("roles");
+        });
+
+        modelBuilder.Entity<Permission>(b =>
+        {
+            b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnName("id").HasColumnType("uuid");
+            b.Property<string>("Description").IsRequired().HasMaxLength(300).HasColumnName("description").HasColumnType("character varying(300)");
+            b.Property<string>("Key").IsRequired().HasMaxLength(120).HasColumnName("key").HasColumnType("character varying(120)");
+            b.HasKey("Id");
+            b.HasIndex("Key").IsUnique();
+            b.ToTable("permissions");
+        });
+
+        modelBuilder.Entity<MembershipRole>(b =>
+        {
+            b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid");
+            b.Property<Guid>("MembershipId").HasColumnName("membership_id").HasColumnType("uuid");
+            b.Property<Guid>("RoleId").HasColumnName("role_id").HasColumnType("uuid");
+            b.HasKey("StoreId", "MembershipId", "RoleId");
+            b.HasIndex("StoreId", "RoleId");
+            b.ToTable("membership_roles");
+        });
+
+        modelBuilder.Entity<RolePermission>(b =>
+        {
+            b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid");
+            b.Property<Guid>("RoleId").HasColumnName("role_id").HasColumnType("uuid");
+            b.Property<Guid>("PermissionId").HasColumnName("permission_id").HasColumnType("uuid");
+            b.HasKey("StoreId", "RoleId", "PermissionId");
+            b.HasIndex("PermissionId");
+            b.ToTable("role_permissions");
+        });
+
+        modelBuilder.Entity<StoreDomain>(b =>
+        {
+            b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnName("id").HasColumnType("uuid");
+            b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
+            b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid");
+            b.Property<string>("Hostname").IsRequired().HasMaxLength(253).HasColumnName("hostname").HasColumnType("character varying(253)");
+            b.Property<string>("SslStatus").IsRequired().HasMaxLength(32).HasColumnName("ssl_status").HasColumnType("character varying(32)");
+            b.Property<string>("VerificationStatus").IsRequired().HasMaxLength(32).HasColumnName("verification_status").HasColumnType("character varying(32)");
+            b.HasKey("Id");
+            b.HasAlternateKey("StoreId", "Id");
+            b.HasIndex("Hostname").IsUnique();
+            b.ToTable("store_domains", t =>
+            {
+                t.HasCheckConstraint("ck_store_domains_hostname_lowercase", "\"hostname\" = lower(\"hostname\")");
+                t.HasCheckConstraint("ck_store_domains_ssl_status", "\"ssl_status\" IN ('pending', 'active', 'failed', 'not_configured')");
+                t.HasCheckConstraint("ck_store_domains_verification_status", "\"verification_status\" IN ('pending', 'verified', 'failed')");
+            });
+        });
+
+        modelBuilder.Entity<StoreOwnership>()
+            .HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+        modelBuilder.Entity<StoreOwnership>()
+            .HasOne<User>().WithMany().HasForeignKey("UserId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+        modelBuilder.Entity<StoreMembership>()
+            .HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+        modelBuilder.Entity<StoreMembership>()
+            .HasOne<User>().WithMany().HasForeignKey("UserId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+        modelBuilder.Entity<Role>()
+            .HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+        modelBuilder.Entity<MembershipRole>()
+            .HasOne<StoreMembership>().WithMany().HasForeignKey("StoreId", "MembershipId")
+            .HasPrincipalKey("StoreId", "Id").OnDelete(DeleteBehavior.Restrict).IsRequired();
+        modelBuilder.Entity<MembershipRole>()
+            .HasOne<Role>().WithMany().HasForeignKey("StoreId", "RoleId")
+            .HasPrincipalKey("StoreId", "Id").OnDelete(DeleteBehavior.Restrict).IsRequired();
+        modelBuilder.Entity<RolePermission>()
+            .HasOne<Role>().WithMany().HasForeignKey("StoreId", "RoleId")
+            .HasPrincipalKey("StoreId", "Id").OnDelete(DeleteBehavior.Restrict).IsRequired();
+        modelBuilder.Entity<RolePermission>()
+            .HasOne<Permission>().WithMany().HasForeignKey("PermissionId")
+            .OnDelete(DeleteBehavior.Restrict).IsRequired();
+        modelBuilder.Entity<StoreDomain>()
+            .HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+    }
+}

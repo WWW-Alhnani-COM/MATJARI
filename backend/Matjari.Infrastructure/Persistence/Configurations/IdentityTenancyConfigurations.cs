@@ -8,15 +8,17 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
 {
     public void Configure(EntityTypeBuilder<User> builder)
     {
-        builder.ToTable("users");
+        builder.ToTable("users", table => table.HasCheckConstraint(
+            "ck_users_identifier_present",
+            "\"normalized_email\" IS NOT NULL OR \"normalized_phone\" IS NOT NULL"));
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).HasColumnName("id");
         builder.Property(x => x.NormalizedEmail).HasColumnName("normalized_email").HasMaxLength(320);
         builder.Property(x => x.NormalizedPhone).HasColumnName("normalized_phone").HasMaxLength(32);
         builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
         builder.Property(x => x.CreatedAt).HasColumnName("created_at").IsRequired();
-        builder.HasIndex(x => x.NormalizedEmail).IsUnique();
-        builder.HasIndex(x => x.NormalizedPhone).IsUnique();
+        builder.HasIndex(x => x.NormalizedEmail).IsUnique().HasFilter("\"normalized_email\" IS NOT NULL");
+        builder.HasIndex(x => x.NormalizedPhone).IsUnique().HasFilter("\"normalized_phone\" IS NOT NULL");
     }
 }
 
@@ -24,7 +26,11 @@ internal sealed class StoreConfiguration : IEntityTypeConfiguration<Store>
 {
     public void Configure(EntityTypeBuilder<Store> builder)
     {
-        builder.ToTable("stores");
+        builder.ToTable("stores", table =>
+        {
+            table.HasCheckConstraint("ck_stores_slug_lowercase", "\"slug\" = lower(\"slug\")");
+            table.HasCheckConstraint("ck_stores_currency_uppercase", "\"default_currency\" = upper(\"default_currency\")");
+        });
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).HasColumnName("id");
         builder.Property(x => x.Slug).HasColumnName("slug").HasMaxLength(80).IsRequired();
@@ -41,7 +47,9 @@ internal sealed class StoreOwnershipConfiguration : IEntityTypeConfiguration<Sto
 {
     public void Configure(EntityTypeBuilder<StoreOwnership> builder)
     {
-        builder.ToTable("store_ownerships");
+        builder.ToTable("store_ownerships", table => table.HasCheckConstraint(
+            "ck_store_ownerships_type",
+            "\"ownership_type\" IN ('primary', 'co_owner')"));
         builder.HasKey(x => new { x.StoreId, x.UserId });
         builder.Property(x => x.StoreId).HasColumnName("store_id");
         builder.Property(x => x.UserId).HasColumnName("user_id");
@@ -57,7 +65,9 @@ internal sealed class StoreMembershipConfiguration : IEntityTypeConfiguration<St
 {
     public void Configure(EntityTypeBuilder<StoreMembership> builder)
     {
-        builder.ToTable("store_memberships");
+        builder.ToTable("store_memberships", table => table.HasCheckConstraint(
+            "ck_store_memberships_status",
+            "\"status\" IN ('invited', 'active', 'suspended', 'removed')"));
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).HasColumnName("id");
         builder.Property(x => x.StoreId).HasColumnName("store_id");
@@ -145,7 +155,12 @@ internal sealed class StoreDomainConfiguration : IEntityTypeConfiguration<StoreD
 {
     public void Configure(EntityTypeBuilder<StoreDomain> builder)
     {
-        builder.ToTable("store_domains");
+        builder.ToTable("store_domains", table =>
+        {
+            table.HasCheckConstraint("ck_store_domains_hostname_lowercase", "\"hostname\" = lower(\"hostname\")");
+            table.HasCheckConstraint("ck_store_domains_verification_status", "\"verification_status\" IN ('pending', 'verified', 'failed')");
+            table.HasCheckConstraint("ck_store_domains_ssl_status", "\"ssl_status\" IN ('pending', 'active', 'failed', 'not_configured')");
+        });
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).HasColumnName("id");
         builder.Property(x => x.StoreId).HasColumnName("store_id");
