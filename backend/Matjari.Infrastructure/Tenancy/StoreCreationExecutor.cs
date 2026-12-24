@@ -45,6 +45,7 @@ public sealed class StoreCreationExecutor(
                     correlationId, ipAddress, userAgent,
                     System.Text.Json.JsonSerializer.Serialize(new { slug, status = "draft" }));
                 dbContext.AuditEvents.Add(audit);
+                dbContext.StoreOnboardingSteps.AddRange(StoreOnboardingDefaults.Create(storeId, now));
                 await dbContext.SaveChangesAsync(ct);
                 return store;
             }, cancellationToken);

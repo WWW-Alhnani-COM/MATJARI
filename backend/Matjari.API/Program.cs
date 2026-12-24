@@ -22,6 +22,11 @@ builder.Services.AddAuthorization(options =>
         policy.RequireAuthenticatedUser();
         policy.AddRequirements(new StorePermissionRequirement("store.read"));
     });
+    options.AddPolicy("store.manage", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.AddRequirements(new StorePermissionRequirement("store.manage"));
+    });
 });
 if (hasDatabase) builder.Services.AddScoped<IAuthorizationHandler, StorePermissionAuthorizationHandler>();
 builder.Services.AddAntiforgery(options =>

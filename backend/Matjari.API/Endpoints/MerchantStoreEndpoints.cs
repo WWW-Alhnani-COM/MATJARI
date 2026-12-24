@@ -17,6 +17,8 @@ public static class MerchantStoreEndpoints
         var group = endpoints.MapGroup("/api/v1/merchant/stores").WithTags("Merchant Stores");
         group.MapPost("/", CreateAsync).RequireAuthorization();
         group.MapGet("/{storeId:guid}/overview", GetOverviewAsync).RequireAuthorization("store.read");
+        group.MapGet("/{storeId:guid}/onboarding", GetOnboardingAsync).RequireAuthorization("store.read");
+        group.MapPatch("/{storeId:guid}/onboarding/steps/{stepKey}", UpdateOnboardingStepAsync).RequireAuthorization("store.manage");
         return endpoints;
     }
 
@@ -49,6 +51,38 @@ public static class MerchantStoreEndpoints
         }
     }
 
+    private static async Task<IResult> GetOnboardingAsync(
+        Guid storeId, ClaimsPrincipal principal, StoreOnboardingExecutor onboardingExecutor, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Results.Unauthorized();
+        try
+        {
+            var progress = await onboardingExecutor.GetProgressAsync(userId, storeId, cancellationToken);
+            return Results.Ok(progress);
+        }
+        catch (StoreAccessDeniedException) { return Results.Forbid(); }
+    }
+
+    private static async Task<IResult> UpdateOnboardingStepAsync(
+        Guid storeId, string stepKey, UpdateOnboardingStepRequest request, ClaimsPrincipal principal,
+        StoreOnboardingExecutor onboardingExecutor, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Results.Unauthorized();
+        if (!Regex.IsMatch(stepKey, "^[a-z][a-z0-9_]{1,63}$"))
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["stepKey"] = ["Invalid onboarding step key."] });
+        if (request.Status is not ("in_progress" or "deferred"))
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["status"] = ["Status must be in_progress or deferred. Completed status is assigned only by the server after validating the underlying setup."] });
+        try
+        {
+            var step = await onboardingExecutor.UpdateProgressAsync(userId, storeId, stepKey, request.Status, cancellationToken);
+            return step is null ? Results.NotFound() : Results.Ok(step);
+        }
+        catch (StoreAccessDeniedException) { return Results.Forbid(); }
+        catch (InvalidOperationException exception) { return Results.Conflict(new { error = exception.Message }); }
+    }
+
     private static async Task<IResult> GetOverviewAsync(
         Guid storeId, ClaimsPrincipal principal, StoreAccessExecutor accessExecutor, CancellationToken cancellationToken)
     {
@@ -70,4 +104,5 @@ public static class MerchantStoreEndpoints
     public sealed record CreateStoreRequest(string? Name, string? Slug, string? DefaultCurrency, string? DefaultLocale);
     public sealed record StoreCreatedResponse(Guid StoreId, string Slug, string Name, string Status, string DefaultCurrency, string DefaultLocale);
     public sealed record StoreOverviewResponse(Guid StoreId, string Slug, string Name, string Status, string DefaultCurrency, string DefaultLocale);
+    public sealed record UpdateOnboardingStepRequest(string Status);
 }

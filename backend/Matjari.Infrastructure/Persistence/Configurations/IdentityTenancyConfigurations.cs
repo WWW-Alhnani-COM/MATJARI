@@ -133,3 +133,22 @@ internal sealed class AuditEventConfiguration : IEntityTypeConfiguration<AuditEv
   builder.HasOne<User>().WithMany().HasForeignKey(x => x.ActorUserId).OnDelete(DeleteBehavior.Restrict);
  }
 }
+
+internal sealed class StoreOnboardingStepConfiguration : IEntityTypeConfiguration<StoreOnboardingStep>
+{
+    public void Configure(EntityTypeBuilder<StoreOnboardingStep> builder)
+    {
+        builder.ToTable("store_onboarding_steps");
+        builder.HasKey(x => new { x.StoreId, x.StepKey });
+        builder.Property(x => x.StoreId).HasColumnName("store_id");
+        builder.Property(x => x.StepKey).HasColumnName("step_key").HasMaxLength(64).IsRequired();
+        builder.Property(x => x.SortOrder).HasColumnName("sort_order");
+        builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(24).IsRequired();
+        builder.Property(x => x.IsRequired).HasColumnName("is_required");
+        builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").IsRequired();
+        builder.Property(x => x.CompletedAt).HasColumnName("completed_at");
+        builder.HasIndex(x => new { x.StoreId, x.SortOrder }).IsUnique();
+        builder.HasIndex(x => new { x.StoreId, x.Status });
+        builder.HasOne<Store>().WithMany().HasForeignKey(x => x.StoreId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

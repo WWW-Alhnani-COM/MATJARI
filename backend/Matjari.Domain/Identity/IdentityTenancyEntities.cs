@@ -121,3 +121,25 @@ public sealed class AuditEvent
  public DateTimeOffset OccurredAt { get; private set; } public string? CorrelationId { get; private set; } public string? IpAddress { get; private set; }
  public string? UserAgent { get; private set; } public string MetadataJson { get; private set; } = "{}";
 }
+
+public sealed class StoreOnboardingStep
+{
+    private StoreOnboardingStep() { }
+    public StoreOnboardingStep(Guid storeId, string stepKey, int sortOrder, string status, bool isRequired, DateTimeOffset updatedAt, DateTimeOffset? completedAt = null)
+    { StoreId=storeId; StepKey=stepKey; SortOrder=sortOrder; Status=status; IsRequired=isRequired; UpdatedAt=updatedAt; CompletedAt=completedAt; }
+    public Guid StoreId { get; private set; }
+    public string StepKey { get; private set; } = null!;
+    public int SortOrder { get; private set; }
+    public string Status { get; private set; } = null!;
+    public bool IsRequired { get; private set; }
+    public DateTimeOffset UpdatedAt { get; private set; }
+    public DateTimeOffset? CompletedAt { get; private set; }
+    public void SetProgress(string status, DateTimeOffset updatedAt)
+    {
+        if (Status == "completed") throw new InvalidOperationException("A completed onboarding step cannot be reopened.");
+        if (status is not ("in_progress" or "deferred")) throw new ArgumentOutOfRangeException(nameof(status));
+        Status=status; UpdatedAt=updatedAt;
+    }
+    public void MarkCompleted(DateTimeOffset completedAt)
+    { Status="completed"; UpdatedAt=completedAt; CompletedAt=completedAt; }
+}

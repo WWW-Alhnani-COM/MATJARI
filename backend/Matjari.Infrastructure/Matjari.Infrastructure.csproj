@@ -21,5 +21,7 @@
     <EmbeddedResource Include="../../database/migrations/0004_one_primary_store_per_user.down.sql"><LogicalName>Matjari.Infrastructure.Migrations.0004_one_primary_store_per_user.down.sql</LogicalName></EmbeddedResource>
     <EmbeddedResource Include="../../database/migrations/0005_tenant_audit_events.sql"><LogicalName>Matjari.Infrastructure.Migrations.0005_tenant_audit_events.sql</LogicalName></EmbeddedResource>
     <EmbeddedResource Include="../../database/migrations/0005_tenant_audit_events.down.sql"><LogicalName>Matjari.Infrastructure.Migrations.0005_tenant_audit_events.down.sql</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="../../database/migrations/0006_store_onboarding_progress.sql"><LogicalName>Matjari.Infrastructure.Migrations.0006_store_onboarding_progress.sql</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="../../database/migrations/0006_store_onboarding_progress.down.sql"><LogicalName>Matjari.Infrastructure.Migrations.0006_store_onboarding_progress.down.sql</LogicalName></EmbeddedResource>
   </ItemGroup>
 </Project>

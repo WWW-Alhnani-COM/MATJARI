@@ -18,6 +18,7 @@ public static class DependencyInjection
         services.AddScoped<TenantTransactionExecutor>();
         services.AddScoped<StoreAccessExecutor>();
         services.AddScoped<StoreCreationExecutor>();
+        services.AddScoped<StoreOnboardingExecutor>();
         services.AddSingleton<PasswordHashService>();
         return services;
     }
