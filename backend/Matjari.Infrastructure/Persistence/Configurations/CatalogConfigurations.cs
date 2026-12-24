@@ -28,7 +28,8 @@ internal sealed class ActivityCategoryConfiguration : IEntityTypeConfiguration<A
         builder.Property(x => x.SortOrder).HasColumnName("sort_order");
         builder.Property(x => x.CreatedAt).HasColumnName("created_at").IsRequired();
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").IsRequired();
-        builder.HasIndex(x => new { x.ParentId, x.Key }).IsUnique();
+        builder.HasIndex(x => x.Key).IsUnique().HasFilter("parent_id IS NULL");
+        builder.HasIndex(x => new { x.ParentId, x.Key }).IsUnique().HasFilter("parent_id IS NOT NULL");
         builder.HasIndex(x => new { x.Level, x.IsActive, x.SortOrder });
         builder.HasOne<ActivityCategory>().WithMany().HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.Restrict);
     }
