@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Matjari.Domain.Identity;
+using Matjari.Domain.Catalog;
 using Microsoft.EntityFrameworkCore;
 
 namespace Matjari.Infrastructure.Tenancy;
