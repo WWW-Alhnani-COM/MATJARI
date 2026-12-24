@@ -148,6 +148,7 @@ internal sealed class StoreOnboardingStepConfiguration : IEntityTypeConfiguratio
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").IsRequired();
         builder.Property(x => x.CompletedAt).HasColumnName("completed_at");
         builder.HasIndex(x => new { x.StoreId, x.SortOrder }).IsUnique();
+        builder.HasIndex(x => new { x.StoreId, x.Status });
         builder.HasOne<Store>().WithMany().HasForeignKey(x => x.StoreId).OnDelete(DeleteBehavior.Restrict);
     }
 }
