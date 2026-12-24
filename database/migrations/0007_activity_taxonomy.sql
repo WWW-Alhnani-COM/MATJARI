@@ -68,7 +68,11 @@ VALUES
 ('10000000-0000-4000-8000-000000000005', NULL, 'beauty', 1, 'الجمال والعناية', 'Beauty & Care', true, false, 50, now(), now()),
 ('10000000-0000-4000-8000-000000000006', NULL, 'food-grocery', 1, 'الأغذية والبقالة', 'Food & Grocery', true, false, 60, now(), now()),
 ('10000000-0000-4000-8000-000000000007', NULL, 'gifts', 1, 'الهدايا والإكسسوارات', 'Gifts & Accessories', true, false, 70, now(), now()),
-('10000000-0000-4000-8000-000000000008', NULL, 'sports', 1, 'الرياضة والأنشطة الخارجية', 'Sports & Outdoors', true, false, 80, now(), now()),
+('10000000-0000-4000-8000-000000000008', NULL, 'sports', 1, 'الرياضة والأنشطة الخارجية', 'Sports & Outdoors', true, false, 80, now(), now());
+
+INSERT INTO public.activity_categories
+(id, parent_id, key, level, name_ar, name_en, is_active, is_selectable, sort_order, created_at, updated_at)
+VALUES
 ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', 'mens-clothing', 2, 'ملابس رجالية', 'Men''s Clothing', true, true, 10, now(), now()),
 ('20000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', 'womens-clothing', 2, 'ملابس نسائية', 'Women''s Clothing', true, true, 20, now(), now()),
 ('20000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000002', 'mens-perfumes', 2, 'عطور رجالية', 'Men''s Perfumes', true, true, 10, now(), now()),
