@@ -2,27 +2,54 @@
 
 Multi-tenant e-commerce platform focused initially on the Yemeni market.
 
-## Project status
-
-The repository is being initialized from the approved product requirements and architecture documents. Implementation is staged through reviewed pull requests; `main` is the protected integration target by project convention.
+## Technology baseline
+- Frontend: React + TypeScript + Vite.
+- Styling and UI: Tailwind CSS v4; shadcn/ui-compatible design system.
+- Backend: ASP.NET Core + C# (.NET 10).
+- Database: PostgreSQL (schema and provider integration are being designed).
+- Architecture: modular monolith, REST API.
+- Repository: pnpm monorepo with shared packages.
 
 ## Product constraints
-
 - Arabic (RTL) first; English as an additional language.
-- Yemeni market first; YER and +967 support.
+- Yemen-first, with YER and +967 support.
 - Free merchant launch and zero operating budget target, subject to verified provider limits.
 - Multi-tenant isolation is a security requirement.
 - No POS in scope.
 - No AI features in the first release.
 
+## Local development
+
+Prerequisites: Node.js 22.12+, pnpm 10.8.1, and .NET 10 SDK.
+
+Frontend:
+```bash
+pnpm install
+pnpm dev:web
+```
+
+Backend:
+```bash
+dotnet run --project backend/Matjari.API/Matjari.API.csproj
+```
+
+Tests:
+```bash
+dotnet test backend/Matjari.Tests/Matjari.Tests.csproj
+```
+
+## Workspace map
+- `apps/web`: initial public platform shell.
+- `apps/merchant`: reserved merchant console workspace.
+- `apps/admin`: reserved central administration workspace.
+- `apps/storefront`: reserved multi-tenant storefront workspace.
+- `packages/design-system`: shared brand tokens.
+- `backend/Matjari.API`: HTTP API host.
+- `backend/Matjari.Application`: use cases and application contracts.
+- `backend/Matjari.Domain`: domain model and invariants.
+- `backend/Matjari.Infrastructure`: infrastructure adapters.
+- `backend/Matjari.Tests`: automated tests.
+- `docs/`: architecture, database, API and operational documentation.
+
 ## Engineering workflow
-
-1. Track work in GitHub Issues.
-2. Use focused feature branches.
-3. Submit Pull Requests with acceptance criteria and test evidence.
-4. Review code and run relevant checks before merging.
-5. Keep architecture and API documentation synchronized with implementation.
-
-## Documentation
-
-Project architecture, database design, API contracts, ADRs, and operational guidance will be maintained under `docs/`.
+All meaningful work is tracked in GitHub Issues and delivered through focused pull requests. Merge only after review and passing applicable checks.

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup><RootNamespace>Matjari.API</RootNamespace></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.0" />
+    <ProjectReference Include="../Matjari.Application/Matjari.Application.csproj" />
+    <ProjectReference Include="../Matjari.Infrastructure/Matjari.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>
