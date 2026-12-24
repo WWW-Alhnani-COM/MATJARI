@@ -39,6 +39,7 @@ public sealed class MatjariDbContextModelTests
         Assert.NotEmpty(context.Model.FindEntityType(typeof(Store))!.GetDeclaredQueryFilters());
         Assert.NotEmpty(context.Model.FindEntityType(typeof(StoreMembership))!.GetDeclaredQueryFilters());
         Assert.NotEmpty(context.Model.FindEntityType(typeof(StoreDomain))!.GetDeclaredQueryFilters());
+        Assert.NotEmpty(context.Model.FindEntityType(typeof(StoreOnboardingStep))!.GetDeclaredQueryFilters());
         Assert.NotEmpty(context.Model.FindEntityType(typeof(Role))!.GetDeclaredQueryFilters());
     }
 }
