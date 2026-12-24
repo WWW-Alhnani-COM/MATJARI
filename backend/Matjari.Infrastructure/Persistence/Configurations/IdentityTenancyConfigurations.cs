@@ -113,3 +113,23 @@ internal sealed class StoreDomainConfiguration : IEntityTypeConfiguration<StoreD
         builder.HasOne<Store>().WithMany().HasForeignKey(x => x.StoreId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+internal sealed class AuditEventConfiguration : IEntityTypeConfiguration<AuditEvent>
+{
+ public void Configure(EntityTypeBuilder<AuditEvent> builder)
+ {
+  builder.ToTable("audit_events"); builder.HasKey(x => x.Id);
+  builder.Property(x => x.Id).HasColumnName("id"); builder.Property(x => x.StoreId).HasColumnName("store_id");
+  builder.Property(x => x.ActorUserId).HasColumnName("actor_user_id");
+  builder.Property(x => x.Action).HasColumnName("action").HasMaxLength(120).IsRequired();
+  builder.Property(x => x.ResourceType).HasColumnName("resource_type").HasMaxLength(80).IsRequired();
+  builder.Property(x => x.ResourceId).HasColumnName("resource_id"); builder.Property(x => x.OccurredAt).HasColumnName("occurred_at").IsRequired();
+  builder.Property(x => x.CorrelationId).HasColumnName("correlation_id").HasMaxLength(128);
+  builder.Property(x => x.IpAddress).HasColumnName("ip_address").HasMaxLength(64);
+  builder.Property(x => x.UserAgent).HasColumnName("user_agent").HasMaxLength(512);
+  builder.Property(x => x.MetadataJson).HasColumnName("metadata").HasColumnType("jsonb").IsRequired();
+  builder.HasIndex(x => new { x.StoreId, x.OccurredAt }); builder.HasIndex(x => new { x.StoreId, x.ActorUserId, x.OccurredAt });
+  builder.HasOne<Store>().WithMany().HasForeignKey(x => x.StoreId).OnDelete(DeleteBehavior.Restrict);
+  builder.HasOne<User>().WithMany().HasForeignKey(x => x.ActorUserId).OnDelete(DeleteBehavior.Restrict);
+ }
+}
