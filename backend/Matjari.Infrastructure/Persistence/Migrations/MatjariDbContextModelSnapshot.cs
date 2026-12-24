@@ -25,6 +25,22 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.HasIndex("NormalizedPhone").IsUnique().HasFilter("\"normalized_phone\" IS NOT NULL");
             b.ToTable("users", t => t.HasCheckConstraint("ck_users_identifier_present", "\"normalized_email\" IS NOT NULL OR \"normalized_phone\" IS NOT NULL"));
         });
+        modelBuilder.Entity<AuditEvent>(b =>
+        {
+            b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnName("id").HasColumnType("uuid");
+            b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid");
+            b.Property<Guid>("ActorUserId").HasColumnName("actor_user_id").HasColumnType("uuid");
+            b.Property<string>("Action").IsRequired().HasMaxLength(120).HasColumnName("action").HasColumnType("character varying(120)");
+            b.Property<string>("ResourceType").IsRequired().HasMaxLength(80).HasColumnName("resource_type").HasColumnType("character varying(80)");
+            b.Property<Guid>("ResourceId").HasColumnName("resource_id").HasColumnType("uuid");
+            b.Property<DateTimeOffset>("OccurredAt").HasColumnName("occurred_at").HasColumnType("timestamp with time zone");
+            b.Property<string?>("CorrelationId").HasMaxLength(128).HasColumnName("correlation_id").HasColumnType("character varying(128)");
+            b.Property<string?>("IpAddress").HasMaxLength(64).HasColumnName("ip_address").HasColumnType("character varying(64)");
+            b.Property<string?>("UserAgent").HasMaxLength(512).HasColumnName("user_agent").HasColumnType("character varying(512)");
+            b.Property<string>("MetadataJson").IsRequired().HasColumnName("metadata").HasColumnType("jsonb");
+            b.HasKey("Id"); b.HasIndex("StoreId", "OccurredAt"); b.HasIndex("StoreId", "ActorUserId", "OccurredAt");
+            b.ToTable("audit_events");
+        });
         modelBuilder.Entity<UserSession>(b =>
         {
             b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnName("id").HasColumnType("uuid");
@@ -112,6 +128,8 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.HasKey("Id"); b.HasAlternateKey("StoreId", "Id"); b.HasIndex("Hostname").IsUnique();
             b.ToTable("store_domains", t => { t.HasCheckConstraint("ck_store_domains_hostname_lowercase", "\"hostname\" = lower(\"hostname\")"); t.HasCheckConstraint("ck_store_domains_ssl_status", "\"ssl_status\" IN ('pending', 'active', 'failed', 'not_configured')"); t.HasCheckConstraint("ck_store_domains_verification_status", "\"verification_status\" IN ('pending', 'verified', 'failed')"); });
         });
+        modelBuilder.Entity<AuditEvent>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+        modelBuilder.Entity<AuditEvent>().HasOne<User>().WithMany().HasForeignKey("ActorUserId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<UserSession>().HasOne<User>().WithMany().HasForeignKey("UserId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<StoreOwnership>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<StoreOwnership>().HasOne<User>().WithMany().HasForeignKey("UserId").OnDelete(DeleteBehavior.Restrict).IsRequired();
