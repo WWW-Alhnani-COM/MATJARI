@@ -106,13 +106,13 @@ public static class AuthEndpoints
     {
         var environment = context.RequestServices.GetRequiredService<IHostEnvironment>();
         context.Response.Cookies.Append(AuthCookieDefaults.SessionCookieName(environment), token, new CookieOptions
-        { HttpOnly = true, Secure = !environment.IsDevelopment(), SameSite = SameSiteMode.Lax, Path = "/", IsEssential = true, Expires = expiresAt });
+        { HttpOnly = true, Secure = !environment.IsDevelopment(), SameSite = SameSiteMode.None, Path = "/", IsEssential = true, Expires = expiresAt });
     }
     private static void DeleteSessionCookie(HttpContext context)
     {
         var environment = context.RequestServices.GetRequiredService<IHostEnvironment>();
         context.Response.Cookies.Delete(AuthCookieDefaults.SessionCookieName(environment), new CookieOptions
-        { HttpOnly = true, Secure = !environment.IsDevelopment(), SameSite = SameSiteMode.Lax, Path = "/" });
+        { HttpOnly = true, Secure = !environment.IsDevelopment(), SameSite = SameSiteMode.None, Path = "/" });
     }
     private static Guid GetUserId(ClaimsPrincipal principal) =>
         Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id :
