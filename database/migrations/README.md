@@ -27,3 +27,10 @@ The application role is a non-login group role with no superuser or BYPASSRLS ca
 - Applied by EF migration `20261224070000_ActivityTaxonomy`.
 - The catalogue is global platform data (not tenant-owned). The runtime application role receives SELECT only.
 - The migration seeds the initial Yemen-first activity groups; platform-admin mutation APIs require a separate, reviewed authorization path and are not included in this read-only API slice.
+
+# Migration 0008 — Store activity selection
+- Up: `0008_store_activity_selection.sql`
+- Down: `0008_store_activity_selection.down.sql`
+- Applied by EF migration `20261224080000_StoreActivitySelection`.
+- Adds a nullable reference from each store to the global activity taxonomy. Existing stores remain valid and can complete onboarding later.
+- Selection is written only through the authorized merchant activity endpoint, which validates active/selectable taxonomy nodes and completes the activity checklist step in the same transaction.
