@@ -72,7 +72,6 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
             b.Property<DateTimeOffset>("UpdatedAt").HasColumnName("updated_at").HasColumnType("timestamp with time zone");
             b.HasKey("Id");
-            b.HasIndex("ParentId");
             b.HasIndex("Key").IsUnique().HasFilter("parent_id IS NULL");
             b.HasIndex("ParentId", "Key").IsUnique().HasFilter("parent_id IS NOT NULL");
             b.HasIndex("Level", "IsActive", "SortOrder");
