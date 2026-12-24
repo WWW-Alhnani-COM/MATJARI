@@ -34,20 +34,17 @@ Backend:
 dotnet run --project backend/Matjari.API/Matjari.API.csproj
 ```
 
-Optional local database connection (never commit credentials):
+Optional runtime database connection:
 ```bash
-ConnectionStrings__Matjari="Host=localhost;Port=5432;Database=matjari;Username=matjari;Password=<local-secret>"
+ConnectionStrings__Matjari="Host=localhost;Port=5432;Database=matjari;Username=<runtime-user>;Password=<local-secret>"
 ```
+
+EF Core migrations use the design-time variable `MATJARI_DB_CONNECTION`. See [database migration instructions](database/README.md).
 
 Tests:
 ```bash
 dotnet test backend/Matjari.Tests/Matjari.Tests.csproj
-```
-
-EF Core tooling:
-```bash
-dotnet tool restore
-dotnet ef --project backend/Matjari.Infrastructure --startup-project backend/Matjari.API migrations list
+MATJARI_TEST_DB="Host=localhost;Port=5432;Database=matjari_test;Username=postgres;Password=<test-secret>" dotnet test backend/Matjari.IntegrationTests/Matjari.IntegrationTests.csproj
 ```
 
 ## Workspace map
@@ -60,8 +57,9 @@ dotnet ef --project backend/Matjari.Infrastructure --startup-project backend/Mat
 - `backend/Matjari.Application`: use cases and application contracts.
 - `backend/Matjari.Domain`: domain model and invariants.
 - `backend/Matjari.Infrastructure`: EF Core/Npgsql persistence and infrastructure adapters.
-- `backend/Matjari.Tests`: automated tests.
-- `database/`: future reviewed SQL and database operations artifacts.
+- `backend/Matjari.Tests`: unit and model metadata tests.
+- `backend/Matjari.IntegrationTests`: PostgreSQL integration tests.
+- `database/migrations`: reviewed PostgreSQL migration resources.
 - `docs/`: architecture, database, API and operational documentation.
 
 ## Engineering workflow

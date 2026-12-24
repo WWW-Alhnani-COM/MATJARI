@@ -14,4 +14,12 @@
     </PackageReference>
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../../database/migrations/0001_identity_tenancy.sql">
+      <LogicalName>Matjari.Infrastructure.Migrations.0001_identity_tenancy.sql</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="../../database/migrations/0001_identity_tenancy.down.sql">
+      <LogicalName>Matjari.Infrastructure.Migrations.0001_identity_tenancy.down.sql</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
 </Project>

@@ -1,0 +1,163 @@
+using Matjari.Infrastructure.Persistence;
+using Matjari.Infrastructure.Tenancy;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using Xunit;
+
+namespace Matjari.IntegrationTests.Tenancy;
+
+public sealed class PostgresRlsIntegrationTests
+{
+    [Fact]
+    public async Task TenantPoliciesFailClosedAndRejectCrossStoreWrites()
+    {
+        var connectionString = Environment.GetEnvironmentVariable("MATJARI_TEST_DB")
+            ?? throw new InvalidOperationException("MATJARI_TEST_DB must point to an ephemeral PostgreSQL test database.");
+
+        var options = new DbContextOptionsBuilder<MatjariDbContext>()
+            .UseNpgsql(connectionString)
+            .Options;
+
+        await using (var context = new MatjariDbContext(options, new TenantContext()))
+        {
+            await context.Database.MigrateAsync();
+        }
+
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+
+        var userA = Guid.NewGuid();
+        var userB = Guid.NewGuid();
+        var userC = Guid.NewGuid();
+        var storeA = Guid.NewGuid();
+        var storeB = Guid.NewGuid();
+        var membershipA = Guid.NewGuid();
+        var membershipB = Guid.NewGuid();
+        var roleA = Guid.NewGuid();
+        var roleB = Guid.NewGuid();
+
+        await ExecuteAsync(connection, null,
+            "INSERT INTO users (id, normalized_email, status, created_at) VALUES (@id, @email, 'active', now())",
+            ("id", userA), ("email", $"{userA:N}@example.test"));
+        await ExecuteAsync(connection, null,
+            "INSERT INTO users (id, normalized_email, status, created_at) VALUES (@id, @email, 'active', now())",
+            ("id", userB), ("email", $"{userB:N}@example.test"));
+        await ExecuteAsync(connection, null,
+            "INSERT INTO users (id, normalized_email, status, created_at) VALUES (@id, @email, 'active', now())",
+            ("id", userC), ("email", $"{userC:N}@example.test"));
+
+        await InsertStoreAsync(connection, storeA);
+        await InsertStoreAsync(connection, storeB);
+
+        await ExecuteAsync(connection, null,
+            "INSERT INTO store_ownerships (store_id, user_id, ownership_type, created_at) VALUES (@store, @user, 'primary', now())",
+            ("store", storeA), ("user", userA));
+        await ExecuteAsync(connection, null,
+            "INSERT INTO store_ownerships (store_id, user_id, ownership_type, created_at) VALUES (@store, @user, 'primary', now())",
+            ("store", storeB), ("user", userB));
+
+        await InsertMembershipAsync(connection, membershipA, storeA, userA);
+        await InsertMembershipAsync(connection, membershipB, storeB, userB);
+        await InsertRoleAsync(connection, roleA, storeA);
+        await InsertRoleAsync(connection, roleB, storeB);
+
+        var verifiedHost = $"shop-{storeB:N}.example.test";
+        var pendingHost = $"pending-{storeA:N}.example.test";
+        await InsertDomainAsync(connection, Guid.NewGuid(), storeB, verifiedHost, "verified");
+        await InsertDomainAsync(connection, Guid.NewGuid(), storeA, pendingHost, "pending");
+
+        var roleSecurity = await ScalarLongAsync(connection, null,
+            "SELECT count(*) FROM pg_roles WHERE rolname = 'matjari_app' AND rolsuper = false AND rolbypassrls = false AND rolcanlogin = false");
+        Assert.Equal(1L, roleSecurity);
+
+        await using var transaction = await connection.BeginTransactionAsync();
+        await ExecuteAsync(connection, transaction, "SET LOCAL ROLE matjari_app");
+
+        Assert.Equal(0L, await ScalarLongAsync(connection, transaction, "SELECT count(*) FROM stores"));
+        Assert.Equal(0L, await ScalarLongAsync(connection, transaction, "SELECT count(*) FROM store_memberships"));
+        Assert.Equal(1L, await ScalarLongAsync(connection, transaction,
+            "SELECT count(*) FROM store_domains WHERE hostname = @hostname", ("hostname", verifiedHost)));
+        Assert.Equal(0L, await ScalarLongAsync(connection, transaction,
+            "SELECT count(*) FROM store_domains WHERE hostname = @hostname", ("hostname", pendingHost)));
+
+        await ExecuteAsync(connection, transaction,
+            "SELECT set_config('app.current_tenant_id', @tenant, true)",
+            ("tenant", storeA.ToString()));
+
+        Assert.Equal(1L, await ScalarLongAsync(connection, transaction, "SELECT count(*) FROM stores"));
+        Assert.Equal(1L, await ScalarLongAsync(connection, transaction, "SELECT count(*) FROM store_memberships"));
+        Assert.Equal(0L, await ScalarLongAsync(connection, transaction,
+            "SELECT count(*) FROM roles WHERE store_id = @store", ("store", storeB)));
+        Assert.Equal(1L, await ScalarLongAsync(connection, transaction,
+            "SELECT count(*) FROM store_ownerships WHERE store_id = @store", ("store", storeA)));
+
+        await ExecuteAsync(connection, transaction, "SAVEPOINT cross_tenant_write");
+        var rlsException = await Assert.ThrowsAsync<PostgresException>(() =>
+            ExecuteAsync(connection, transaction,
+                "INSERT INTO store_memberships (id, store_id, user_id, status, created_at) VALUES (@id, @store, @user, 'active', now())",
+                ("id", Guid.NewGuid()), ("store", storeB), ("user", userC)));
+        Assert.Equal("42501", rlsException.SqlState);
+        await ExecuteAsync(connection, transaction, "ROLLBACK TO SAVEPOINT cross_tenant_write");
+
+        await ExecuteAsync(connection, transaction, "SAVEPOINT cross_store_role_assignment");
+        var foreignKeyException = await Assert.ThrowsAsync<PostgresException>(() =>
+            ExecuteAsync(connection, transaction,
+                "INSERT INTO membership_roles (store_id, membership_id, role_id) VALUES (@store, @membership, @role)",
+                ("store", storeA), ("membership", membershipA), ("role", roleB)));
+        Assert.Equal("23503", foreignKeyException.SqlState);
+        await ExecuteAsync(connection, transaction, "ROLLBACK TO SAVEPOINT cross_store_role_assignment");
+
+        await transaction.CommitAsync();
+    }
+
+    private static Task InsertStoreAsync(NpgsqlConnection connection, Guid storeId) =>
+        ExecuteAsync(connection, null,
+            "INSERT INTO stores (id, slug, name, status, default_currency, default_locale, created_at) VALUES (@id, @slug, 'RLS test store', 'active', 'YER', 'ar-YE', now())",
+            ("id", storeId), ("slug", $"store-{storeId:N}"));
+
+    private static Task InsertMembershipAsync(NpgsqlConnection connection, Guid id, Guid storeId, Guid userId) =>
+        ExecuteAsync(connection, null,
+            "INSERT INTO store_memberships (id, store_id, user_id, status, created_at) VALUES (@id, @store, @user, 'active', now())",
+            ("id", id), ("store", storeId), ("user", userId));
+
+    private static Task InsertRoleAsync(NpgsqlConnection connection, Guid id, Guid storeId) =>
+        ExecuteAsync(connection, null,
+            "INSERT INTO roles (id, store_id, key, name, scope, created_at) VALUES (@id, @store, 'manager', 'Manager', 'store', now())",
+            ("id", id), ("store", storeId));
+
+    private static Task InsertDomainAsync(NpgsqlConnection connection, Guid id, Guid storeId, string hostname, string status) =>
+        ExecuteAsync(connection, null,
+            "INSERT INTO store_domains (id, store_id, hostname, verification_status, ssl_status, created_at) VALUES (@id, @store, @hostname, @status, 'active', now())",
+            ("id", id), ("store", storeId), ("hostname", hostname), ("status", status));
+
+    private static async Task ExecuteAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction? transaction,
+        string sql,
+        params (string Name, object Value)[] parameters)
+    {
+        await using var command = new NpgsqlCommand(sql, connection, transaction);
+        foreach (var (name, value) in parameters)
+        {
+            command.Parameters.AddWithValue(name, value);
+        }
+
+        await command.ExecuteNonQueryAsync();
+    }
+
+    private static async Task<long> ScalarLongAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction? transaction,
+        string sql,
+        params (string Name, object Value)[] parameters)
+    {
+        await using var command = new NpgsqlCommand(sql, connection, transaction);
+        foreach (var (name, value) in parameters)
+        {
+            command.Parameters.AddWithValue(name, value);
+        }
+
+        var result = await command.ExecuteScalarAsync();
+        return Convert.ToInt64(result);
+    }
+}
