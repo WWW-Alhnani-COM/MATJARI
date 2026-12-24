@@ -35,6 +35,9 @@ public sealed class PostgresRlsIntegrationTests
         var userB = Guid.NewGuid();
         var userC = Guid.NewGuid();
         var userD = Guid.NewGuid();
+        var userE = Guid.NewGuid();
+        var userF = Guid.NewGuid();
+        var userG = Guid.NewGuid();
         var storeA = Guid.NewGuid();
         var storeB = Guid.NewGuid();
         var membershipA = Guid.NewGuid();
@@ -55,6 +58,15 @@ public sealed class PostgresRlsIntegrationTests
         await ExecuteAsync(connection, null,
             "INSERT INTO users (id, normalized_email, status, created_at) VALUES (@id, @email, 'active', now())",
             ("id", userD), ("email", $"{userD:N}@example.test"));
+        await ExecuteAsync(connection, null,
+            "INSERT INTO users (id, normalized_email, status, created_at) VALUES (@id, @email, 'active', now())",
+            ("id", userE), ("email", $"{userE:N}@example.test"));
+        await ExecuteAsync(connection, null,
+            "INSERT INTO users (id, normalized_email, status, created_at) VALUES (@id, @email, 'active', now())",
+            ("id", userF), ("email", $"{userF:N}@example.test"));
+        await ExecuteAsync(connection, null,
+            "INSERT INTO users (id, normalized_email, status, created_at) VALUES (@id, @email, 'suspended', now())",
+            ("id", userG), ("email", $"{userG:N}@example.test"));
 
         await InsertStoreAsync(connection, storeA);
         await InsertStoreAsync(connection, storeB);
@@ -165,8 +177,48 @@ public sealed class PostgresRlsIntegrationTests
             var createdStore = await creationExecutor.CreateAsync(userD, "onboarded-shop", "Onboarded Shop", "YER", "ar-YE");
             Assert.Equal("draft", createdStore.Status);
             Assert.True(await accessExecutor.HasPermissionAsync(userD, createdStore.Id, "store.read"));
+        }
+
+        await using (var duplicateOwnerContext = new MatjariDbContext(options, new TenantContext()))
+        {
+            var tenant = new TenantContext();
+            var executor = new StoreCreationExecutor(
+                duplicateOwnerContext, tenant, new TenantTransactionExecutor(duplicateOwnerContext, tenant));
             await Assert.ThrowsAsync<DbUpdateException>(() =>
-                creationExecutor.CreateAsync(userD, "second-shop", "Second Shop", "YER", "ar-YE"));
+                executor.CreateAsync(userD, "second-shop", "Second Shop", "YER", "ar-YE"));
+        }
+
+        await using (var firstSlugContext = new MatjariDbContext(options, new TenantContext()))
+        {
+            var tenant = new TenantContext();
+            var executor = new StoreCreationExecutor(
+                firstSlugContext, tenant, new TenantTransactionExecutor(firstSlugContext, tenant));
+            await executor.CreateAsync(userE, "shared-slug", "Shared Slug One", "YER", "ar-YE");
+        }
+
+        await using (var duplicateSlugContext = new MatjariDbContext(options, new TenantContext()))
+        {
+            var tenant = new TenantContext();
+            var executor = new StoreCreationExecutor(
+                duplicateSlugContext, tenant, new TenantTransactionExecutor(duplicateSlugContext, tenant));
+            await Assert.ThrowsAsync<DbUpdateException>(() =>
+                executor.CreateAsync(userF, "shared-slug", "Shared Slug Two", "YER", "ar-YE"));
+        }
+
+        await using (var inactiveUserContext = new MatjariDbContext(options, new TenantContext()))
+        {
+            var tenant = new TenantContext();
+            var executor = new StoreCreationExecutor(
+                inactiveUserContext, tenant, new TenantTransactionExecutor(inactiveUserContext, tenant));
+            await Assert.ThrowsAsync<StoreCreationDeniedException>(() =>
+                executor.CreateAsync(userG, "inactive-user-shop", "Inactive User Shop", "YER", "ar-YE"));
+        }
+
+        await using (var verifyContext = new MatjariDbContext(options, new TenantContext()))
+        {
+            Assert.False(await verifyContext.Stores.IgnoreQueryFilters().AnyAsync(store => store.Slug == "second-shop"));
+            Assert.Equal(1, await verifyContext.Stores.IgnoreQueryFilters().CountAsync(store => store.Slug == "shared-slug"));
+            Assert.False(await verifyContext.Stores.IgnoreQueryFilters().AnyAsync(store => store.Slug == "inactive-user-shop"));
         }
 
         // Exercise the rollback SQL and verify that the complete migration chain can be reapplied.
