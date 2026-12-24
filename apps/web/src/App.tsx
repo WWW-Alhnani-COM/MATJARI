@@ -8,6 +8,7 @@ type StoreCreated = { storeId: string; slug: string; name: string; status: strin
 type ActivityOption = { id: string; parentId: string | null; key: string; level: number; nameAr: string; nameEn: string; name: string; isSelectable: boolean; sortOrder: number };
 type SelectedActivity = { activityCategoryId: string; key: string; level: number; nameAr: string; nameEn: string; isActive: boolean };
 type StoreIdentity = { storeId: string; name: string; description: string | null };
+type TemplateDesign = { templateKey: string; nameAr: string; nameEn: string; activityProfileKey: string; version: number; templateDefinition: { sections: { key: string; labelAr: string; labelEn: string }[]; activityProfiles: Record<string, { sections: string[] }> }; designConfig: Record<string, unknown> };
 const API = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 const labels: Record<string, string> = {
   store_created: "إنشاء المتجر", activity: "اختيار النشاط التجاري", store_identity: "بيانات المتجر",
@@ -51,6 +52,7 @@ export default function App() {
   const [savedActivity, setSavedActivity] = useState<SelectedActivity | null>(null);
   const [identityName, setIdentityName] = useState("");
   const [identityDescription, setIdentityDescription] = useState("");
+  const [templateDesign, setTemplateDesign] = useState<TemplateDesign | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -62,12 +64,13 @@ export default function App() {
   }, []);
 
   const restoreStore = useCallback(async (storeId: string) => {
-    const [overviewResponse, progressResponse, taxonomyResponse, activityResponse, identityResponse] = await Promise.all([
+    const [overviewResponse, progressResponse, taxonomyResponse, activityResponse, identityResponse, designResponse] = await Promise.all([
       fetch(`${API}/api/v1/merchant/stores/${storeId}/overview`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/onboarding`, { credentials: "include" }),
       fetch(`${API}/api/v1/catalog/activities?locale=ar`),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/activity`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/identity`, { credentials: "include" }),
+      fetch(`${API}/api/v1/merchant/stores/${storeId}/design`, { credentials: "include" }),
     ]);
     if (!overviewResponse.ok) throw new Error(await readError(overviewResponse));
     if (!progressResponse.ok) throw new Error(await readError(progressResponse));
@@ -78,6 +81,11 @@ export default function App() {
     const identity: StoreIdentity = await identityResponse.json();
     setIdentityName(identity.name);
     setIdentityDescription(identity.description ?? "");
+    if (designResponse.status === 204) setTemplateDesign(null);
+    else {
+      if (!designResponse.ok) throw new Error(await readError(designResponse));
+      setTemplateDesign(await designResponse.json());
+    }
     const taxonomy = await taxonomyResponse.json();
     setActivities(taxonomy.items ?? []);
     if (activityResponse.status === 204) {
@@ -186,8 +194,8 @@ export default function App() {
       if (!response.ok) throw new Error(await readError(response));
       const selected: SelectedActivity = await response.json();
       setSavedActivity(selected);
-      await loadProgress(store.storeId);
-      setNotice("تم حفظ النشاط التجاري وإكمال خطوة اختيار النشاط.");
+      await restoreStore(store.storeId);
+      setNotice("تم حفظ النشاط التجاري وتجهيز القالب الذكي المناسب.");
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ النشاط التجاري."); }
     finally { setBusy(false); }
   };
@@ -278,6 +286,18 @@ export default function App() {
                           <label htmlFor="store-identity-description" className="block text-xs font-bold">وصف المتجر (اختياري)</label>
                           <textarea id="store-identity-description" rows={4} maxLength={1000} value={identityDescription} onChange={e=>setIdentityDescription(e.target.value)} className="w-full resize-y rounded-xl border border-line px-3 py-3 text-sm outline-none focus:border-primary" placeholder="اكتب وصفاً مختصراً يعرّف العملاء بمتجرك." />
                           <button disabled={busy || identityName.trim().length<2} onClick={saveIdentity} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy?"جارٍ الحفظ…":"حفظ بيانات المتجر"}</button>
+                        </div> : step.stepKey==="template" ? <div className="mt-4 rounded-xl bg-surface p-4">
+                          {templateDesign ? <>
+                            <p className="font-bold">{templateDesign.nameAr}</p>
+                            <p className="mt-1 text-xs text-muted">ملف النشاط: {templateDesign.activityProfileKey} · الإصدار {templateDesign.version}</p>
+                            <p className="mt-3 text-xs font-bold">الأقسام التي تم تجهيزها تلقائياً</p>
+                            <div className="mt-2 flex flex-wrap gap-2">
+                              {(templateDesign.templateDefinition.activityProfiles[templateDesign.activityProfileKey]?.sections ?? []).map(sectionKey=>{
+                                const section=templateDesign.templateDefinition.sections.find(item=>item.key===sectionKey);
+                                return <span key={sectionKey} className="rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-semibold">{section?.labelAr ?? sectionKey}</span>;
+                              })}
+                            </div>
+                          </> : <p className="text-sm text-muted">سيتم تجهيز القالب الرئيسي تلقائياً بعد اختيار النشاط التجاري.</p>}
                         </div> : step.stepKey==="activity" ? <div className="mt-4 space-y-3">
                           {savedActivity && <p className="text-sm font-bold text-green-700">النشاط الحالي: {savedActivity.nameAr}</p>}
                           <label htmlFor="store-activity" className="block text-xs font-bold">اختر النشاط التجاري</label>
