@@ -18,6 +18,8 @@ public static class MerchantStoreEndpoints
         group.MapPost("/", CreateAsync).RequireAuthorization();
         group.MapGet("/{storeId:guid}/overview", GetOverviewAsync).RequireAuthorization("store.read");
         group.MapGet("/{storeId:guid}/onboarding", GetOnboardingAsync).RequireAuthorization("store.read");
+        group.MapGet("/{storeId:guid}/onboarding/activity", GetActivitySelectionAsync).RequireAuthorization("store.read");
+        group.MapPut("/{storeId:guid}/onboarding/activity", SaveActivitySelectionAsync).RequireAuthorization("store.manage");
         group.MapPatch("/{storeId:guid}/onboarding/steps/{stepKey}", UpdateOnboardingStepAsync).RequireAuthorization("store.manage");
         return endpoints;
     }
@@ -64,6 +66,40 @@ public static class MerchantStoreEndpoints
         catch (StoreAccessDeniedException) { return Results.Forbid(); }
     }
 
+    private static async Task<IResult> GetActivitySelectionAsync(
+        Guid storeId, ClaimsPrincipal principal, StoreOnboardingExecutor onboardingExecutor, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Results.Unauthorized();
+        try
+        {
+            var selection = await onboardingExecutor.GetActivitySelectionAsync(userId, storeId, cancellationToken);
+            return selection is null ? Results.NoContent() : Results.Ok(selection);
+        }
+        catch (StoreAccessDeniedException) { return Results.Forbid(); }
+    }
+
+    private static async Task<IResult> SaveActivitySelectionAsync(
+        Guid storeId, SaveActivitySelectionRequest request, ClaimsPrincipal principal,
+        StoreOnboardingExecutor onboardingExecutor, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Results.Unauthorized();
+        if (request.ActivityCategoryId == Guid.Empty)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["activityCategoryId"] = ["A valid activity category is required."] });
+        try
+        {
+            var result = await onboardingExecutor.SaveActivitySelectionAsync(userId, storeId, request.ActivityCategoryId, cancellationToken);
+            return result switch
+            {
+                ActivitySelectionResult.Saved => Results.Ok(new { status = "completed" }),
+                ActivitySelectionResult.NotFound => Results.NotFound(new { error = "The selected activity does not exist." }),
+                _ => Results.ValidationProblem(new Dictionary<string, string[]> { ["activityCategoryId"] = ["The selected activity is inactive, not selectable, or has an invalid parent hierarchy."] })
+            };
+        }
+        catch (StoreAccessDeniedException) { return Results.Forbid(); }
+    }
+
     private static async Task<IResult> UpdateOnboardingStepAsync(
         Guid storeId, string stepKey, UpdateOnboardingStepRequest request, ClaimsPrincipal principal,
         StoreOnboardingExecutor onboardingExecutor, CancellationToken cancellationToken)
@@ -105,4 +141,5 @@ public static class MerchantStoreEndpoints
     public sealed record StoreCreatedResponse(Guid StoreId, string Slug, string Name, string Status, string DefaultCurrency, string DefaultLocale);
     public sealed record StoreOverviewResponse(Guid StoreId, string Slug, string Name, string Status, string DefaultCurrency, string DefaultLocale);
     public sealed record UpdateOnboardingStepRequest(string Status);
+    public sealed record SaveActivitySelectionRequest(Guid ActivityCategoryId);
 }
