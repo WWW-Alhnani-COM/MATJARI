@@ -38,7 +38,7 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.Property<string?>("IpAddress").HasMaxLength(64).HasColumnName("ip_address").HasColumnType("character varying(64)");
             b.Property<string?>("UserAgent").HasMaxLength(512).HasColumnName("user_agent").HasColumnType("character varying(512)");
             b.Property<string>("MetadataJson").IsRequired().HasColumnName("metadata").HasColumnType("jsonb");
-            b.HasKey("Id"); b.HasIndex("StoreId", "OccurredAt"); b.HasIndex("StoreId", "ActorUserId", "OccurredAt");
+            b.HasKey("Id"); b.HasIndex("ActorUserId"); b.HasIndex("StoreId", "OccurredAt"); b.HasIndex("StoreId", "ActorUserId", "OccurredAt");
             b.ToTable("audit_events");
         });
         modelBuilder.Entity<UserSession>(b =>
