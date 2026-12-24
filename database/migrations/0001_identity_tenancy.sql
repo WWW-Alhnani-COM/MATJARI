@@ -1,15 +1,27 @@
 -- MATJARI migration 0001: identity and tenant boundary.
 -- Execute as a dedicated schema/migration owner, never as the application role.
 
-DO $$
+DO $
+DECLARE
+    app_role record;
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'matjari_app') THEN
+    SELECT rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, rolbypassrls
+    INTO app_role
+    FROM pg_roles
+    WHERE rolname = 'matjari_app';
+
+    IF NOT FOUND THEN
         CREATE ROLE matjari_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+    ELSIF app_role.rolcanlogin
+       OR app_role.rolsuper
+       OR app_role.rolcreatedb
+       OR app_role.rolcreaterole
+       OR app_role.rolbypassrls THEN
+        RAISE EXCEPTION
+            'Role matjari_app already exists with unsafe attributes. Configure it as NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS using an authorized Neon role, then retry the migration.';
     END IF;
 END
-$$;
-
-ALTER ROLE matjari_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+$;
 
 CREATE TABLE IF NOT EXISTS public.users (
     id uuid PRIMARY KEY,
