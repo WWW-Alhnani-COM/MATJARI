@@ -15,6 +15,7 @@ CREATE TABLE public.store_templates (
 
 CREATE UNIQUE INDEX ux_store_templates_single_master
     ON public.store_templates (is_master) WHERE is_master = true;
+CREATE INDEX ix_store_templates_active_master ON public.store_templates (is_active, is_master);
 
 CREATE TABLE public.store_designs (
     store_id uuid PRIMARY KEY,
