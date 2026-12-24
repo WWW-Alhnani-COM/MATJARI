@@ -63,3 +63,11 @@ Liveness is not a readiness check for PostgreSQL or external dependencies.
 - New stores start in `draft`; their owner can access the merchant overview during setup.
 - A draft store is not automatically published and no domain is created until domain provisioning is implemented.
 - Slugs are normalized to lowercase and checked against reserved names; database uniqueness remains the final concurrency guard.
+
+
+## Tenant audit events (initial scope)
+- Store creation writes a tenant-scoped store.created audit event in the same PostgreSQL transaction as the store and primary ownership row.
+- Events record actor, store, resource, UTC timestamp, request correlation ID, client IP, user agent and non-secret metadata.
+- Audit events are append-only for the application database role (SELECT/INSERT only) and database triggers reject UPDATE/DELETE.
+- Store-scoped reads are protected by RLS and the EF Core tenant query filter.
+- This initial implementation covers store creation only. Authentication, membership/role changes, platform-level events, retention/export and administrative audit browsing remain follow-up work.
