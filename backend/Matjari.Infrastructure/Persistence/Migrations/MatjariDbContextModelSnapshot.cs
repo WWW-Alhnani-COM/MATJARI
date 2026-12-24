@@ -75,13 +75,8 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.HasIndex("Key").IsUnique().HasFilter("parent_id IS NULL");
             b.HasIndex("ParentId", "Key").IsUnique().HasFilter("parent_id IS NOT NULL");
             b.HasIndex("Level", "IsActive", "SortOrder");
-            b.ToTable("activity_categories", t =>
-            {
-                t.HasCheckConstraint("ck_activity_categories_level", "level BETWEEN 1 AND 3");
-                t.HasCheckConstraint("ck_activity_categories_parent_level", "(level = 1 AND parent_id IS NULL) OR (level IN (2, 3) AND parent_id IS NOT NULL)");
-                t.HasCheckConstraint("ck_activity_categories_key", "length(key) BETWEEN 1 AND 80 AND key = lower(key) AND key !~ '[^a-z0-9-]'");
-                t.HasCheckConstraint("ck_activity_categories_names", "length(btrim(name_ar)) > 0 AND length(btrim(name_en)) > 0");
-            });
+            b.ToTable("activity_categories");
+        });
         });
         modelBuilder.Entity<UserSession>(b =>
         {
