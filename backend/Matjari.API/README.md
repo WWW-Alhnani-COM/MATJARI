@@ -89,3 +89,8 @@ Liveness is not a readiness check for PostgreSQL or external dependencies.
 - `GET /api/v1/merchant/stores/{storeId}/identity` returns the store name and optional description.
 - `PUT /api/v1/merchant/stores/{storeId}/identity` validates and updates the name/description, completes the persisted `store_identity` step and writes a tenant-scoped audit event in one transaction.
 - Logo upload is intentionally not included until the storage provider and upload security workflow are finalized.
+
+## Adaptive master template
+- Activity selection assigns the global `master-default` template and matching root activity profile in the same transaction.
+- `GET /api/v1/merchant/stores/{storeId}/design` returns the active template metadata, profile key, version, template definition and tenant-specific design overrides.
+- The template catalogue is read-only to merchant clients. Store design overrides are tenant-scoped and protected by RLS.
