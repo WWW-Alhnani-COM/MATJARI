@@ -35,6 +35,7 @@ public sealed class StoreActivityExecutor(StoreAccessExecutor accessExecutor)
             if (category is null || !category.IsActive || !category.IsSelectable)
                 throw new InvalidActivitySelectionException();
 
+            var profileKey = category.Key;
             var parentId = category.ParentId;
             while (parentId is not null)
             {
@@ -42,6 +43,7 @@ public sealed class StoreActivityExecutor(StoreAccessExecutor accessExecutor)
                     .SingleOrDefaultAsync(item => item.Id == parentId.Value, ct);
                 if (parent is null || !parent.IsActive)
                     throw new InvalidActivitySelectionException();
+                profileKey = parent.Key;
                 parentId = parent.ParentId;
             }
 
@@ -56,11 +58,32 @@ public sealed class StoreActivityExecutor(StoreAccessExecutor accessExecutor)
                 throw new InvalidOperationException("The activity onboarding step is missing.");
             activityStep.MarkCompleted(now);
 
+            var masterTemplate = await db.StoreTemplates.AsNoTracking()
+                .SingleOrDefaultAsync(template => template.Key == "master-default" && template.IsMaster && template.IsActive, ct);
+            if (masterTemplate is null)
+                throw new InvalidOperationException("The active master template is not configured.");
+
+            var storeDesign = await db.StoreDesigns
+                .SingleOrDefaultAsync(design => design.StoreId == storeId, ct);
+            if (storeDesign is null)
+                db.StoreDesigns.Add(new StoreDesign(
+                    storeId, masterTemplate.Id, profileKey, "{\"overrides\":{}}", 1, now));
+            else
+                storeDesign.SetProfile(masterTemplate.Id, profileKey, now);
+
+            var templateStep = await db.StoreOnboardingSteps
+                .SingleOrDefaultAsync(step => step.StepKey == "template", ct);
+            if (templateStep is null)
+                throw new InvalidOperationException("The template onboarding step is missing.");
+            templateStep.MarkCompleted(now);
+
             var metadata = JsonSerializer.Serialize(new
             {
                 activityCategoryId = category.Id,
                 activityKey = category.Key,
-                activityLevel = category.Level
+                activityLevel = category.Level,
+                activityProfileKey = profileKey,
+                templateKey = masterTemplate.Key
             });
             db.AuditEvents.Add(new AuditEvent(
                 Guid.NewGuid(), storeId, userId, "store.activity_selected", "store", storeId,
