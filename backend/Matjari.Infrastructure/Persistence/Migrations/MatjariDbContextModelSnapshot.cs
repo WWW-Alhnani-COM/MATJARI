@@ -41,6 +41,20 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.HasKey("Id"); b.HasIndex("ActorUserId"); b.HasIndex("StoreId", "OccurredAt"); b.HasIndex("StoreId", "ActorUserId", "OccurredAt");
             b.ToTable("audit_events");
         });
+        modelBuilder.Entity<StoreOnboardingStep>(b =>
+        {
+            b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid");
+            b.Property<string>("StepKey").IsRequired().HasMaxLength(64).HasColumnName("step_key").HasColumnType("character varying(64)");
+            b.Property<int>("SortOrder").HasColumnName("sort_order").HasColumnType("integer");
+            b.Property<string>("Status").IsRequired().HasMaxLength(24).HasColumnName("status").HasColumnType("character varying(24)");
+            b.Property<bool>("IsRequired").HasColumnName("is_required").HasColumnType("boolean");
+            b.Property<DateTimeOffset>("UpdatedAt").HasColumnName("updated_at").HasColumnType("timestamp with time zone");
+            b.Property<DateTimeOffset?>("CompletedAt").HasColumnName("completed_at").HasColumnType("timestamp with time zone");
+            b.HasKey("StoreId", "StepKey");
+            b.HasIndex("StoreId", "SortOrder").IsUnique();
+            b.HasIndex("StoreId", "Status");
+            b.ToTable("store_onboarding_steps");
+        });
         modelBuilder.Entity<UserSession>(b =>
         {
             b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnName("id").HasColumnType("uuid");
@@ -130,6 +144,7 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
         });
         modelBuilder.Entity<AuditEvent>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<AuditEvent>().HasOne<User>().WithMany().HasForeignKey("ActorUserId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+        modelBuilder.Entity<StoreOnboardingStep>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<UserSession>().HasOne<User>().WithMany().HasForeignKey("UserId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<StoreOwnership>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<StoreOwnership>().HasOne<User>().WithMany().HasForeignKey("UserId").OnDelete(DeleteBehavior.Restrict).IsRequired();
