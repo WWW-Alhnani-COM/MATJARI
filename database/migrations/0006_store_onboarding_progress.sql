@@ -17,6 +17,28 @@ CREATE TABLE public.store_onboarding_steps (
 CREATE INDEX ix_store_onboarding_steps_store_status
     ON public.store_onboarding_steps (store_id, status);
 
+
+-- Backfill stores created before this migration so every existing merchant gets a resumable checklist.
+INSERT INTO public.store_onboarding_steps
+    (store_id, step_key, sort_order, status, is_required, updated_at, completed_at)
+SELECT store_record.id, step.step_key, step.sort_order, step.status, true,
+       store_record.created_at,
+       CASE WHEN step.status = 'completed' THEN store_record.created_at ELSE NULL END
+FROM public.stores AS store_record
+CROSS JOIN (VALUES
+    ('store_created', 0, 'completed'),
+    ('activity', 1, 'pending'),
+    ('store_identity', 2, 'pending'),
+    ('template', 3, 'pending'),
+    ('visual_identity', 4, 'pending'),
+    ('first_product', 5, 'pending'),
+    ('contact', 6, 'pending'),
+    ('delivery', 7, 'pending'),
+    ('preview', 8, 'pending'),
+    ('publish', 9, 'pending')
+) AS step(step_key, sort_order, status)
+ON CONFLICT (store_id, step_key) DO NOTHING;
+
 ALTER TABLE public.store_onboarding_steps ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.store_onboarding_steps FORCE ROW LEVEL SECURITY;
 CREATE POLICY store_onboarding_steps_tenant_scope ON public.store_onboarding_steps
