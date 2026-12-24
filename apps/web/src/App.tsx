@@ -53,6 +53,17 @@ export default function App() {
     setProgress(await response.json());
   }, []);
 
+  const restoreStore = useCallback(async (storeId: string) => {
+    const [overviewResponse, progressResponse] = await Promise.all([
+      fetch(`${API}/api/v1/merchant/stores/${storeId}/overview`, { credentials: "include" }),
+      fetch(`${API}/api/v1/merchant/stores/${storeId}/onboarding`, { credentials: "include" }),
+    ]);
+    if (!overviewResponse.ok) throw new Error(await readError(overviewResponse));
+    if (!progressResponse.ok) throw new Error(await readError(progressResponse));
+    setStore(await overviewResponse.json());
+    setProgress(await progressResponse.json());
+  }, []);
+
   useEffect(() => {
     let active = true;
     fetch(`${API}/api/v1/auth/me`, { credentials: "include" })
@@ -62,13 +73,13 @@ export default function App() {
         setUser(data);
         const savedStore = localStorage.getItem("matjari:active-store");
         if (savedStore) {
-          try { await loadProgress(savedStore); setStore({ storeId: savedStore, slug: "", name: "متجرك", status: "draft" }); }
+          try { await restoreStore(savedStore); }
           catch { localStorage.removeItem("matjari:active-store"); }
         }
       })
       .catch(() => undefined);
     return () => { active = false; };
-  }, [loadProgress]);
+  }, [restoreStore]);
 
   const submitAuth = async (event: FormEvent) => {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
@@ -79,7 +90,12 @@ export default function App() {
       });
       if (!response.ok) throw new Error(await readError(response));
       const data = await response.json();
-      setUser(data); setPassword(""); setNotice(authMode === "register" ? "تم إنشاء الحساب. يمكنك الآن إنشاء متجرك." : "تم تسجيل الدخول بنجاح.");
+      setUser(data); setPassword("");
+      if (authMode === "login") {
+        const savedStore = localStorage.getItem("matjari:active-store");
+        if (savedStore) await restoreStore(savedStore);
+      }
+      setNotice(authMode === "register" ? "تم إنشاء الحساب. يمكنك الآن إنشاء متجرك." : "تم تسجيل الدخول بنجاح.");
     } catch (e) { setError(e instanceof Error ? e.message : "حدث خطأ غير متوقع."); }
     finally { setBusy(false); }
   };
