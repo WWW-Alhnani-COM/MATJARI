@@ -27,8 +27,6 @@ CREATE UNIQUE INDEX ux_activity_categories_child_key
     ON public.activity_categories (parent_id, key) WHERE parent_id IS NOT NULL;
 CREATE INDEX ix_activity_categories_level_active_sort
     ON public.activity_categories (level, is_active, sort_order);
-CREATE INDEX ix_activity_categories_parent
-    ON public.activity_categories (parent_id);
 
 CREATE FUNCTION public.matjari_validate_activity_parent() RETURNS trigger
 LANGUAGE plpgsql AS $$
