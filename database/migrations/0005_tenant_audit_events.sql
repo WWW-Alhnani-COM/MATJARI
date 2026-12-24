@@ -9,6 +9,7 @@ CREATE TABLE public.audit_events (
     CONSTRAINT fk_audit_events_store FOREIGN KEY (store_id) REFERENCES public.stores (id) ON DELETE RESTRICT,
     CONSTRAINT fk_audit_events_actor FOREIGN KEY (actor_user_id) REFERENCES public.users (id) ON DELETE RESTRICT
 );
+CREATE INDEX ix_audit_events_actor ON public.audit_events (actor_user_id);
 CREATE INDEX ix_audit_events_store_occurred ON public.audit_events (store_id, occurred_at DESC);
 CREATE INDEX ix_audit_events_store_actor_occurred ON public.audit_events (store_id, actor_user_id, occurred_at DESC);
 ALTER TABLE public.audit_events ENABLE ROW LEVEL SECURITY;
