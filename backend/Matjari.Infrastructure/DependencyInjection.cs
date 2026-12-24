@@ -17,6 +17,7 @@ public static class DependencyInjection
         services.AddDbContext<MatjariDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<TenantTransactionExecutor>();
         services.AddScoped<StoreAccessExecutor>();
+        services.AddScoped<StoreCreationExecutor>();
         services.AddSingleton<PasswordHashService>();
         return services;
     }

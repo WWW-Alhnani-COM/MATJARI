@@ -1,15 +1,52 @@
 using System.Security.Claims;
+using System.Text.RegularExpressions;
 using Matjari.Infrastructure.Tenancy;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 namespace Matjari.API.Endpoints;
 public static class MerchantStoreEndpoints
 {
+    private static readonly HashSet<string> ReservedSlugs = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "admin", "api", "app", "auth", "dashboard", "help", "login", "logout", "merchant",
+        "matjari", "platform", "register", "root", "static", "store", "stores", "support", "www"
+    };
+
     public static IEndpointRouteBuilder MapMerchantStoreEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/api/v1/merchant/stores/{storeId:guid}/overview", GetOverviewAsync)
-            .WithTags("Merchant Stores")
-            .RequireAuthorization("store.read");
+        var group = endpoints.MapGroup("/api/v1/merchant/stores").WithTags("Merchant Stores");
+        group.MapPost("/", CreateAsync).RequireAuthorization();
+        group.MapGet("/{storeId:guid}/overview", GetOverviewAsync).RequireAuthorization("store.read");
         return endpoints;
+    }
+
+    private static async Task<IResult> CreateAsync(
+        CreateStoreRequest request, ClaimsPrincipal principal, StoreCreationExecutor creationExecutor, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Results.Unauthorized();
+        var name = (request.Name ?? string.Empty).Trim();
+        var slug = (request.Slug ?? string.Empty).Trim().ToLowerInvariant();
+        var currency = string.IsNullOrWhiteSpace(request.DefaultCurrency) ? "YER" : request.DefaultCurrency.Trim().ToUpperInvariant();
+        var locale = string.IsNullOrWhiteSpace(request.DefaultLocale) ? "ar-YE" : request.DefaultLocale.Trim();
+        var errors = new Dictionary<string, string[]>();
+        if (name.Length is < 2 or > 160) errors["name"] = ["Store name must contain between 2 and 160 characters."];
+        if (slug.Length is < 3 or > 80 || !Regex.IsMatch(slug, "^[a-z0-9]+(?:-[a-z0-9]+)*$") || ReservedSlugs.Contains(slug))
+            errors["slug"] = ["Slug must be 3–80 lowercase letters/numbers with optional single hyphens and cannot be reserved."];
+        if (!Regex.IsMatch(currency, "^[A-Z]{3}$")) errors["defaultCurrency"] = ["Currency must be a three-letter ISO-style code."];
+        if (!Regex.IsMatch(locale, "^[a-z]{2}(?:-[A-Z]{2})?$")) errors["defaultLocale"] = ["Locale must use a language code with an optional uppercase region, such as ar-YE."];
+        if (errors.Count > 0) return Results.ValidationProblem(errors);
+        try
+        {
+            var store = await creationExecutor.CreateAsync(userId, slug, name, currency, locale, cancellationToken);
+            var response = new StoreCreatedResponse(store.Id, store.Slug, store.Name, store.Status, store.DefaultCurrency, store.DefaultLocale);
+            return Results.Created($"/api/v1/merchant/stores/{store.Id}/overview", response);
+        }
+        catch (StoreCreationDeniedException) { return Results.Forbid(); }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            return Results.Conflict(new { error = "This account already owns a store or the requested slug is already in use." });
+        }
     }
 
     private static async Task<IResult> GetOverviewAsync(
@@ -17,27 +54,20 @@ public static class MerchantStoreEndpoints
     {
         if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Results.Unauthorized();
-
         try
         {
             var overview = await accessExecutor.ExecuteAsync(
-                userId,
-                storeId,
-                "store.read",
+                userId, storeId, "store.read",
                 (db, ct) => db.Stores.AsNoTracking()
-                    .Where(store => store.Status == "active")
-                    .Select(store => new StoreOverviewResponse(
-                        store.Id, store.Slug, store.Name, store.Status, store.DefaultCurrency, store.DefaultLocale))
+                    .Select(store => new StoreOverviewResponse(store.Id, store.Slug, store.Name, store.Status, store.DefaultCurrency, store.DefaultLocale))
                     .SingleOrDefaultAsync(ct),
                 cancellationToken);
             return overview is null ? Results.NotFound() : Results.Ok(overview);
         }
-        catch (StoreAccessDeniedException)
-        {
-            return Results.Forbid();
-        }
+        catch (StoreAccessDeniedException) { return Results.Forbid(); }
     }
 
-    public sealed record StoreOverviewResponse(
-        Guid StoreId, string Slug, string Name, string Status, string DefaultCurrency, string DefaultLocale);
+    public sealed record CreateStoreRequest(string? Name, string? Slug, string? DefaultCurrency, string? DefaultLocale);
+    public sealed record StoreCreatedResponse(Guid StoreId, string Slug, string Name, string Status, string DefaultCurrency, string DefaultLocale);
+    public sealed record StoreOverviewResponse(Guid StoreId, string Slug, string Name, string Status, string DefaultCurrency, string DefaultLocale);
 }

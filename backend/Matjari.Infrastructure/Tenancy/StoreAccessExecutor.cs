@@ -60,7 +60,7 @@ public sealed class StoreAccessExecutor(
         if (!activeUser) return false;
 
         var activeStore = await dbContext.Stores.AsNoTracking()
-            .AnyAsync(store => store.Status == "active", cancellationToken);
+            .AnyAsync(store => store.Status == "draft" || store.Status == "active", cancellationToken);
         if (!activeStore) return false;
 
         var isPrimaryOwner = await dbContext.StoreOwnerships.AsNoTracking()
