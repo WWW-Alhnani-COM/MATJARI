@@ -1,3 +1,4 @@
+using Matjari.Domain.Catalog;
 using Matjari.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -40,7 +41,66 @@ public sealed class StoreOnboardingExecutor(StoreAccessExecutor accessExecutor)
                     step.StepKey, step.SortOrder, step.Status, step.IsRequired, step.UpdatedAt, step.CompletedAt);
             }, cancellationToken);
     }
+
+    public async Task<ActivitySelectionResult> SaveActivitySelectionAsync(
+        Guid userId, Guid storeId, Guid activityCategoryId, CancellationToken cancellationToken = default)
+    {
+        if (activityCategoryId == Guid.Empty) return ActivitySelectionResult.Invalid;
+
+        return await accessExecutor.ExecuteAsync(userId, storeId, "store.manage",
+            async (db, ct) =>
+            {
+                var categories = await db.ActivityCategories.AsNoTracking()
+                    .ToDictionaryAsync(item => item.Id, ct);
+                if (!categories.TryGetValue(activityCategoryId, out var selected))
+                    return ActivitySelectionResult.NotFound;
+
+                if (!selected.IsActive || !selected.IsSelectable)
+                    return ActivitySelectionResult.Invalid;
+
+                var current = selected;
+                while (current.ParentId is Guid parentId)
+                {
+                    if (!categories.TryGetValue(parentId, out current!) || !current.IsActive ||
+                        current.Level != selected.Level - (selected.Level - current.Level))
+                        return ActivitySelectionResult.Invalid;
+                }
+
+                if (selected.Level is < 2 or > 3) return ActivitySelectionResult.Invalid;
+
+                var selection = await db.StoreActivitySelections
+                    .SingleOrDefaultAsync(item => item.StoreId == storeId, ct);
+                if (selection is null)
+                    db.StoreActivitySelections.Add(new StoreActivitySelection(storeId, selected.Id, DateTimeOffset.UtcNow));
+                else
+                    selection.ChangeActivity(selected.Id, DateTimeOffset.UtcNow);
+
+                var step = await db.StoreOnboardingSteps
+                    .SingleOrDefaultAsync(item => item.StepKey == "activity", ct);
+                if (step is null) return ActivitySelectionResult.Invalid;
+                step.MarkCompleted(DateTimeOffset.UtcNow);
+                await db.SaveChangesAsync(ct);
+                return ActivitySelectionResult.Saved;
+            }, cancellationToken);
+    }
+
+    public async Task<SelectedActivityView?> GetActivitySelectionAsync(
+        Guid userId, Guid storeId, CancellationToken cancellationToken = default)
+    {
+        return await accessExecutor.ExecuteAsync(userId, storeId, "store.read",
+            async (db, ct) => await (
+                from selection in db.StoreActivitySelections.AsNoTracking()
+                join category in db.ActivityCategories.AsNoTracking()
+                    on selection.ActivityCategoryId equals category.Id
+                select new SelectedActivityView(category.Id, category.ParentId, category.Key,
+                    category.Level, category.NameAr, category.NameEn, selection.SelectedAt)
+            ).SingleOrDefaultAsync(ct), cancellationToken);
+    }
 }
+
+public enum ActivitySelectionResult { Saved, NotFound, Invalid }
+public sealed record SelectedActivityView(
+    Guid Id, Guid? ParentId, string Key, short Level, string NameAr, string NameEn, DateTimeOffset SelectedAt);
 
 public sealed record StoreOnboardingProgress(
     Guid StoreId, int TotalSteps, int CompletedSteps, int CompletionPercent,
