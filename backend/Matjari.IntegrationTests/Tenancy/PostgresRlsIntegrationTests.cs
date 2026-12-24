@@ -45,6 +45,7 @@ public sealed class PostgresRlsIntegrationTests
         var membershipC = Guid.NewGuid();
         var roleA = Guid.NewGuid();
         var roleB = Guid.NewGuid();
+        Guid createdAuditId = Guid.Empty;
 
         await ExecuteAsync(connection, null,
             "INSERT INTO users (id, normalized_email, status, created_at) VALUES (@id, @email, 'active', now())",
@@ -181,6 +182,22 @@ public sealed class PostgresRlsIntegrationTests
             Assert.Equal(userD, createdAudit.ActorUserId);
             Assert.Equal(createdStore.Id, createdAudit.StoreId);
             Assert.Equal(createdStore.Id, createdAudit.ResourceId);
+            createdAuditId = createdAudit.Id;
+        }
+
+        await using (var auditConnection = new NpgsqlConnection(connectionString))
+        {
+            await auditConnection.OpenAsync();
+            await using var auditTransaction = await auditConnection.BeginTransactionAsync();
+            var auditStoreId = await ScalarGuidAsync(auditConnection, auditTransaction,
+                "SELECT store_id FROM audit_events WHERE id = @id", ("id", createdAuditId));
+            await ExecuteAsync(auditConnection, auditTransaction,
+                "SELECT set_config('app.current_tenant_id', @tenant, true)", ("tenant", auditStoreId.ToString()));
+            var appendOnlyException = await Assert.ThrowsAsync<PostgresException>(() =>
+                ExecuteAsync(auditConnection, auditTransaction,
+                    "UPDATE audit_events SET action = 'tampered' WHERE id = @id", ("id", createdAuditId)));
+            Assert.Equal("55000", appendOnlyException.SqlState);
+            await auditTransaction.RollbackAsync();
         }
 
         await using (var duplicateOwnerContext = new MatjariDbContext(options, new TenantContext()))
