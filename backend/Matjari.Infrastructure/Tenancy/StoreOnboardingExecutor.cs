@@ -52,24 +52,9 @@ public sealed class StoreOnboardingExecutor(StoreAccessExecutor accessExecutor)
             {
                 var categories = await db.ActivityCategories.AsNoTracking()
                     .ToDictionaryAsync(item => item.Id, ct);
-                if (!categories.TryGetValue(activityCategoryId, out var selected))
-                    return ActivitySelectionResult.NotFound;
-
-                if (!selected.IsActive || !selected.IsSelectable)
-                    return ActivitySelectionResult.Invalid;
-
-                if (selected.Level is < 2 or > 3) return ActivitySelectionResult.Invalid;
-                var expectedParentLevel = (short)(selected.Level - 1);
-                var parentId = selected.ParentId;
-                while (parentId is Guid id)
-                {
-                    if (!categories.TryGetValue(id, out var parent) || !parent.IsActive ||
-                        parent.Level != expectedParentLevel)
-                        return ActivitySelectionResult.Invalid;
-                    expectedParentLevel--;
-                    parentId = parent.ParentId;
-                }
-                if (expectedParentLevel != 0) return ActivitySelectionResult.Invalid;
+                var validation = ActivitySelectionValidator.Validate(categories, activityCategoryId);
+                if (validation != ActivitySelectionResult.Valid) return validation;
+                var selected = categories[activityCategoryId];
 
                 var selection = await db.StoreActivitySelections
                     .SingleOrDefaultAsync(item => item.StoreId == storeId, ct);
@@ -101,7 +86,7 @@ public sealed class StoreOnboardingExecutor(StoreAccessExecutor accessExecutor)
     }
 }
 
-public enum ActivitySelectionResult { Saved, NotFound, Invalid }
+public enum ActivitySelectionResult { Valid, Saved, NotFound, Invalid }
 public sealed record SelectedActivityView(
     Guid Id, Guid? ParentId, string Key, short Level, string NameAr, string NameEn, DateTimeOffset SelectedAt);
 
