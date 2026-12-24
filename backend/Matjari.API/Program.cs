@@ -3,6 +3,8 @@ using Matjari.API.Endpoints;
 using Matjari.API.Middleware;
 using Matjari.API.Security;
 using Matjari.Infrastructure;
+using Matjari.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -12,6 +14,12 @@ builder.Services.AddProblemDetails();
 var connectionString = builder.Configuration.GetConnectionString("Matjari");
 var hasDatabase = !string.IsNullOrWhiteSpace(connectionString);
 if (hasDatabase) builder.Services.AddMatjariInfrastructure(connectionString!);
+var frontendOrigin = builder.Configuration["Frontend:Origin"];
+if (!string.IsNullOrWhiteSpace(frontendOrigin))
+{
+    builder.Services.AddCors(options => options.AddPolicy("matjari-frontend", policy =>
+        policy.WithOrigins(frontendOrigin).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+}
 builder.Services.Configure<AuthSessionOptions>(builder.Configuration.GetSection("Authentication:Session"));
 builder.Services.AddAuthentication(AuthCookieDefaults.AuthenticationScheme)
     .AddScheme<AuthenticationSchemeOptions, SessionAuthenticationHandler>(AuthCookieDefaults.AuthenticationScheme, _ => { });
@@ -49,9 +57,18 @@ builder.Services.AddRateLimiter(options =>
         }));
 });
 var app = builder.Build();
+var migrationConnectionString = builder.Configuration.GetConnectionString("MatjariMigrations");
+if (hasDatabase && !string.IsNullOrWhiteSpace(migrationConnectionString))
+{
+    await using var migrationScope = app.Services.CreateAsyncScope();
+    var migrationDb = migrationScope.ServiceProvider.GetRequiredService<MatjariDbContext>();
+    migrationDb.Database.SetConnectionString(migrationConnectionString);
+    await migrationDb.Database.MigrateAsync();
+}
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseRouting();
+if (!string.IsNullOrWhiteSpace(frontendOrigin)) app.UseCors("matjari-frontend");
 if (hasDatabase) app.UseMiddleware<StoreHostResolutionMiddleware>();
 app.UseRateLimiter();
 app.UseAuthentication();
