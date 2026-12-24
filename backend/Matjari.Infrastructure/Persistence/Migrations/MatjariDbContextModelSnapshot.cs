@@ -1,21 +1,26 @@
 using Matjari.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace Matjari.Infrastructure.Persistence.Migrations;
 
 [DbContext(typeof(MatjariDbContext))]
 public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
 {
+    public static void BuildSnapshotModel(ModelBuilder modelBuilder) => new MatjariDbContextModelSnapshot().BuildModel(modelBuilder);
+
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
         modelBuilder
             .HasAnnotation("ProductVersion", "10.0.16")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+        NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
         modelBuilder.Entity<User>(b =>
         {
-            b.Property<Guid>("Id").HasColumnName("id").HasColumnType("uuid");
+            b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnName("id").HasColumnType("uuid");
             b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
             b.Property<string?>("NormalizedEmail").HasMaxLength(320).HasColumnName("normalized_email").HasColumnType("character varying(320)");
             b.Property<string?>("NormalizedPhone").HasMaxLength(32).HasColumnName("normalized_phone").HasColumnType("character varying(32)");
@@ -28,7 +33,7 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity<Store>(b =>
         {
-            b.Property<Guid>("Id").HasColumnName("id").HasColumnType("uuid");
+            b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnName("id").HasColumnType("uuid");
             b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
             b.Property<string>("DefaultCurrency").IsRequired().HasMaxLength(3).HasColumnName("default_currency").HasColumnType("character varying(3)");
             b.Property<string>("DefaultLocale").IsRequired().HasMaxLength(16).HasColumnName("default_locale").HasColumnType("character varying(16)");
@@ -52,12 +57,13 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.Property<string>("OwnershipType").IsRequired().HasMaxLength(32).HasColumnName("ownership_type").HasColumnType("character varying(32)");
             b.HasKey("StoreId", "UserId");
             b.HasIndex("StoreId").IsUnique().HasFilter("\"ownership_type\" = 'primary'");
+            b.HasIndex("UserId");
             b.ToTable("store_ownerships", t => t.HasCheckConstraint("ck_store_ownerships_type", "\"ownership_type\" IN ('primary', 'co_owner')"));
         });
 
         modelBuilder.Entity<StoreMembership>(b =>
         {
-            b.Property<Guid>("Id").HasColumnName("id").HasColumnType("uuid");
+            b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnName("id").HasColumnType("uuid");
             b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
             b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid");
             b.Property<string>("Status").IsRequired().HasMaxLength(32).HasColumnName("status").HasColumnType("character varying(32)");
@@ -65,12 +71,13 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.HasKey("Id");
             b.HasAlternateKey("StoreId", "Id");
             b.HasIndex("StoreId", "UserId").IsUnique();
+            b.HasIndex("UserId");
             b.ToTable("store_memberships", t => t.HasCheckConstraint("ck_store_memberships_status", "\"status\" IN ('invited', 'active', 'suspended', 'removed')"));
         });
 
         modelBuilder.Entity<Role>(b =>
         {
-            b.Property<Guid>("Id").HasColumnName("id").HasColumnType("uuid");
+            b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnName("id").HasColumnType("uuid");
             b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
             b.Property<string>("Key").IsRequired().HasMaxLength(80).HasColumnName("key").HasColumnType("character varying(80)");
             b.Property<string>("Name").IsRequired().HasMaxLength(120).HasColumnName("name").HasColumnType("character varying(120)");
@@ -84,7 +91,7 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity<Permission>(b =>
         {
-            b.Property<Guid>("Id").HasColumnName("id").HasColumnType("uuid");
+            b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnName("id").HasColumnType("uuid");
             b.Property<string>("Description").IsRequired().HasMaxLength(300).HasColumnName("description").HasColumnType("character varying(300)");
             b.Property<string>("Key").IsRequired().HasMaxLength(120).HasColumnName("key").HasColumnType("character varying(120)");
             b.HasKey("Id");
@@ -98,6 +105,7 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.Property<Guid>("MembershipId").HasColumnName("membership_id").HasColumnType("uuid");
             b.Property<Guid>("RoleId").HasColumnName("role_id").HasColumnType("uuid");
             b.HasKey("StoreId", "MembershipId", "RoleId");
+            b.HasIndex("StoreId", "RoleId");
             b.ToTable("membership_roles");
         });
 
@@ -107,12 +115,13 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.Property<Guid>("RoleId").HasColumnName("role_id").HasColumnType("uuid");
             b.Property<Guid>("PermissionId").HasColumnName("permission_id").HasColumnType("uuid");
             b.HasKey("StoreId", "RoleId", "PermissionId");
+            b.HasIndex("PermissionId");
             b.ToTable("role_permissions");
         });
 
         modelBuilder.Entity<StoreDomain>(b =>
         {
-            b.Property<Guid>("Id").HasColumnName("id").HasColumnType("uuid");
+            b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnName("id").HasColumnType("uuid");
             b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
             b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid");
             b.Property<string>("Hostname").IsRequired().HasMaxLength(253).HasColumnName("hostname").HasColumnType("character varying(253)");

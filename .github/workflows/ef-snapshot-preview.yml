@@ -1,13 +1,6 @@
 name: EF Snapshot Preview
 
 on:
-  pull_request:
-    paths:
-      - "backend/Matjari.Domain/**"
-      - "backend/Matjari.Application/**"
-      - "backend/Matjari.Infrastructure/**"
-      - "database/migrations/**"
-      - ".github/workflows/ef-snapshot-preview.yml"
   workflow_dispatch:
 
 permissions:
@@ -23,11 +16,4 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet tool restore
       - run: dotnet restore backend/Matjari.API/Matjari.API.csproj
-      - run: dotnet ef migrations add SnapshotReconciliation --project backend/Matjari.Infrastructure/Matjari.Infrastructure.csproj --startup-project backend/Matjari.API/Matjari.API.csproj --output-dir Persistence/Migrations/Generated
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ef-snapshot-preview
-          path: |
-            backend/Matjari.Infrastructure/Persistence/Migrations/Generated/
-            backend/Matjari.Infrastructure/Persistence/Migrations/MatjariDbContextModelSnapshot.cs
-          if-no-files-found: error
+      - run: dotnet ef migrations has-pending-model-changes --project backend/Matjari.Infrastructure/Matjari.Infrastructure.csproj --startup-project backend/Matjari.API/Matjari.API.csproj

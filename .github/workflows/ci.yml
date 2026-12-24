@@ -49,5 +49,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet test backend/Matjari.Tests/Matjari.Tests.csproj --configuration Release
+      - run: dotnet tool restore
+      - run: dotnet ef migrations has-pending-model-changes --project backend/Matjari.Infrastructure/Matjari.Infrastructure.csproj --startup-project backend/Matjari.API/Matjari.API.csproj
       - run: dotnet test backend/Matjari.IntegrationTests/Matjari.IntegrationTests.csproj --configuration Release
       - run: dotnet build backend/Matjari.API/Matjari.API.csproj --configuration Release
