@@ -77,6 +77,37 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.HasIndex("Level", "IsActive", "SortOrder");
             b.ToTable("activity_categories");
         });
+        modelBuilder.Entity<StoreTemplate>(b =>
+        {
+            b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnName("id").HasColumnType("uuid");
+            b.Property<string>("Key").IsRequired().HasMaxLength(80).HasColumnName("key").HasColumnType("character varying(80)");
+            b.Property<string>("NameAr").IsRequired().HasMaxLength(160).HasColumnName("name_ar").HasColumnType("character varying(160)");
+            b.Property<string>("NameEn").IsRequired().HasMaxLength(160).HasColumnName("name_en").HasColumnType("character varying(160)");
+            b.Property<string?>("DescriptionAr").HasMaxLength(500).HasColumnName("description_ar").HasColumnType("character varying(500)");
+            b.Property<string?>("DescriptionEn").HasMaxLength(500).HasColumnName("description_en").HasColumnType("character varying(500)");
+            b.Property<bool>("IsActive").HasColumnName("is_active").HasColumnType("boolean");
+            b.Property<bool>("IsMaster").HasColumnName("is_master").HasColumnType("boolean");
+            b.Property<string>("DefinitionJson").IsRequired().HasColumnName("definition").HasColumnType("jsonb");
+            b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
+            b.Property<DateTimeOffset>("UpdatedAt").HasColumnName("updated_at").HasColumnType("timestamp with time zone");
+            b.HasKey("Id");
+            b.HasIndex("Key").IsUnique();
+            b.HasIndex("IsMaster").IsUnique().HasFilter("is_master = true");
+            b.HasIndex("IsActive", "IsMaster");
+            b.ToTable("store_templates");
+        });
+        modelBuilder.Entity<StoreDesign>(b =>
+        {
+            b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid");
+            b.Property<Guid>("TemplateId").HasColumnName("template_id").HasColumnType("uuid");
+            b.Property<string>("ActivityProfileKey").IsRequired().HasMaxLength(80).HasColumnName("activity_profile_key").HasColumnType("character varying(80)");
+            b.Property<string>("DesignConfigJson").IsRequired().HasColumnName("design_config").HasColumnType("jsonb");
+            b.Property<int>("Version").HasColumnName("version").HasColumnType("integer");
+            b.Property<DateTimeOffset>("UpdatedAt").HasColumnName("updated_at").HasColumnType("timestamp with time zone");
+            b.HasKey("StoreId");
+            b.HasIndex("TemplateId");
+            b.ToTable("store_designs", t => t.HasCheckConstraint("ck_store_designs_version", "version >= 1"));
+        });
         modelBuilder.Entity<UserSession>(b =>
         {
             b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnName("id").HasColumnType("uuid");
@@ -182,5 +213,7 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity<RolePermission>().HasOne<Permission>().WithMany().HasForeignKey("PermissionId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<StoreDomain>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<Store>().HasOne<Matjari.Domain.Catalog.ActivityCategory>().WithMany().HasForeignKey("ActivityCategoryId").OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<StoreDesign>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+        modelBuilder.Entity<StoreDesign>().HasOne<StoreTemplate>().WithMany().HasForeignKey("TemplateId").OnDelete(DeleteBehavior.Restrict).IsRequired();
     }
 }
