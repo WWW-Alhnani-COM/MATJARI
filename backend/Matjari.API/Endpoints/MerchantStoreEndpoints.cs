@@ -21,7 +21,7 @@ public static class MerchantStoreEndpoints
     }
 
     private static async Task<IResult> CreateAsync(
-        CreateStoreRequest request, ClaimsPrincipal principal, StoreCreationExecutor creationExecutor, CancellationToken cancellationToken)
+        CreateStoreRequest request, HttpContext context, ClaimsPrincipal principal, StoreCreationExecutor creationExecutor, CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Results.Unauthorized();
@@ -38,7 +38,7 @@ public static class MerchantStoreEndpoints
         if (errors.Count > 0) return Results.ValidationProblem(errors);
         try
         {
-            var store = await creationExecutor.CreateAsync(userId, slug, name, currency, locale, cancellationToken);
+            var store = await creationExecutor.CreateAsync(userId, slug, name, currency, locale, context.TraceIdentifier, context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString(), cancellationToken);
             var response = new StoreCreatedResponse(store.Id, store.Slug, store.Name, store.Status, store.DefaultCurrency, store.DefaultLocale);
             return Results.Created($"/api/v1/merchant/stores/{store.Id}/overview", response);
         }
