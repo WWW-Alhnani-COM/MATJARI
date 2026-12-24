@@ -59,7 +59,7 @@ public sealed class PostgresRlsIntegrationTests
             "INSERT INTO store_ownerships (store_id, user_id, ownership_type, created_at) VALUES (@store, @user, 'primary', now())",
             ("store", storeA), ("user", userA));
         await ExecuteAsync(connection, null,
-            "INSERT INTO store_ownerships (store_id, user_id, ownership_type, created_at) VALUES (@store, @user, 'primary', now())",
+            "INSERT INTO store_ownerships (store_id, user_id, ownership_type, created_at) VALUES (@store, @user, 'co_owner', now())",
             ("store", storeB), ("user", userB));
 
         await ExecuteAsync(connection, null,
