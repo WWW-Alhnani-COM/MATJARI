@@ -206,6 +206,8 @@ public sealed class PostgresRlsIntegrationTests
             Assert.Equal("completed", onboarding.Steps.Single(step => step.StepKey == "store_created").Status);
             var deferredStep = await onboardingExecutor.UpdateProgressAsync(userD, createdStore.Id, "activity", "deferred");
             Assert.Equal("deferred", deferredStep!.Status);
+            var resumedProgress = await onboardingExecutor.GetProgressAsync(userD, createdStore.Id);
+            Assert.Equal("deferred", resumedProgress.Steps.Single(step => step.StepKey == "activity").Status);
             await Assert.ThrowsAsync<ArgumentException>(() =>
                 onboardingExecutor.UpdateProgressAsync(userD, createdStore.Id, "activity", "completed"));
             await Assert.ThrowsAsync<StoreAccessDeniedException>(() =>
