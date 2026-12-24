@@ -19,6 +19,7 @@ public static class MerchantStoreEndpoints
         group.MapGet("/{storeId:guid}/overview", GetOverviewAsync).RequireAuthorization("store.read");
         group.MapGet("/{storeId:guid}/activity", GetActivityAsync).RequireAuthorization("store.read");
         group.MapGet("/{storeId:guid}/identity", GetIdentityAsync).RequireAuthorization("store.read");
+        group.MapGet("/{storeId:guid}/design", GetDesignAsync).RequireAuthorization("store.read");
         group.MapPut("/{storeId:guid}/identity", UpdateIdentityAsync).RequireAuthorization("store.manage");
         group.MapPut("/{storeId:guid}/activity", SetActivityAsync).RequireAuthorization("store.manage");
         group.MapGet("/{storeId:guid}/onboarding", GetOnboardingAsync).RequireAuthorization("store.read");
@@ -53,6 +54,19 @@ public static class MerchantStoreEndpoints
         {
             return Results.Conflict(new { error = "This account already owns a store or the requested slug is already in use." });
         }
+    }
+
+    private static async Task<IResult> GetDesignAsync(
+        Guid storeId, ClaimsPrincipal principal, StoreDesignExecutor designExecutor, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Results.Unauthorized();
+        try
+        {
+            var design = await designExecutor.GetAsync(userId, storeId, cancellationToken);
+            return design is null ? Results.NoContent() : Results.Ok(design);
+        }
+        catch (StoreAccessDeniedException) { return Results.Forbid(); }
     }
 
     private static async Task<IResult> GetIdentityAsync(
