@@ -1,40 +1,229 @@
-const features = [
-  { number: "01", title: "أنشئ متجرك", description: "ابدأ بإعداد متجرك واختر نشاطك التجاري." },
-  { number: "02", title: "خصص هويتك", description: "اختر القالب وعدّل الأقسام والألوان بما يناسب علامتك." },
-  { number: "03", title: "أدر تجارتك", description: "تابع المنتجات والطلبات والعملاء من لوحة واحدة." },
-];
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
 
+type AuthUser = { id: string; email: string; emailVerified: boolean; status: string };
+type OnboardingStep = { stepKey: string; sortOrder: number; status: "pending" | "in_progress" | "deferred" | "completed"; isRequired: boolean; updatedAt: string; completedAt: string | null };
+type OnboardingProgress = { storeId: string; totalSteps: number; completedSteps: number; completionPercent: number; steps: OnboardingStep[] };
+type StoreCreated = { storeId: string; slug: string; name: string; status: string };
+const API = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
+const labels: Record<string, string> = {
+  store_created: "إنشاء المتجر", activity: "اختيار النشاط التجاري", store_identity: "بيانات المتجر",
+  template: "اختيار القالب الذكي", visual_identity: "الهوية البصرية", first_product: "إضافة أول منتج",
+  contact: "بيانات التواصل وواتساب", delivery: "إعداد التوصيل", preview: "معاينة المتجر", publish: "نشر المتجر",
+};
+const descriptions: Record<string, string> = {
+  store_created: "تم إنشاء مساحة متجرك بنجاح.",
+  activity: "حدد المجال الذي تعمل فيه ليتم تهيئة تجربة متجرك.",
+  store_identity: "أضف اسم المتجر ووصفه وشعاره.",
+  template: "اختر القالب الافتراضي المناسب لنشاطك.",
+  visual_identity: "خصص ألوان متجرك وخطوطه وصوره.",
+  first_product: "ابدأ بإضافة منتج واحد على الأقل.",
+  contact: "أضف رقم الهاتف ووسيلة التواصل مع العملاء.",
+  delivery: "حدد مناطق التوصيل ورسومها.",
+  preview: "راجع شكل المتجر قبل إتاحته للزوار.",
+  publish: "انشر المتجر بعد استكمال متطلبات الإطلاق.",
+};
+async function readError(response: Response) {
+  const data = await response.json().catch(() => null);
+  if (data?.errors) return Object.values(data.errors).flat().join(" ");
+  return data?.error ?? data?.title ?? "تعذر إكمال العملية. تحقق من اتصال الخادم وحاول مجدداً.";
+}
+async function csrfHeaders() {
+  const response = await fetch(`${API}/api/v1/auth/csrf`, { credentials: "include" });
+  if (!response.ok) throw new Error("تعذر الحصول على رمز حماية الطلب. تحقق من اتصال API.");
+  const data = await response.json();
+  return { "Content-Type": "application/json", "X-CSRF-TOKEN": data.requestToken as string };
+}
 export default function App() {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [authMode, setAuthMode] = useState<"login" | "register">("register");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [storeName, setStoreName] = useState("");
+  const [slug, setSlug] = useState("");
+  const [store, setStore] = useState<StoreCreated | null>(null);
+  const [progress, setProgress] = useState<OnboardingProgress | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const loadProgress = useCallback(async (storeId: string) => {
+    const response = await fetch(`${API}/api/v1/merchant/stores/${storeId}/onboarding`, { credentials: "include" });
+    if (!response.ok) throw new Error(await readError(response));
+    setProgress(await response.json());
+  }, []);
+
+  const restoreStore = useCallback(async (storeId: string) => {
+    const [overviewResponse, progressResponse] = await Promise.all([
+      fetch(`${API}/api/v1/merchant/stores/${storeId}/overview`, { credentials: "include" }),
+      fetch(`${API}/api/v1/merchant/stores/${storeId}/onboarding`, { credentials: "include" }),
+    ]);
+    if (!overviewResponse.ok) throw new Error(await readError(overviewResponse));
+    if (!progressResponse.ok) throw new Error(await readError(progressResponse));
+    setStore(await overviewResponse.json());
+    setProgress(await progressResponse.json());
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${API}/api/v1/auth/me`, { credentials: "include" })
+      .then(async response => response.ok ? response.json() : null)
+      .then(async data => {
+        if (!active || !data) return;
+        setUser(data);
+        const savedStore = localStorage.getItem("matjari:active-store");
+        if (savedStore) {
+          try { await restoreStore(savedStore); }
+          catch { localStorage.removeItem("matjari:active-store"); }
+        }
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [restoreStore]);
+
+  const submitAuth = async (event: FormEvent) => {
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`${API}/api/v1/auth/${authMode === "register" ? "register" : "login"}`, {
+        method: "POST", credentials: "include", headers: await csrfHeaders(),
+        body: JSON.stringify({ email, password }),
+      });
+      if (!response.ok) throw new Error(await readError(response));
+      const data = await response.json();
+      setUser(data); setPassword("");
+      if (authMode === "login") {
+        const savedStore = localStorage.getItem("matjari:active-store");
+        if (savedStore) await restoreStore(savedStore);
+      }
+      setNotice(authMode === "register" ? "تم إنشاء الحساب. يمكنك الآن إنشاء متجرك." : "تم تسجيل الدخول بنجاح.");
+    } catch (e) { setError(e instanceof Error ? e.message : "حدث خطأ غير متوقع."); }
+    finally { setBusy(false); }
+  };
+
+  const createStore = async (event: React.FormEvent) => {
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`${API}/api/v1/merchant/stores/`, {
+        method: "POST", credentials: "include", headers: await csrfHeaders(),
+        body: JSON.stringify({ name: storeName, slug, defaultCurrency: "YER", defaultLocale: "ar-YE" }),
+      });
+      if (!response.ok) throw new Error(await readError(response));
+      const created: StoreCreated = await response.json();
+      setStore(created); localStorage.setItem("matjari:active-store", created.storeId);
+      await loadProgress(created.storeId);
+      setNotice("تم إنشاء متجرك وحفظ خطوات الإعداد.");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر إنشاء المتجر."); }
+    finally { setBusy(false); }
+  };
+
+  const updateStep = async (stepKey: string, status: "in_progress" | "deferred") => {
+    if (!store) return; setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`${API}/api/v1/merchant/stores/${store.storeId}/onboarding/steps/${stepKey}`, {
+        method: "PATCH", credentials: "include", headers: await csrfHeaders(), body: JSON.stringify({ status }),
+      });
+      if (!response.ok) throw new Error(await readError(response));
+      await loadProgress(store.storeId);
+      setNotice(status === "deferred" ? "تم تأجيل الخطوة. يمكنك العودة إليها لاحقاً." : "تم تحديث تقدم الخطوة.");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر تحديث الخطوة."); }
+    finally { setBusy(false); }
+  };
+
+  const logout = async () => {
+    setBusy(true);
+    try {
+      const response = await fetch(`${API}/api/v1/auth/logout`, { method: "POST", credentials: "include", headers: await csrfHeaders() });
+      if (!response.ok) throw new Error(await readError(response));
+      setUser(null); setStore(null); setProgress(null); localStorage.removeItem("matjari:active-store"); setNotice("تم تسجيل الخروج.");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر تسجيل الخروج."); }
+    finally { setBusy(false); }
+  };
+
+  const orderedSteps = useMemo(() => progress?.steps.slice().sort((a,b) => a.sortOrder-b.sortOrder) ?? [], [progress]);
+  const apiConfigured = Boolean(API);
   return (
-    <main className="min-h-screen overflow-hidden">
-      <header className="mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-6 lg:px-10">
-        <a className="flex items-center gap-3" href="/" aria-label="متجري">
+    <main dir="rtl" className="min-h-screen bg-canvas text-ink">
+      <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 lg:px-10">
+        <a href="/" className="flex items-center gap-3" aria-label="متجري">
           <span className="grid size-11 place-items-center rounded-xl bg-primary text-lg font-black text-white">م</span>
-          <span><span className="block text-lg font-extrabold tracking-tight">متجري</span><span className="block text-[10px] font-semibold tracking-[0.22em] text-muted">MATJARI</span></span>
+          <span><strong className="block text-lg font-black">متجري</strong><span className="text-[10px] font-bold tracking-[.22em] text-muted">MATJARI</span></span>
         </a>
-        <nav className="hidden items-center gap-8 text-sm font-medium text-muted md:flex" aria-label="التنقل الرئيسي">
-          <a className="transition hover:text-foreground" href="#features">المميزات</a>
-          <a className="transition hover:text-foreground" href="#features">كيف تعمل المنصة</a>
-        </nav>
-        <a className="rounded-lg border border-line px-4 py-2.5 text-sm font-bold transition hover:border-primary hover:text-primary" href="#start">قريباً</a>
+        {user ? <div className="flex items-center gap-3"><span className="hidden text-sm text-muted sm:block">{user.email}</span><button disabled={busy} onClick={logout} className="rounded-xl border border-line px-4 py-2 text-sm font-bold hover:border-primary hover:text-primary disabled:opacity-50">تسجيل الخروج</button></div> : <span className="rounded-full bg-red-50 px-3 py-1.5 text-xs font-bold text-primary">الإطلاق الأولي المجاني</span>}
       </header>
-      <section className="relative mx-auto grid min-h-[620px] w-full max-w-7xl items-center gap-14 px-6 py-20 lg:grid-cols-[1.05fr_0.95fr] lg:px-10">
-        <div className="relative z-10">
-          <span className="mb-6 inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-bold text-muted"><span className="size-2 rounded-full bg-primary" />منصة التجارة الإلكترونية للتجار</span>
-          <h1 className="max-w-2xl text-5xl font-black leading-[1.2] tracking-tight sm:text-6xl lg:text-7xl">تجارتك تبدأ من<span className="block text-primary">متجرك الخاص.</span></h1>
-          <p className="mt-7 max-w-xl text-base leading-8 text-muted sm:text-lg">أنشئ متجرك الإلكتروني، اعرض منتجاتك، وأدر طلباتك وعملاءك من مكان واحد — بتجربة عربية مصممة للتجارة المحلية.</p>
-          <div className="mt-9 flex flex-wrap items-center gap-3" id="start"><span className="rounded-lg bg-primary px-6 py-3.5 text-sm font-extrabold text-white">الإطلاق قيد التجهيز</span><a className="rounded-lg border border-line px-6 py-3.5 text-sm font-bold transition hover:border-foreground" href="#features">اكتشف المنصة</a></div>
-          <p className="mt-5 text-xs text-muted">إطلاق أولي مجاني للتجار — وفق حدود التشغيل المتاحة.</p>
-        </div>
-        <div className="relative mx-auto w-full max-w-lg"><div className="absolute -inset-8 rounded-[2.5rem] bg-primary/5 blur-3xl" /><div className="relative rounded-3xl border border-line bg-white p-5 shadow-2xl shadow-black/5">
-          <div className="flex items-center justify-between border-b border-line pb-4"><div><p className="text-xs font-semibold text-muted">لوحة التاجر</p><p className="mt-1 text-lg font-extrabold">ملخص المتجر</p></div><span className="rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary">معاينة تصميمية</span></div>
-          <div className="mt-5 grid grid-cols-2 gap-3"><div className="rounded-2xl bg-surface p-4"><p className="text-xs text-muted">الطلبات</p><p className="mt-2 text-3xl font-black">—</p></div><div className="rounded-2xl bg-surface p-4"><p className="text-xs text-muted">المنتجات</p><p className="mt-2 text-3xl font-black">—</p></div></div>
-          <div className="mt-4 rounded-2xl border border-line p-4"><div className="mb-4 flex items-center justify-between"><p className="text-sm font-extrabold">إعداد المتجر</p><span className="text-xs font-semibold text-muted">خطوات البدء</span></div>{["بيانات المتجر","الهوية والقالب","إضافة المنتجات"].map((item,index)=><div className="flex items-center gap-3 border-t border-line py-3" key={item}><span className="grid size-7 place-items-center rounded-full bg-surface text-xs font-bold text-muted">{index+1}</span><span className="text-sm font-semibold">{item}</span><span className="ms-auto text-xs text-muted">قيد الإعداد</span></div>)}</div>
-          <div className="mt-4 flex items-center gap-3 rounded-2xl bg-ink p-4 text-white"><span className="grid size-10 place-items-center rounded-xl bg-primary text-lg font-black">م</span><div><p className="text-sm font-extrabold">متجرك، بطريقتك</p><p className="mt-1 text-xs text-white/60">إدارة وتجربة موحدة</p></div></div>
-        </div></div>
-      </section>
-      <section className="border-y border-line bg-surface/70" id="features"><div className="mx-auto grid max-w-7xl gap-8 px-6 py-20 md:grid-cols-3 lg:px-10">{features.map(feature=><article className="rounded-2xl border border-line bg-white p-7" key={feature.number}><span className="text-sm font-black text-primary">{feature.number}</span><h2 className="mt-5 text-xl font-extrabold">{feature.title}</h2><p className="mt-3 text-sm leading-7 text-muted">{feature.description}</p></article>)}</div></section>
-      <footer className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-8 text-xs text-muted sm:flex-row sm:items-center sm:justify-between lg:px-10"><span>© {new Date().getFullYear()} متجري | MATJARI</span><span>منصة تجارة إلكترونية متعددة المتاجر</span></footer>
+
+      <div className="mx-auto max-w-7xl px-5 pb-16 lg:px-10">
+        {error && <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
+        {notice && <div role="status" className="mb-5 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{notice}</div>}
+        {!apiConfigured && <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">لم يتم ضبط عنوان API. أضف VITE_API_BASE_URL إلى متغيرات بيئة الواجهة.</div>}
+
+        {!user ? (
+          <section className="grid min-h-[70vh] items-center gap-12 py-12 lg:grid-cols-[1fr_440px]">
+            <div>
+              <span className="inline-flex rounded-full border border-line bg-white px-3 py-1.5 text-xs font-bold text-muted">منصة التجارة الإلكترونية للتجار</span>
+              <h1 className="mt-6 max-w-2xl text-5xl font-black leading-tight sm:text-6xl">ابدأ تجارتك من <span className="text-primary">متجرك الخاص.</span></h1>
+              <p className="mt-6 max-w-xl text-base leading-8 text-muted">أنشئ متجرك الإلكتروني وأدر منتجاتك وطلباتك من لوحة واحدة، بتجربة عربية تبدأ من احتياجات السوق المحلي.</p>
+              <div className="mt-8 grid max-w-xl gap-3 sm:grid-cols-3">
+                {["إعداد متجرك خطوة بخطوة","قوالب تتكيف مع نشاطك","إدارة موحدة لتجارتك"].map((item,i)=><div key={item} className="rounded-2xl border border-line bg-white p-4"><span className="text-xs font-black text-primary">0{i+1}</span><p className="mt-3 text-sm font-bold leading-6">{item}</p></div>)}
+              </div>
+            </div>
+            <form onSubmit={submitAuth} className="rounded-3xl border border-line bg-white p-6 shadow-xl shadow-black/5 sm:p-8">
+              <div className="mb-6 flex rounded-xl bg-surface p-1">
+                <button type="button" onClick={()=>setAuthMode("register")} className={`flex-1 rounded-lg py-2.5 text-sm font-bold ${authMode==="register"?"bg-white text-primary shadow-sm":"text-muted"}`}>إنشاء حساب</button>
+                <button type="button" onClick={()=>setAuthMode("login")} className={`flex-1 rounded-lg py-2.5 text-sm font-bold ${authMode==="login"?"bg-white text-primary shadow-sm":"text-muted"}`}>تسجيل الدخول</button>
+              </div>
+              <h2 className="text-2xl font-black">{authMode==="register"?"أنشئ حسابك":"مرحباً بعودتك"}</h2>
+              <p className="mt-2 text-sm leading-6 text-muted">{authMode==="register"?"ابدأ بحسابك، ثم أنشئ مساحة متجرك.":"سجل الدخول لمتابعة إدارة متجرك."}</p>
+              <label className="mt-6 block text-sm font-bold" htmlFor="email">البريد الإلكتروني</label>
+              <input id="email" type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-4 py-3 outline-none focus:border-primary" placeholder="name@example.com" />
+              <label className="mt-4 block text-sm font-bold" htmlFor="password">كلمة المرور</label>
+              <input id="password" type="password" autoComplete={authMode==="register"?"new-password":"current-password"} minLength={authMode==="register"?12:1} required value={password} onChange={e=>setPassword(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-4 py-3 outline-none focus:border-primary" placeholder={authMode==="register"?"12 حرفاً على الأقل":"كلمة المرور"} />
+              {authMode==="register" && <p className="mt-2 text-xs text-muted">يجب أن تتكون كلمة المرور من 12 حرفاً على الأقل.</p>}
+              <button disabled={busy || !apiConfigured} className="mt-6 w-full rounded-xl bg-primary px-5 py-3.5 text-sm font-extrabold text-white transition hover:brightness-95 disabled:opacity-50">{busy?"جارٍ التنفيذ…":authMode==="register"?"إنشاء الحساب":"تسجيل الدخول"}</button>
+              <p className="mt-4 text-center text-xs text-muted">لا توجد باقات مدفوعة مفعلة في الإطلاق الأولي.</p>
+            </form>
+          </section>
+        ) : !store ? (
+          <section className="mx-auto max-w-3xl py-16">
+            <div className="mb-8"><span className="text-sm font-bold text-primary">الخطوة التالية</span><h1 className="mt-3 text-4xl font-black">أنشئ مساحة متجرك</h1><p className="mt-3 leading-7 text-muted">الحساب جاهز. أدخل البيانات الأساسية لإنشاء متجر مسودة، ثم أكمل الإعداد من لوحة التحكم.</p></div>
+            <form onSubmit={createStore} className="rounded-3xl border border-line bg-white p-6 sm:p-8">
+              <label htmlFor="storeName" className="block text-sm font-bold">اسم المتجر</label>
+              <input id="storeName" required minLength={2} maxLength={160} value={storeName} onChange={e=>setStoreName(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-4 py-3 outline-none focus:border-primary" placeholder="مثال: متجر الأناقة" />
+              <label htmlFor="slug" className="mt-5 block text-sm font-bold">رابط المتجر</label>
+              <div className="mt-2 flex items-center overflow-hidden rounded-xl border border-line focus-within:border-primary"><input id="slug" required minLength={3} maxLength={80} dir="ltr" value={slug} onChange={e=>setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,"-").replace(/--+/g,"-").replace(/^-+|-+$/g,""))} className="min-w-0 flex-1 px-4 py-3 text-left outline-none" placeholder="my-store" /><span className="border-s border-line bg-surface px-3 py-3 text-xs text-muted">.matjari</span></div>
+              <p className="mt-2 text-xs text-muted">استخدم أحرفاً إنجليزية صغيرة وأرقاماً وشرطة واحدة بين الكلمات.</p>
+              <button disabled={busy} className="mt-7 rounded-xl bg-primary px-6 py-3.5 text-sm font-extrabold text-white disabled:opacity-50">{busy?"جارٍ إنشاء المتجر…":"إنشاء المتجر والمتابعة"}</button>
+            </form>
+          </section>
+        ) : (
+          <section className="py-10">
+            <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
+              <div><span className="text-sm font-bold text-primary">مساحة التاجر</span><h1 className="mt-2 text-4xl font-black">مرحباً بك في لوحة متجرك</h1><p className="mt-3 text-muted">{store.name} · أكمل الخطوات التالية لتجهيز متجرك للنشر.</p></div>
+              <div className="rounded-2xl border border-line bg-white px-5 py-3"><p className="text-xs text-muted">حالة المتجر</p><p className="mt-1 font-extrabold">مسودة — غير منشور</p></div>
+            </div>
+            <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+              <div className="rounded-3xl border border-line bg-white p-5 sm:p-7">
+                <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-black">قائمة إعداد المتجر</h2><p className="mt-1 text-sm text-muted">يمكنك التوقف والعودة لاحقاً؛ يتم حفظ تقدمك.</p></div><strong className="text-2xl text-primary">{progress?.completionPercent ?? 0}%</strong></div>
+                <div className="mt-5 h-2 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full bg-primary transition-all" style={{width:`${progress?.completionPercent ?? 0}%`}} /></div>
+                <div className="mt-6 space-y-3">
+                  {orderedSteps.map((step,index)=><article key={step.stepKey} className="rounded-2xl border border-line p-4">
+                    <div className="flex items-start gap-3">
+                      <span className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-black ${step.status==="completed"?"bg-green-50 text-green-700":"bg-surface text-muted"}`}>{step.status==="completed"?"✓":String(index+1).padStart(2,"0")}</span>
+                      <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-extrabold">{labels[step.stepKey] ?? step.stepKey}</h3><span className="rounded-full bg-surface px-2.5 py-1 text-[11px] font-bold text-muted">{step.status==="completed"?"مكتملة":step.status==="in_progress"?"قيد التنفيذ":step.status==="deferred"?"مؤجلة":"لم تبدأ"}</span>{step.isRequired&&<span className="text-[11px] text-muted">مطلوبة</span>}</div><p className="mt-1 text-sm leading-6 text-muted">{descriptions[step.stepKey] ?? "أكمل هذه الخطوة لتجهيز متجرك."}</p>
+                        {step.status!=="completed"&&step.stepKey!=="store_created"&&<div className="mt-3 flex flex-wrap gap-2"><button disabled={busy} onClick={()=>updateStep(step.stepKey,"in_progress")} className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-white disabled:opacity-50">متابعة الخطوة</button><button disabled={busy} onClick={()=>updateStep(step.stepKey,"deferred")} className="rounded-lg border border-line px-3 py-2 text-xs font-bold text-muted disabled:opacity-50">تأجيل</button></div>}
+                      </div>
+                    </div>
+                  </article>)}
+                </div>
+              </div>
+              <aside className="space-y-4">
+                <div className="rounded-3xl bg-ink p-6 text-white"><span className="grid size-11 place-items-center rounded-xl bg-primary text-lg font-black">م</span><h2 className="mt-5 text-xl font-black">متجرك، بطريقتك</h2><p className="mt-2 text-sm leading-7 text-white/65">تجربة واحدة لإدارة المنتجات والطلبات والعملاء، مع إعدادات تتوسع مع نشاطك.</p></div>
+                <div className="rounded-3xl border border-line bg-white p-5"><h3 className="font-extrabold">معلومات المتجر</h3><p className="mt-3 text-xs text-muted">اسم المتجر</p><p className="mt-1 font-bold">{store.name}</p><p className="mt-3 text-xs text-muted">معرّف المتجر</p><p dir="ltr" className="mt-1 break-all text-xs font-semibold">{store.storeId}</p><p className="mt-3 text-xs text-muted">العملة واللغة الافتراضيتان</p><p className="mt-1 text-sm font-bold">YER · العربية</p></div>
+              </aside>
+            </div>
+          </section>
+        )}
+      </div>
+      <footer className="border-t border-line"><div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-6 text-xs text-muted sm:flex-row sm:justify-between lg:px-10"><span>© {new Date().getFullYear()} متجري | MATJARI</span><span>منصة تجارة إلكترونية متعددة المتاجر</span></div></footer>
     </main>
   );
 }
