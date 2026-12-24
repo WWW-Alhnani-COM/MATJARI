@@ -15,6 +15,7 @@ public sealed class MatjariDbContext(DbContextOptions<MatjariDbContext> options,
     public DbSet<MembershipRole> MembershipRoles => Set<MembershipRole>();
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
     public DbSet<StoreDomain> StoreDomains => Set<StoreDomain>();
+    public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(MatjariDbContext).Assembly);
@@ -27,6 +28,7 @@ public sealed class MatjariDbContext(DbContextOptions<MatjariDbContext> options,
         modelBuilder.Entity<MembershipRole>().HasQueryFilter(entity => entity.StoreId == CurrentTenantId);
         modelBuilder.Entity<RolePermission>().HasQueryFilter(entity => entity.StoreId == CurrentTenantId);
         modelBuilder.Entity<StoreDomain>().HasQueryFilter(entity => entity.StoreId == CurrentTenantId);
+        modelBuilder.Entity<AuditEvent>().HasQueryFilter(entity => entity.StoreId == CurrentTenantId);
         base.OnModelCreating(modelBuilder);
     }
 }

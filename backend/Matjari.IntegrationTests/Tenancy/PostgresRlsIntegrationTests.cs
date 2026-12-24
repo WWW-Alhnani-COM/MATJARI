@@ -45,6 +45,7 @@ public sealed class PostgresRlsIntegrationTests
         var membershipC = Guid.NewGuid();
         var roleA = Guid.NewGuid();
         var roleB = Guid.NewGuid();
+        Guid createdAuditId = Guid.Empty;
 
         await ExecuteAsync(connection, null,
             "INSERT INTO users (id, normalized_email, status, created_at) VALUES (@id, @email, 'active', now())",
@@ -177,6 +178,26 @@ public sealed class PostgresRlsIntegrationTests
             var createdStore = await creationExecutor.CreateAsync(userD, "onboarded-shop", "Onboarded Shop", "YER", "ar-YE");
             Assert.Equal("draft", createdStore.Status);
             Assert.True(await accessExecutor.HasPermissionAsync(userD, createdStore.Id, "store.read"));
+            var createdAudit = await accessExecutor.ExecuteAsync(userD, createdStore.Id, "store.read", (db, ct) => db.AuditEvents.AsNoTracking().SingleAsync(x => x.Action == "store.created", ct));
+            Assert.Equal(userD, createdAudit.ActorUserId);
+            Assert.Equal(createdStore.Id, createdAudit.StoreId);
+            Assert.Equal(createdStore.Id, createdAudit.ResourceId);
+            createdAuditId = createdAudit.Id;
+        }
+
+        await using (var auditConnection = new NpgsqlConnection(connectionString))
+        {
+            await auditConnection.OpenAsync();
+            await using var auditTransaction = await auditConnection.BeginTransactionAsync();
+            var auditStoreId = await ScalarGuidAsync(auditConnection, auditTransaction,
+                "SELECT store_id FROM audit_events WHERE id = @id", ("id", createdAuditId));
+            await ExecuteAsync(auditConnection, auditTransaction,
+                "SELECT set_config('app.current_tenant_id', @tenant, true)", ("tenant", auditStoreId.ToString()));
+            var appendOnlyException = await Assert.ThrowsAsync<PostgresException>(() =>
+                ExecuteAsync(auditConnection, auditTransaction,
+                    "UPDATE audit_events SET action = 'tampered' WHERE id = @id", ("id", createdAuditId)));
+            Assert.Equal("55000", appendOnlyException.SqlState);
+            await auditTransaction.RollbackAsync();
         }
 
         await using (var duplicateOwnerContext = new MatjariDbContext(options, new TenantContext()))
@@ -278,6 +299,22 @@ public sealed class PostgresRlsIntegrationTests
         }
 
         await command.ExecuteNonQueryAsync();
+    }
+
+    private static async Task<Guid> ScalarGuidAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction? transaction,
+        string sql,
+        params (string Name, object Value)[] parameters)
+    {
+        await using var command = new NpgsqlCommand(sql, connection, transaction);
+        foreach (var (name, value) in parameters)
+        {
+            command.Parameters.AddWithValue(name, value);
+        }
+
+        var result = await command.ExecuteScalarAsync();
+        return result is Guid id ? id : throw new InvalidOperationException("Expected a UUID result.");
     }
 
     private static async Task<long> ScalarLongAsync(
