@@ -27,7 +27,7 @@ public static class AuthEndpoints
         MatjariDbContext db, PasswordHashService passwordHasher, IOptions<AuthSessionOptions> sessionOptions, CancellationToken cancellationToken)
     {
         var email = NormalizeEmail(request.Email);
-        if (!new EmailAddressAttribute().IsValid(email))
+        if (email.Length > 320 || !new EmailAddressAttribute().IsValid(email))
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["email"] = ["A valid email address is required."] });
         if (request.Password is null || request.Password.Length is < 12 or > 128)
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["password"] = ["Password must contain between 12 and 128 characters."] });
@@ -46,6 +46,7 @@ public static class AuthEndpoints
         MatjariDbContext db, PasswordHashService passwordHasher, IOptions<AuthSessionOptions> sessionOptions, CancellationToken cancellationToken)
     {
         var email = NormalizeEmail(request.Email);
+        if (email.Length > 320 || request.Password is null || request.Password.Length > 128) return Results.Unauthorized();
         var user = await db.Users.SingleOrDefaultAsync(item => item.NormalizedEmail == email, cancellationToken);
         if (user is null || user.Status != "active" || user.PasswordHash is null ||
             !passwordHasher.Verify(user.PasswordHash, request.Password ?? string.Empty)) return Results.Unauthorized();
