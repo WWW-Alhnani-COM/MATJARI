@@ -119,6 +119,19 @@ public sealed class PostgresRlsIntegrationTests
         Assert.Equal("42501", taxonomyWriteException.SqlState);
         await ExecuteAsync(connection, transaction, "ROLLBACK TO SAVEPOINT taxonomy_write_denied");
 
+        Assert.Equal(24L, await ScalarLongAsync(connection, transaction,
+            "SELECT count(*) FROM public.activity_categories WHERE is_active = true"));
+        Assert.Equal(8L, await ScalarLongAsync(connection, transaction,
+            "SELECT count(*) FROM public.activity_categories WHERE level = 1 AND parent_id IS NULL"));
+        Assert.Equal(16L, await ScalarLongAsync(connection, transaction,
+            "SELECT count(*) FROM public.activity_categories WHERE level = 2 AND parent_id IS NOT NULL"));
+        await ExecuteAsync(connection, transaction, "SAVEPOINT taxonomy_write_denied");
+        var taxonomyWriteException = await Assert.ThrowsAsync<PostgresException>(() =>
+            ExecuteAsync(connection, transaction,
+                "UPDATE public.activity_categories SET name_ar = 'تعديل غير مصرح' WHERE key = 'fashion'"));
+        Assert.Equal("42501", taxonomyWriteException.SqlState);
+        await ExecuteAsync(connection, transaction, "ROLLBACK TO SAVEPOINT taxonomy_write_denied");
+
 
         Assert.Equal(0L, await ScalarLongAsync(connection, transaction, "SELECT count(*) FROM stores"));
         Assert.Equal(0L, await ScalarLongAsync(connection, transaction, "SELECT count(*) FROM store_memberships"));
