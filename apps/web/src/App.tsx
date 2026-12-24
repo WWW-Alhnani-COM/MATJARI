@@ -49,6 +49,12 @@ export default function App() {
   const [activities, setActivities] = useState<ActivityOption[]>([]);
   const [selectedActivityId, setSelectedActivityId] = useState("");
   const [savedActivity, setSavedActivity] = useState<SelectedActivity | null>(null);
+  const [activityLocale, setActivityLocale] = useState<"ar" | "en">("ar");
+  const [primaryActivityId, setPrimaryActivityId] = useState("");
+  const [secondaryActivityId, setSecondaryActivityId] = useState("");
+  const [specialtyActivityId, setSpecialtyActivityId] = useState("");
+  const [activityLoading, setActivityLoading] = useState(false);
+  const [activityError, setActivityError] = useState("");
   const [identityName, setIdentityName] = useState("");
   const [identityDescription, setIdentityDescription] = useState("");
   const [busy, setBusy] = useState(false);
@@ -62,27 +68,24 @@ export default function App() {
   }, []);
 
   const restoreStore = useCallback(async (storeId: string) => {
-    const [overviewResponse, progressResponse, taxonomyResponse, activityResponse, identityResponse] = await Promise.all([
+    const [overviewResponse, progressResponse, activityResponse, identityResponse] = await Promise.all([
       fetch(`${API}/api/v1/merchant/stores/${storeId}/overview`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/onboarding`, { credentials: "include" }),
-      fetch(`${API}/api/v1/catalog/activities?locale=ar`),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/activity`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/identity`, { credentials: "include" }),
     ]);
     if (!overviewResponse.ok) throw new Error(await readError(overviewResponse));
     if (!progressResponse.ok) throw new Error(await readError(progressResponse));
-    if (!taxonomyResponse.ok) throw new Error(await readError(taxonomyResponse));
     if (!identityResponse.ok) throw new Error(await readError(identityResponse));
     setStore(await overviewResponse.json());
     setProgress(await progressResponse.json());
     const identity: StoreIdentity = await identityResponse.json();
     setIdentityName(identity.name);
     setIdentityDescription(identity.description ?? "");
-    const taxonomy = await taxonomyResponse.json();
-    setActivities(taxonomy.items ?? []);
     if (activityResponse.status === 204) {
       setSavedActivity(null);
       setSelectedActivityId("");
+      setPrimaryActivityId(""); setSecondaryActivityId(""); setSpecialtyActivityId("");
     } else {
       if (!activityResponse.ok) throw new Error(await readError(activityResponse));
       const selected: SelectedActivity = await activityResponse.json();
@@ -90,6 +93,47 @@ export default function App() {
       setSelectedActivityId(selected.activityCategoryId);
     }
   }, []);
+
+  const loadActivityCatalog = useCallback(async (locale: "ar" | "en") => {
+    setActivityLoading(true); setActivityError("");
+    try {
+      const response = await fetch(`${API}/api/v1/catalog/activities?locale=${locale}`);
+      if (!response.ok) throw new Error(await readError(response));
+      const catalog = await response.json() as { items: ActivityOption[] };
+      setActivities(catalog.items ?? []);
+    } catch (e) {
+      setActivityError(e instanceof Error ? e.message : "تعذر تحميل تصنيفات الأنشطة.");
+    } finally {
+      setActivityLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (store?.storeId) void loadActivityCatalog(activityLocale);
+  }, [store?.storeId, activityLocale, loadActivityCatalog]);
+
+  useEffect(() => {
+    if (!selectedActivityId || activities.length === 0) return;
+    const selected = activities.find(item => item.id === selectedActivityId);
+    if (!selected) return;
+    if (selected.level === 2) {
+      setPrimaryActivityId(selected.parentId ?? "");
+      setSecondaryActivityId(selected.id);
+      setSpecialtyActivityId("");
+    } else if (selected.level === 3) {
+      const parent = activities.find(item => item.id === selected.parentId);
+      setPrimaryActivityId(parent?.parentId ?? "");
+      setSecondaryActivityId(parent?.id ?? "");
+      setSpecialtyActivityId(selected.id);
+    }
+  }, [selectedActivityId, activities]);
+
+  const primaryActivities = activities.filter(item => item.level === 1);
+  const secondaryActivities = activities.filter(item => item.level === 2 && item.parentId === primaryActivityId);
+  const specialtyActivities = activities.filter(item => item.level === 3 && item.parentId === secondaryActivityId);
+  const selectedActivity = activities.find(item => item.id === selectedActivityId);
+  const canSaveActivity = Boolean(selectedActivity?.isSelectable) &&
+    (specialtyActivities.length === 0 || Boolean(specialtyActivityId));
 
   useEffect(() => {
     let active = true;
@@ -279,16 +323,34 @@ export default function App() {
                           <textarea id="store-identity-description" rows={4} maxLength={1000} value={identityDescription} onChange={e=>setIdentityDescription(e.target.value)} className="w-full resize-y rounded-xl border border-line px-3 py-3 text-sm outline-none focus:border-primary" placeholder="اكتب وصفاً مختصراً يعرّف العملاء بمتجرك." />
                           <button disabled={busy || identityName.trim().length<2} onClick={saveIdentity} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy?"جارٍ الحفظ…":"حفظ بيانات المتجر"}</button>
                         </div> : step.stepKey==="activity" ? <div className="mt-4 space-y-3">
-                          {savedActivity && <p className="text-sm font-bold text-green-700">النشاط الحالي: {savedActivity.nameAr}</p>}
-                          <label htmlFor="store-activity" className="block text-xs font-bold">اختر النشاط التجاري</label>
-                          <select id="store-activity" value={selectedActivityId} onChange={e=>setSelectedActivityId(e.target.value)} className="w-full rounded-xl border border-line bg-white px-3 py-3 text-sm outline-none focus:border-primary">
-                            <option value="">اختر النشاط المناسب لمتجرك</option>
-                            {activities.filter(item=>item.isSelectable).map(item=>{
-                              const parent=activities.find(candidate=>candidate.id===item.parentId);
-                              return <option key={item.id} value={item.id}>{parent ? parent.name : "نشاط"} / {item.name}</option>;
-                            })}
-                          </select>
-                          <button disabled={busy || !selectedActivityId} onClick={saveActivity} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy?"جارٍ الحفظ…":savedActivity?"تحديث النشاط":"حفظ النشاط والمتابعة"}</button>
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            {savedActivity && <p className="text-sm font-bold text-green-700">النشاط الحالي: {activityLocale === "ar" ? savedActivity.nameAr : savedActivity.nameEn}</p>}
+                            <label htmlFor="activity-locale" className="text-xs font-bold text-muted">لغة التصنيفات
+                              <select id="activity-locale" value={activityLocale} onChange={e=>setActivityLocale(e.target.value as "ar"|"en")} className="ms-2 rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink"><option value="ar">العربية</option><option value="en">English</option></select>
+                            </label>
+                          </div>
+                          {activityError && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800"><p>{activityError}</p><button type="button" onClick={()=>void loadActivityCatalog(activityLocale)} className="mt-2 font-bold underline">إعادة المحاولة</button></div>}
+                          {activityLoading ? <p role="status" className="text-sm text-muted">جارٍ تحميل الأنشطة…</p> :
+                            activities.length === 0 ? <p className="rounded-xl bg-surface p-3 text-sm text-muted">لا توجد أنشطة متاحة حالياً.</p> :
+                            <div className="grid gap-3 md:grid-cols-3">
+                              <label className="block text-xs font-bold">النشاط الرئيسي
+                                <select value={primaryActivityId} onChange={e=>{setPrimaryActivityId(e.target.value);setSecondaryActivityId("");setSpecialtyActivityId("");setSelectedActivityId("");}} className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-3 text-sm font-normal">
+                                  <option value="">اختر النشاط الرئيسي</option>{primaryActivities.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
+                                </select>
+                              </label>
+                              <label className="block text-xs font-bold">التصنيف الفرعي
+                                <select value={secondaryActivityId} onChange={e=>{setSecondaryActivityId(e.target.value);setSpecialtyActivityId("");setSelectedActivityId(e.target.value);}} disabled={!primaryActivityId} className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-3 text-sm font-normal disabled:opacity-50">
+                                  <option value="">اختر التصنيف الفرعي</option>{secondaryActivities.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
+                                </select>
+                              </label>
+                              <label className="block text-xs font-bold">التخصص
+                                <select value={specialtyActivityId} onChange={e=>{setSpecialtyActivityId(e.target.value);setSelectedActivityId(e.target.value || secondaryActivityId);}} disabled={!secondaryActivityId || specialtyActivities.length===0} className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-3 text-sm font-normal disabled:opacity-50">
+                                  <option value="">{specialtyActivities.length ? "اختر التخصص" : "لا يوجد تخصص إضافي"}</option>{specialtyActivities.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
+                                </select>
+                              </label>
+                            </div>}
+                          {selectedActivity && !selectedActivity.isSelectable && <p className="text-xs text-muted">اختر تصنيفاً فرعياً أو تخصصاً قابلاً للاختيار.</p>}
+                          <button disabled={busy || activityLoading || !canSaveActivity} onClick={saveActivity} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy?"جارٍ الحفظ…":savedActivity?"تحديث النشاط":"حفظ النشاط والمتابعة"}</button>
                         </div> : step.status!=="completed"&&step.stepKey!=="store_created"&&<div className="mt-3 flex flex-wrap gap-2"><button disabled={busy} onClick={()=>updateStep(step.stepKey,"in_progress")} className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-white disabled:opacity-50">متابعة الخطوة</button><button disabled={busy} onClick={()=>updateStep(step.stepKey,"deferred")} className="rounded-lg border border-line px-3 py-2 text-xs font-bold text-muted disabled:opacity-50">تأجيل</button></div>}
                       </div>
                     </div>
