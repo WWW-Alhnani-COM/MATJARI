@@ -301,6 +301,22 @@ public sealed class PostgresRlsIntegrationTests
         await command.ExecuteNonQueryAsync();
     }
 
+    private static async Task<Guid> ScalarGuidAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction? transaction,
+        string sql,
+        params (string Name, object Value)[] parameters)
+    {
+        await using var command = new NpgsqlCommand(sql, connection, transaction);
+        foreach (var (name, value) in parameters)
+        {
+            command.Parameters.AddWithValue(name, value);
+        }
+
+        var result = await command.ExecuteScalarAsync();
+        return result is Guid id ? id : throw new InvalidOperationException("Expected a UUID result.");
+    }
+
     private static async Task<long> ScalarLongAsync(
         NpgsqlConnection connection,
         NpgsqlTransaction? transaction,
