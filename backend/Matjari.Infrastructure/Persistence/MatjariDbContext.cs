@@ -1,5 +1,6 @@
 using Matjari.Application.Tenancy;
 using Matjari.Domain.Identity;
+using Matjari.Domain.Catalog;
 using Microsoft.EntityFrameworkCore;
 namespace Matjari.Infrastructure.Persistence;
 public sealed class MatjariDbContext(DbContextOptions<MatjariDbContext> options, ITenantContext tenantContext) : DbContext(options)
@@ -17,6 +18,7 @@ public sealed class MatjariDbContext(DbContextOptions<MatjariDbContext> options,
     public DbSet<StoreDomain> StoreDomains => Set<StoreDomain>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<StoreOnboardingStep> StoreOnboardingSteps => Set<StoreOnboardingStep>();
+    public DbSet<ActivityCategory> ActivityCategories => Set<ActivityCategory>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(MatjariDbContext).Assembly);
