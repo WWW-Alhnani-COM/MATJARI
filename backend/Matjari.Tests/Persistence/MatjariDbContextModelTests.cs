@@ -67,4 +67,23 @@ public sealed class MatjariDbContextModelTests
             index.GetFilter() == "parent_id IS NOT NULL");
     }
 
+    [Fact]
+    public void StoreActivitySelectionIsOptionalAndReferencesGlobalTaxonomy()
+    {
+        var options = new DbContextOptionsBuilder<MatjariDbContext>()
+            .UseNpgsql("Host=localhost;Database=matjari;Username=matjari;Password=local-development-only")
+            .Options;
+
+        using var context = new MatjariDbContext(options, new TenantContext());
+        var entity = context.Model.FindEntityType(typeof(Store));
+        Assert.NotNull(entity);
+        Assert.Contains(entity!.GetProperties(), property =>
+            property.Name == "ActivityCategoryId" && property.IsNullable);
+        var foreignKey = Assert.Single(entity.GetForeignKeys(),
+            candidate => candidate.PrincipalEntityType.ClrType == typeof(ActivityCategory));
+        Assert.Equal(new[] { "ActivityCategoryId" }, foreignKey.Properties.Select(property => property.Name));
+        Assert.Contains(entity.GetIndexes(), index =>
+            index.Properties.Select(property => property.Name).SequenceEqual(new[] { "ActivityCategoryId" }));
+    }
+
 }
