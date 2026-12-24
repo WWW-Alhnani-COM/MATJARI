@@ -29,5 +29,7 @@
     <EmbeddedResource Include="../../database/migrations/0008_store_activity_selection.down.sql"><LogicalName>Matjari.Infrastructure.Migrations.0008_store_activity_selection.down.sql</LogicalName></EmbeddedResource>
     <EmbeddedResource Include="../../database/migrations/0009_store_identity.sql"><LogicalName>Matjari.Infrastructure.Migrations.0009_store_identity.sql</LogicalName></EmbeddedResource>
     <EmbeddedResource Include="../../database/migrations/0009_store_identity.down.sql"><LogicalName>Matjari.Infrastructure.Migrations.0009_store_identity.down.sql</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="../../database/migrations/0010_adaptive_master_template.sql"><LogicalName>Matjari.Infrastructure.Migrations.0010_adaptive_master_template.sql</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="../../database/migrations/0010_adaptive_master_template.down.sql"><LogicalName>Matjari.Infrastructure.Migrations.0010_adaptive_master_template.down.sql</LogicalName></EmbeddedResource>
   </ItemGroup>
 </Project>

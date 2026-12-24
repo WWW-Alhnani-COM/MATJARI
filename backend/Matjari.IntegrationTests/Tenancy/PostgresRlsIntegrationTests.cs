@@ -233,6 +233,20 @@ public sealed class PostgresRlsIntegrationTests
             Assert.NotNull(selectedActivity);
             Assert.Equal(mensClothingId, selectedActivity!.ActivityCategoryId);
             Assert.Equal("mens-clothing", selectedActivity.Key);
+            var designExecutor = new StoreDesignExecutor(accessExecutor);
+            var adaptiveDesign = await designExecutor.GetAsync(userD, createdStore.Id);
+            Assert.NotNull(adaptiveDesign);
+            Assert.Equal("master-default", adaptiveDesign!.TemplateKey);
+            Assert.Equal("fashion", adaptiveDesign.ActivityProfileKey);
+            Assert.Equal(1, adaptiveDesign.Version);
+            Assert.Contains("fashion-hero", adaptiveDesign.TemplateDefinition
+                .GetProperty("activityProfiles").GetProperty("fashion").GetProperty("sections")
+                .EnumerateArray().Select(section => section.GetString()));
+            var templateProgress = await onboardingExecutor.GetProgressAsync(userD, createdStore.Id);
+            Assert.Equal("completed", templateProgress.Steps.Single(step => step.StepKey == "template").Status);
+            await Assert.ThrowsAsync<StoreAccessDeniedException>(() =>
+                designExecutor.GetAsync(userA, createdStore.Id));
+
             var restoredActivity = await activityExecutor.GetSelectionAsync(userD, createdStore.Id);
             Assert.Equal(mensClothingId, restoredActivity!.ActivityCategoryId);
             var completedActivityProgress = await onboardingExecutor.GetProgressAsync(userD, createdStore.Id);

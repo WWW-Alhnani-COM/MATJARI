@@ -19,6 +19,8 @@ public sealed class MatjariDbContext(DbContextOptions<MatjariDbContext> options,
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<StoreOnboardingStep> StoreOnboardingSteps => Set<StoreOnboardingStep>();
     public DbSet<ActivityCategory> ActivityCategories => Set<ActivityCategory>();
+    public DbSet<StoreTemplate> StoreTemplates => Set<StoreTemplate>();
+    public DbSet<StoreDesign> StoreDesigns => Set<StoreDesign>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(MatjariDbContext).Assembly);
@@ -33,6 +35,7 @@ public sealed class MatjariDbContext(DbContextOptions<MatjariDbContext> options,
         modelBuilder.Entity<StoreDomain>().HasQueryFilter(entity => entity.StoreId == CurrentTenantId);
         modelBuilder.Entity<AuditEvent>().HasQueryFilter(entity => entity.StoreId == CurrentTenantId);
         modelBuilder.Entity<StoreOnboardingStep>().HasQueryFilter(entity => entity.StoreId == CurrentTenantId);
+        modelBuilder.Entity<StoreDesign>().HasQueryFilter(entity => entity.StoreId == CurrentTenantId);
         base.OnModelCreating(modelBuilder);
     }
 }
