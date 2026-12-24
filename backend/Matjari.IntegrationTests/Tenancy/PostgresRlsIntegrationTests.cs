@@ -339,9 +339,15 @@ public sealed class PostgresRlsIntegrationTests
             Assert.False(await verifyContext.Stores.IgnoreQueryFilters().AnyAsync(store => store.Slug == "inactive-user-shop"));
         }
 
-        // Exercise the rollback SQL and verify that the complete migration chain can be reapplied.
+        // Exercise rollback without deleting the shared application role, then reapply the full chain.
         await using var rollbackContext = new MatjariDbContext(options, new TenantContext());
         await rollbackContext.Database.MigrateAsync("0");
+        await using (var roleConnection = new NpgsqlConnection(connectionString))
+        {
+            await roleConnection.OpenAsync();
+            Assert.Equal(1L, await ScalarLongAsync(roleConnection, null,
+                "SELECT count(*) FROM pg_roles WHERE rolname = 'matjari_app' AND rolsuper = false AND rolbypassrls = false AND rolcanlogin = false"));
+        }
         await rollbackContext.Database.MigrateAsync();
     }
 
