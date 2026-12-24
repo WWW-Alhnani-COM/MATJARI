@@ -177,6 +177,10 @@ public sealed class PostgresRlsIntegrationTests
             var createdStore = await creationExecutor.CreateAsync(userD, "onboarded-shop", "Onboarded Shop", "YER", "ar-YE");
             Assert.Equal("draft", createdStore.Status);
             Assert.True(await accessExecutor.HasPermissionAsync(userD, createdStore.Id, "store.read"));
+            var createdAudit = await accessExecutor.ExecuteAsync(userD, createdStore.Id, "store.read", (db, ct) => db.AuditEvents.AsNoTracking().SingleAsync(x => x.Action == "store.created", ct));
+            Assert.Equal(userD, createdAudit.ActorUserId);
+            Assert.Equal(createdStore.Id, createdAudit.StoreId);
+            Assert.Equal(createdStore.Id, createdAudit.ResourceId);
         }
 
         await using (var duplicateOwnerContext = new MatjariDbContext(options, new TenantContext()))
