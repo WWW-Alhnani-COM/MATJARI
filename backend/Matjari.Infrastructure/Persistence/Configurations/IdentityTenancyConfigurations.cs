@@ -1,0 +1,160 @@
+using Matjari.Domain.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Matjari.Infrastructure.Persistence.Configurations;
+
+internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
+{
+    public void Configure(EntityTypeBuilder<User> builder)
+    {
+        builder.ToTable("users");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.NormalizedEmail).HasColumnName("normalized_email").HasMaxLength(320);
+        builder.Property(x => x.NormalizedPhone).HasColumnName("normalized_phone").HasMaxLength(32);
+        builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
+        builder.Property(x => x.CreatedAt).HasColumnName("created_at").IsRequired();
+        builder.HasIndex(x => x.NormalizedEmail).IsUnique();
+        builder.HasIndex(x => x.NormalizedPhone).IsUnique();
+    }
+}
+
+internal sealed class StoreConfiguration : IEntityTypeConfiguration<Store>
+{
+    public void Configure(EntityTypeBuilder<Store> builder)
+    {
+        builder.ToTable("stores");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.Slug).HasColumnName("slug").HasMaxLength(80).IsRequired();
+        builder.Property(x => x.Name).HasColumnName("name").HasMaxLength(160).IsRequired();
+        builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
+        builder.Property(x => x.DefaultCurrency).HasColumnName("default_currency").HasMaxLength(3).IsRequired();
+        builder.Property(x => x.DefaultLocale).HasColumnName("default_locale").HasMaxLength(16).IsRequired();
+        builder.Property(x => x.CreatedAt).HasColumnName("created_at").IsRequired();
+        builder.HasIndex(x => x.Slug).IsUnique();
+    }
+}
+
+internal sealed class StoreOwnershipConfiguration : IEntityTypeConfiguration<StoreOwnership>
+{
+    public void Configure(EntityTypeBuilder<StoreOwnership> builder)
+    {
+        builder.ToTable("store_ownerships");
+        builder.HasKey(x => new { x.StoreId, x.UserId });
+        builder.Property(x => x.StoreId).HasColumnName("store_id");
+        builder.Property(x => x.UserId).HasColumnName("user_id");
+        builder.Property(x => x.OwnershipType).HasColumnName("ownership_type").HasMaxLength(32).IsRequired();
+        builder.Property(x => x.CreatedAt).HasColumnName("created_at").IsRequired();
+        builder.HasIndex(x => x.StoreId).IsUnique().HasFilter("\"ownership_type\" = 'primary'");
+        builder.HasOne<Store>().WithMany().HasForeignKey(x => x.StoreId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class StoreMembershipConfiguration : IEntityTypeConfiguration<StoreMembership>
+{
+    public void Configure(EntityTypeBuilder<StoreMembership> builder)
+    {
+        builder.ToTable("store_memberships");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.StoreId).HasColumnName("store_id");
+        builder.Property(x => x.UserId).HasColumnName("user_id");
+        builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
+        builder.Property(x => x.CreatedAt).HasColumnName("created_at").IsRequired();
+        builder.HasAlternateKey(x => new { x.StoreId, x.Id });
+        builder.HasIndex(x => new { x.StoreId, x.UserId }).IsUnique();
+        builder.HasOne<Store>().WithMany().HasForeignKey(x => x.StoreId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class RoleConfiguration : IEntityTypeConfiguration<Role>
+{
+    public void Configure(EntityTypeBuilder<Role> builder)
+    {
+        builder.ToTable("roles");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.StoreId).HasColumnName("store_id");
+        builder.Property(x => x.Key).HasColumnName("key").HasMaxLength(80).IsRequired();
+        builder.Property(x => x.Name).HasColumnName("name").HasMaxLength(120).IsRequired();
+        builder.Property(x => x.Scope).HasColumnName("scope").HasMaxLength(32).IsRequired();
+        builder.Property(x => x.CreatedAt).HasColumnName("created_at").IsRequired();
+        builder.HasAlternateKey(x => new { x.StoreId, x.Id });
+        builder.HasIndex(x => new { x.StoreId, x.Key }).IsUnique();
+        builder.HasOne<Store>().WithMany().HasForeignKey(x => x.StoreId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class PermissionConfiguration : IEntityTypeConfiguration<Permission>
+{
+    public void Configure(EntityTypeBuilder<Permission> builder)
+    {
+        builder.ToTable("permissions");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.Key).HasColumnName("key").HasMaxLength(120).IsRequired();
+        builder.Property(x => x.Description).HasColumnName("description").HasMaxLength(300).IsRequired();
+        builder.HasIndex(x => x.Key).IsUnique();
+    }
+}
+
+internal sealed class MembershipRoleConfiguration : IEntityTypeConfiguration<MembershipRole>
+{
+    public void Configure(EntityTypeBuilder<MembershipRole> builder)
+    {
+        builder.ToTable("membership_roles");
+        builder.HasKey(x => new { x.StoreId, x.MembershipId, x.RoleId });
+        builder.Property(x => x.StoreId).HasColumnName("store_id");
+        builder.Property(x => x.MembershipId).HasColumnName("membership_id");
+        builder.Property(x => x.RoleId).HasColumnName("role_id");
+        builder.HasOne<StoreMembership>().WithMany()
+            .HasForeignKey(x => new { x.StoreId, x.MembershipId })
+            .HasPrincipalKey(x => new { x.StoreId, x.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Role>().WithMany()
+            .HasForeignKey(x => new { x.StoreId, x.RoleId })
+            .HasPrincipalKey(x => new { x.StoreId, x.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermission>
+{
+    public void Configure(EntityTypeBuilder<RolePermission> builder)
+    {
+        builder.ToTable("role_permissions");
+        builder.HasKey(x => new { x.StoreId, x.RoleId, x.PermissionId });
+        builder.Property(x => x.StoreId).HasColumnName("store_id");
+        builder.Property(x => x.RoleId).HasColumnName("role_id");
+        builder.Property(x => x.PermissionId).HasColumnName("permission_id");
+        builder.HasOne<Role>().WithMany()
+            .HasForeignKey(x => new { x.StoreId, x.RoleId })
+            .HasPrincipalKey(x => new { x.StoreId, x.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Permission>().WithMany()
+            .HasForeignKey(x => x.PermissionId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class StoreDomainConfiguration : IEntityTypeConfiguration<StoreDomain>
+{
+    public void Configure(EntityTypeBuilder<StoreDomain> builder)
+    {
+        builder.ToTable("store_domains");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.StoreId).HasColumnName("store_id");
+        builder.Property(x => x.Hostname).HasColumnName("hostname").HasMaxLength(253).IsRequired();
+        builder.Property(x => x.VerificationStatus).HasColumnName("verification_status").HasMaxLength(32).IsRequired();
+        builder.Property(x => x.SslStatus).HasColumnName("ssl_status").HasMaxLength(32).IsRequired();
+        builder.Property(x => x.CreatedAt).HasColumnName("created_at").IsRequired();
+        builder.HasAlternateKey(x => new { x.StoreId, x.Id });
+        builder.HasIndex(x => x.Hostname).IsUnique();
+        builder.HasOne<Store>().WithMany().HasForeignKey(x => x.StoreId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

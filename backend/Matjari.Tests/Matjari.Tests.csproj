@@ -12,5 +12,8 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
   </ItemGroup>
-  <ItemGroup><ProjectReference Include="../Matjari.Domain/Matjari.Domain.csproj" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Matjari.Domain/Matjari.Domain.csproj" />
+    <ProjectReference Include="../Matjari.Infrastructure/Matjari.Infrastructure.csproj" />
+  </ItemGroup>
 </Project>
