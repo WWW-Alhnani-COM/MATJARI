@@ -86,4 +86,19 @@ public sealed class MatjariDbContextModelTests
             index.Properties.Select(property => property.Name).SequenceEqual(new[] { "ActivityCategoryId" }));
     }
 
+    [Fact]
+    public void StoreDescriptionIsOptionalAndBounded()
+    {
+        var options = new DbContextOptionsBuilder<MatjariDbContext>()
+            .UseNpgsql("Host=localhost;Database=matjari;Username=matjari;Password=local-development-only")
+            .Options;
+
+        using var context = new MatjariDbContext(options, new TenantContext());
+        var entity = context.Model.FindEntityType(typeof(Store));
+        var description = entity!.FindProperty("Description");
+        Assert.NotNull(description);
+        Assert.True(description!.IsNullable);
+        Assert.Equal(1000, description.GetMaxLength());
+    }
+
 }
