@@ -18,6 +18,8 @@ public static class MerchantStoreEndpoints
         group.MapPost("/", CreateAsync).RequireAuthorization();
         group.MapGet("/{storeId:guid}/overview", GetOverviewAsync).RequireAuthorization("store.read");
         group.MapGet("/{storeId:guid}/activity", GetActivityAsync).RequireAuthorization("store.read");
+        group.MapGet("/{storeId:guid}/identity", GetIdentityAsync).RequireAuthorization("store.read");
+        group.MapPut("/{storeId:guid}/identity", UpdateIdentityAsync).RequireAuthorization("store.manage");
         group.MapPut("/{storeId:guid}/activity", SetActivityAsync).RequireAuthorization("store.manage");
         group.MapGet("/{storeId:guid}/onboarding", GetOnboardingAsync).RequireAuthorization("store.read");
         group.MapPatch("/{storeId:guid}/onboarding/steps/{stepKey}", UpdateOnboardingStepAsync).RequireAuthorization("store.manage");
@@ -50,6 +52,48 @@ public static class MerchantStoreEndpoints
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
             return Results.Conflict(new { error = "This account already owns a store or the requested slug is already in use." });
+        }
+    }
+
+    private static async Task<IResult> GetIdentityAsync(
+        Guid storeId, ClaimsPrincipal principal, StoreIdentityExecutor identityExecutor, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Results.Unauthorized();
+        try
+        {
+            var identity = await identityExecutor.GetAsync(userId, storeId, cancellationToken);
+            return identity is null ? Results.NotFound() : Results.Ok(identity);
+        }
+        catch (StoreAccessDeniedException) { return Results.Forbid(); }
+    }
+
+    private static async Task<IResult> UpdateIdentityAsync(
+        Guid storeId, UpdateStoreIdentityRequest request, HttpContext context, ClaimsPrincipal principal,
+        StoreIdentityExecutor identityExecutor, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Results.Unauthorized();
+        var name = (request.Name ?? string.Empty).Trim();
+        var description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+        var errors = new Dictionary<string, string[]>();
+        if (name.Length is < 2 or > 160)
+            errors["name"] = ["Store name must contain between 2 and 160 characters."];
+        if (description?.Length > 1000)
+            errors["description"] = ["Store description cannot exceed 1000 characters."];
+        if (errors.Count > 0) return Results.ValidationProblem(errors);
+        try
+        {
+            var identity = await identityExecutor.UpdateAsync(
+                userId, storeId, name, description, context.TraceIdentifier,
+                context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString(),
+                cancellationToken);
+            return identity is null ? Results.NotFound() : Results.Ok(identity);
+        }
+        catch (StoreAccessDeniedException) { return Results.Forbid(); }
+        catch (ArgumentException exception)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["identity"] = [exception.Message] });
         }
     }
 
@@ -144,4 +188,5 @@ public static class MerchantStoreEndpoints
     public sealed record StoreOverviewResponse(Guid StoreId, string Slug, string Name, string Status, string DefaultCurrency, string DefaultLocale);
     public sealed record UpdateOnboardingStepRequest(string Status);
     public sealed record UpdateStoreActivityRequest(Guid ActivityCategoryId);
+    public sealed record UpdateStoreIdentityRequest(string? Name, string? Description);
 }
