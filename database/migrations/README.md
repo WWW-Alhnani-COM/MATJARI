@@ -20,3 +20,10 @@ The application role is a non-login group role with no superuser or BYPASSRLS ca
 - Applied by EF migration `20261224060000_StoreOnboardingProgress`.
 - Checklist rows are tenant-scoped, protected by forced RLS and writable only through authorized onboarding operations.
 - The migration seeds the shared `store.manage` permission catalogue entry; rollback intentionally retains the shared permission entry.
+
+# Migration 0007 — Global activity taxonomy
+- Up: `0007_activity_taxonomy.sql`
+- Down: `0007_activity_taxonomy.down.sql`
+- Applied by EF migration `20261224070000_ActivityTaxonomy`.
+- The catalogue is global platform data (not tenant-owned). The runtime application role receives SELECT only.
+- The migration seeds the initial Yemen-first activity groups; platform-admin mutation APIs require a separate, reviewed authorization path and are not included in this read-only API slice.
