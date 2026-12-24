@@ -74,7 +74,6 @@ public sealed class PostgresRlsIntegrationTests
         await InsertMembershipAsync(connection, membershipC, storeB, userC, "suspended");
         await InsertMembershipRoleAsync(connection, storeB, membershipB, roleB);
         await InsertMembershipRoleAsync(connection, storeB, membershipC, roleB);
-        await InsertPermissionAsync(connection, storeReadPermissionId, "store.read");
         await InsertRolePermissionAsync(connection, storeB, roleB, storeReadPermissionId);
 
         var verifiedHost = $"shop-{storeB:N}.example.test";
