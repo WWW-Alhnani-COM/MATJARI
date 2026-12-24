@@ -124,7 +124,8 @@ export default function App() {
   const secondaryActivities = activities.filter(item => item.level === 2 && item.parentId === primaryActivityId);
   const specialtyActivities = activities.filter(item => item.level === 3 && item.parentId === secondaryActivityId);
   const selectedActivity = activities.find(item => item.id === selectedActivityId);
-  const canSaveActivity = Boolean(selectedActivity?.isSelectable);
+  const canSaveActivity = Boolean(selectedActivity?.isSelectable) &&
+    (specialtyActivities.length === 0 || Boolean(specialtyActivityId));
 
   useEffect(() => {
     let active = true;
