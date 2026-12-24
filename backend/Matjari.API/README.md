@@ -41,3 +41,16 @@ The antiforgery cookie is HttpOnly; JavaScript only handles the returned request
 Store membership authorization, branch-scoped RBAC, email verification delivery, MFA, account recovery, account lockout, platform-admin access, CORS allow-listing and trusted proxy forwarding are not implemented. Account authentication and host resolution alone do not authorize any store operation.
 
 Liveness is not a readiness check for PostgreSQL or external dependencies.
+
+
+## Merchant store authorization
+- `GET /api/v1/merchant/stores/{storeId}/overview` requires the `store.read` policy.
+- The policy reads the authenticated user ID from the server-issued session principal and the store ID from the route.
+- Primary ownership grants store-level access; other users require an active membership and an assigned store-scoped role containing the requested permission.
+- Suspended, invited or removed memberships do not authorize.
+- The endpoint rechecks access inside the same transaction that sets `app.current_tenant_id` and reads the store.
+- The client-supplied route store ID is only a requested resource identifier; it is never authorization evidence.
+- Current least-privilege implementation default: primary owner has implicit store permissions; a `co_owner` record alone does not bypass permission checks and must also have an active membership/role. This default remains subject to product confirmation.
+- Branch-scoped permissions and platform-admin access are not implemented by this slice.
+
+- The initial permission catalogue migration seeds `store.read`; additional permission keys will be added with their owning feature slices.

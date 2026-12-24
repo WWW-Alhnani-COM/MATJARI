@@ -1,0 +1,3 @@
+-- Permission catalogue entries are shared platform data and may already be referenced
+-- by tenant role assignments. Retain the seeded key on rollback to avoid deleting live grants.
+-- The initial schema rollback drops the permissions table when rolling back the full chain.

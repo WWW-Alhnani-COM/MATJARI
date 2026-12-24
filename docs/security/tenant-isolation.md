@@ -64,3 +64,14 @@ ALTER TABLE order_items
 - Clear request-scoped tenant context after the request pipeline.
 - Treat resolved tenant context as routing metadata, not authorization. Ownership/membership and permission checks remain mandatory before merchant operations.
 - Platform-managed subdomains and custom domains share the same registry; provisioning must create platform-subdomain mappings as verified/TLS-active records.
+
+
+## Store membership authorization
+- Authentication and host resolution are not authorization.
+- Merchant access is evaluated against an authenticated user ID, a requested store ID, active store status and the tenant-scoped ownership/membership/role/permission graph.
+- Primary ownership is treated as implicit store-level authority in the current implementation.
+- Other users require an active membership, a store-scoped role assignment and the requested permission key.
+- The authorization check is repeated inside the same transaction as the tenant-owned operation to avoid relying on a separate pre-check.
+- Every operation sets transaction-local `app.current_tenant_id`; EF query filters are convenience only and RLS remains authoritative.
+- Current least-privilege default: co-owner ownership alone does not bypass permission checks; co-owners require an active membership and explicit role permission until the product policy is confirmed.
+- Branch-scoped permission evaluation and platform-admin access remain separate work.

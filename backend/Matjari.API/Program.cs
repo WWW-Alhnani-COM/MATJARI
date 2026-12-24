@@ -5,6 +5,7 @@ using Matjari.API.Security;
 using Matjari.Infrastructure;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddProblemDetails();
@@ -14,7 +15,15 @@ if (hasDatabase) builder.Services.AddMatjariInfrastructure(connectionString!);
 builder.Services.Configure<AuthSessionOptions>(builder.Configuration.GetSection("Authentication:Session"));
 builder.Services.AddAuthentication(AuthCookieDefaults.AuthenticationScheme)
     .AddScheme<AuthenticationSchemeOptions, SessionAuthenticationHandler>(AuthCookieDefaults.AuthenticationScheme, _ => { });
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("store.read", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.AddRequirements(new StorePermissionRequirement("store.read"));
+    });
+});
+if (hasDatabase) builder.Services.AddScoped<IAuthorizationHandler, StorePermissionAuthorizationHandler>();
 builder.Services.AddAntiforgery(options =>
 {
     options.HeaderName = AuthCookieDefaults.CsrfHeaderName;
@@ -75,5 +84,6 @@ app.MapGet("/api/v1/auth/csrf", (HttpContext context, IAntiforgery antiforgery) 
     return Results.Ok(new { requestToken = tokens.RequestToken });
 }).WithName("GetCsrfToken").WithTags("Authentication").AllowAnonymous();
 app.MapAuthEndpoints();
+if (hasDatabase) app.MapMerchantStoreEndpoints();
 app.Run();
 public partial class Program { }

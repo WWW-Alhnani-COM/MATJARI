@@ -38,6 +38,7 @@ public sealed class PostgresRlsIntegrationTests
         var storeB = Guid.NewGuid();
         var membershipA = Guid.NewGuid();
         var membershipB = Guid.NewGuid();
+        var membershipC = Guid.NewGuid();
         var roleA = Guid.NewGuid();
         var roleB = Guid.NewGuid();
 
@@ -58,7 +59,7 @@ public sealed class PostgresRlsIntegrationTests
             "INSERT INTO store_ownerships (store_id, user_id, ownership_type, created_at) VALUES (@store, @user, 'primary', now())",
             ("store", storeA), ("user", userA));
         await ExecuteAsync(connection, null,
-            "INSERT INTO store_ownerships (store_id, user_id, ownership_type, created_at) VALUES (@store, @user, 'primary', now())",
+            "INSERT INTO store_ownerships (store_id, user_id, ownership_type, created_at) VALUES (@store, @user, 'co_owner', now())",
             ("store", storeB), ("user", userB));
 
         await ExecuteAsync(connection, null,
@@ -69,6 +70,11 @@ public sealed class PostgresRlsIntegrationTests
         await InsertMembershipAsync(connection, membershipB, storeB, userB);
         await InsertRoleAsync(connection, roleA, storeA);
         await InsertRoleAsync(connection, roleB, storeB);
+        var storeReadPermissionId = await GetPermissionIdAsync(connection, "store.read");
+        await InsertMembershipAsync(connection, membershipC, storeB, userC, "suspended");
+        await InsertMembershipRoleAsync(connection, storeB, membershipB, roleB);
+        await InsertMembershipRoleAsync(connection, storeB, membershipC, roleB);
+        await InsertRolePermissionAsync(connection, storeB, roleB, storeReadPermissionId);
 
         var verifiedHost = $"shop-{storeB:N}.example.test";
         var pendingHost = $"pending-{storeA:N}.example.test";
@@ -131,6 +137,27 @@ public sealed class PostgresRlsIntegrationTests
         await transaction.CommitAsync();
         await connection.CloseAsync();
 
+        var accessTenant = new TenantContext();
+        await using (var accessContext = new MatjariDbContext(options, accessTenant))
+        {
+            var transactionExecutor = new TenantTransactionExecutor(accessContext, accessTenant);
+            var accessExecutor = new StoreAccessExecutor(accessContext, accessTenant, transactionExecutor);
+            Assert.True(await accessExecutor.HasPermissionAsync(userA, storeA, "store.read"));
+            Assert.True(await accessExecutor.HasPermissionAsync(userB, storeB, "store.read"));
+            Assert.False(await accessExecutor.HasPermissionAsync(userA, storeB, "store.read"));
+            Assert.False(await accessExecutor.HasPermissionAsync(userB, storeA, "store.read"));
+            Assert.False(await accessExecutor.HasPermissionAsync(userC, storeB, "store.read"));
+
+            var storeName = await accessExecutor.ExecuteAsync(
+                userB, storeB, "store.read",
+                (db, ct) => db.Stores.AsNoTracking().Select(store => store.Name).SingleAsync(ct));
+            Assert.Equal("RLS test store", storeName);
+
+            await Assert.ThrowsAsync<StoreAccessDeniedException>(() => accessExecutor.ExecuteAsync(
+                userA, storeB, "store.read",
+                (db, ct) => db.Stores.CountAsync(ct)));
+        }
+
         // Exercise the rollback SQL and verify that the complete migration chain can be reapplied.
         await using var rollbackContext = new MatjariDbContext(options, new TenantContext());
         await rollbackContext.Database.MigrateAsync("0");
@@ -142,10 +169,28 @@ public sealed class PostgresRlsIntegrationTests
             "INSERT INTO stores (id, slug, name, status, default_currency, default_locale, created_at) VALUES (@id, @slug, 'RLS test store', 'active', 'YER', 'ar-YE', now())",
             ("id", storeId), ("slug", $"store-{storeId:N}"));
 
-    private static Task InsertMembershipAsync(NpgsqlConnection connection, Guid id, Guid storeId, Guid userId) =>
+    private static Task InsertMembershipAsync(NpgsqlConnection connection, Guid id, Guid storeId, Guid userId, string status = "active") =>
         ExecuteAsync(connection, null,
-            "INSERT INTO store_memberships (id, store_id, user_id, status, created_at) VALUES (@id, @store, @user, 'active', now())",
-            ("id", id), ("store", storeId), ("user", userId));
+            "INSERT INTO store_memberships (id, store_id, user_id, status, created_at) VALUES (@id, @store, @user, @status, now())",
+            ("id", id), ("store", storeId), ("user", userId), ("status", status));
+
+    private static Task InsertMembershipRoleAsync(NpgsqlConnection connection, Guid storeId, Guid membershipId, Guid roleId) =>
+        ExecuteAsync(connection, null,
+            "INSERT INTO membership_roles (store_id, membership_id, role_id) VALUES (@store, @membership, @role)",
+            ("store", storeId), ("membership", membershipId), ("role", roleId));
+
+    private static async Task<Guid> GetPermissionIdAsync(NpgsqlConnection connection, string key)
+    {
+        await using var command = new NpgsqlCommand("SELECT id FROM permissions WHERE key = @key", connection);
+        command.Parameters.AddWithValue("key", key);
+        var value = await command.ExecuteScalarAsync();
+        return value is Guid id ? id : throw new InvalidOperationException($"Required permission '{key}' was not seeded.");
+    }
+
+    private static Task InsertRolePermissionAsync(NpgsqlConnection connection, Guid storeId, Guid roleId, Guid permissionId) =>
+        ExecuteAsync(connection, null,
+            "INSERT INTO role_permissions (store_id, role_id, permission_id) VALUES (@store, @role, @permission)",
+            ("store", storeId), ("role", roleId), ("permission", permissionId));
 
     private static Task InsertRoleAsync(NpgsqlConnection connection, Guid id, Guid storeId) =>
         ExecuteAsync(connection, null,

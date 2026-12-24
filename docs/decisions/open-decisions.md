@@ -22,3 +22,9 @@ No paid plan, paid API, domain purchase, paid add-on or service that requires a 
 
 ## Free-tier verification rule
 A provider is not classified as production-suitable merely because it advertises a free plan. Verify limits, suspension/sleep behavior, data retention, backup guarantees, egress, build minutes, bandwidth, and terms at selection time.
+
+
+## Store owner and co-owner authorization default (provisional)
+- Primary `store_ownerships.ownership_type = 'primary'` receives implicit store-level permissions.
+- `co_owner` does not independently bypass RBAC; it must also have an active `store_memberships` row and an assigned store-scoped role with the requested permission.
+- This is a least-privilege implementation default pending explicit product confirmation. It is not a permanent business-policy decision.
