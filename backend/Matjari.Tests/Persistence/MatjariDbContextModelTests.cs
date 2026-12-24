@@ -1,4 +1,5 @@
 using Matjari.Domain.Identity;
+using Matjari.Domain.Catalog;
 using Matjari.Infrastructure.Persistence;
 using Matjari.Infrastructure.Tenancy;
 using Microsoft.EntityFrameworkCore;
@@ -42,4 +43,28 @@ public sealed class MatjariDbContextModelTests
         Assert.NotEmpty(context.Model.FindEntityType(typeof(StoreOnboardingStep))!.GetDeclaredQueryFilters());
         Assert.NotEmpty(context.Model.FindEntityType(typeof(Role))!.GetDeclaredQueryFilters());
     }
+    [Fact]
+    public void ActivityTaxonomyIsGlobalHierarchicalAndUniquelyKeyed()
+    {
+        var options = new DbContextOptionsBuilder<MatjariDbContext>()
+            .UseNpgsql("Host=localhost;Database=matjari;Username=matjari;Password=local-development-only")
+            .Options;
+
+        using var context = new MatjariDbContext(options, new TenantContext());
+        var entity = context.Model.FindEntityType(typeof(ActivityCategory));
+        Assert.NotNull(entity);
+        Assert.Empty(entity!.GetDeclaredQueryFilters());
+
+        var parentForeignKey = Assert.Single(
+            entity.GetForeignKeys(),
+            candidate => candidate.PrincipalEntityType.ClrType == typeof(ActivityCategory));
+        Assert.Equal(new[] { "ParentId" }, parentForeignKey.Properties.Select(property => property.Name));
+        Assert.Contains(entity.GetIndexes(), index => index.IsUnique &&
+            index.Properties.Select(property => property.Name).SequenceEqual(new[] { "Key" }) &&
+            index.GetFilter() == "parent_id IS NULL");
+        Assert.Contains(entity.GetIndexes(), index => index.IsUnique &&
+            index.Properties.Select(property => property.Name).SequenceEqual(new[] { "ParentId", "Key" }) &&
+            index.GetFilter() == "parent_id IS NOT NULL");
+    }
+
 }
