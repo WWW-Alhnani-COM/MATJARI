@@ -1,4 +1,5 @@
 using Matjari.Domain.Catalog;
+using Matjari.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
