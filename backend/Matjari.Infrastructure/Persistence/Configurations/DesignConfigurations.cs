@@ -22,6 +22,7 @@ internal sealed class StoreTemplateConfiguration : IEntityTypeConfiguration<Stor
         builder.Property(x => x.CreatedAt).HasColumnName("created_at").IsRequired();
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").IsRequired();
         builder.HasIndex(x => x.Key).IsUnique();
+        builder.HasIndex(x => x.IsMaster).IsUnique().HasFilter("is_master = true");
         builder.HasIndex(x => new { x.IsActive, x.IsMaster });
     }
 }
@@ -30,7 +31,7 @@ internal sealed class StoreDesignConfiguration : IEntityTypeConfiguration<StoreD
 {
     public void Configure(EntityTypeBuilder<StoreDesign> builder)
     {
-        builder.ToTable("store_designs");
+        builder.ToTable("store_designs", table => table.HasCheckConstraint("ck_store_designs_version", "version >= 1"));
         builder.HasKey(x => x.StoreId);
         builder.Property(x => x.StoreId).HasColumnName("store_id");
         builder.Property(x => x.TemplateId).HasColumnName("template_id");
