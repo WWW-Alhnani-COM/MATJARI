@@ -31,17 +31,27 @@ public sealed class UserSession
 public sealed class Store
 {
     private Store() { }
-    public Store(Guid id, string slug, string name, string status, string defaultCurrency, string defaultLocale, DateTimeOffset createdAt)
-    { Id=id; Slug=slug; Name=name; Status=status; DefaultCurrency=defaultCurrency; DefaultLocale=defaultLocale; CreatedAt=createdAt; }
+    public Store(Guid id, string slug, string name, string status, string defaultCurrency, string defaultLocale, DateTimeOffset createdAt, string? description = null)
+    { Id=id; Slug=slug; Name=name; Status=status; DefaultCurrency=defaultCurrency; DefaultLocale=defaultLocale; CreatedAt=createdAt; Description=description; }
     public Guid Id { get; private set; }
     public string Slug { get; private set; } = null!;
     public string Name { get; private set; } = null!;
+    public string? Description { get; private set; }
     public string Status { get; private set; } = null!;
     public string DefaultCurrency { get; private set; } = null!;
     public string DefaultLocale { get; private set; } = null!;
     public DateTimeOffset CreatedAt { get; private set; }
     public Guid? ActivityCategoryId { get; private set; }
     public void SetActivityCategory(Guid activityCategoryId) { if (activityCategoryId == Guid.Empty) throw new ArgumentException("Activity category is required.", nameof(activityCategoryId)); ActivityCategoryId = activityCategoryId; }
+    public void UpdateIdentity(string name, string? description)
+    {
+        var normalizedName = (name ?? string.Empty).Trim();
+        var normalizedDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        if (normalizedName.Length is < 2 or > 160) throw new ArgumentException("Store name must contain between 2 and 160 characters.", nameof(name));
+        if (normalizedDescription?.Length > 1000) throw new ArgumentException("Store description cannot exceed 1000 characters.", nameof(description));
+        Name = normalizedName;
+        Description = normalizedDescription;
+    }
 }
 public sealed class StoreOwnership
 {

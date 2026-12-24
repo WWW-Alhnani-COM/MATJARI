@@ -84,3 +84,8 @@ Liveness is not a readiness check for PostgreSQL or external dependencies.
 - `GET /api/v1/merchant/stores/{storeId}/activity` returns the store's selected activity, or 204 when none is selected.
 - `PUT /api/v1/merchant/stores/{storeId}/activity` accepts `activityCategoryId`, validates the active selectable category and every ancestor, stores the selection, completes the persisted onboarding activity step and writes a tenant-scoped audit event in one transaction.
 - Global activity taxonomy remains read-only to merchant clients through `GET /api/v1/catalog/activities?locale=ar|en`.
+
+## Merchant store identity
+- `GET /api/v1/merchant/stores/{storeId}/identity` returns the store name and optional description.
+- `PUT /api/v1/merchant/stores/{storeId}/identity` validates and updates the name/description, completes the persisted `store_identity` step and writes a tenant-scoped audit event in one transaction.
+- Logo upload is intentionally not included until the storage provider and upload security workflow are finalized.

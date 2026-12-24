@@ -246,6 +246,26 @@ public sealed class PostgresRlsIntegrationTests
                 activityExecutor.SetSelectionAsync(userD, createdStore.Id, rootActivityId, null, null, null));
             await Assert.ThrowsAsync<StoreAccessDeniedException>(() =>
                 activityExecutor.SetSelectionAsync(userA, createdStore.Id, mensClothingId, null, null, null));
+
+            var identityExecutor = new StoreIdentityExecutor(accessExecutor);
+            var initialIdentity = await identityExecutor.GetAsync(userD, createdStore.Id);
+            Assert.Equal("Onboarded Shop", initialIdentity!.Name);
+            var updatedIdentity = await identityExecutor.UpdateAsync(
+                userD, createdStore.Id, "Onboarded Shop Yemen", "متجر متخصص لخدمة العملاء في اليمن",
+                "identity-integration-test", "127.0.0.1", "MatjariIntegrationTest");
+            Assert.Equal("Onboarded Shop Yemen", updatedIdentity!.Name);
+            Assert.Equal("متجر متخصص لخدمة العملاء في اليمن", updatedIdentity.Description);
+            var restoredIdentity = await identityExecutor.GetAsync(userD, createdStore.Id);
+            Assert.Equal(updatedIdentity.Name, restoredIdentity!.Name);
+            var identityProgress = await onboardingExecutor.GetProgressAsync(userD, createdStore.Id);
+            Assert.Equal("completed", identityProgress.Steps.Single(step => step.StepKey == "store_identity").Status);
+            var identityAudit = await accessExecutor.ExecuteAsync(userD, createdStore.Id, "store.read",
+                (db, ct) => db.AuditEvents.AsNoTracking().SingleAsync(item => item.Action == "store.identity_updated", ct));
+            Assert.Equal(userD, identityAudit.ActorUserId);
+            await Assert.ThrowsAsync<ArgumentException>(() =>
+                identityExecutor.UpdateAsync(userD, createdStore.Id, "X", null, null, null, null));
+            await Assert.ThrowsAsync<StoreAccessDeniedException>(() =>
+                identityExecutor.UpdateAsync(userA, createdStore.Id, "Unauthorized", null, null, null, null));
         }
 
         await using (var auditConnection = new NpgsqlConnection(connectionString))

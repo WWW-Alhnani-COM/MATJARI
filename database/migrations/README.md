@@ -34,3 +34,9 @@ The application role is a non-login group role with no superuser or BYPASSRLS ca
 - Applied by EF migration `20261224080000_StoreActivitySelection`.
 - Adds a nullable reference from each store to the global activity taxonomy. Existing stores remain valid and can complete onboarding later.
 - Selection is written only through the authorized merchant activity endpoint, which validates active/selectable taxonomy nodes and completes the activity checklist step in the same transaction.
+
+# Migration 0009 — Store identity
+- Up: `0009_store_identity.sql`
+- Down: `0009_store_identity.down.sql`
+- Applied by EF migration `20261224090000_StoreIdentity`.
+- Adds an optional bounded description to each store; existing store names remain unchanged.
