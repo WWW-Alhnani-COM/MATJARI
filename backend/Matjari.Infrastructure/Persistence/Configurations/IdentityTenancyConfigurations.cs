@@ -128,7 +128,7 @@ internal sealed class AuditEventConfiguration : IEntityTypeConfiguration<AuditEv
   builder.Property(x => x.IpAddress).HasColumnName("ip_address").HasMaxLength(64);
   builder.Property(x => x.UserAgent).HasColumnName("user_agent").HasMaxLength(512);
   builder.Property(x => x.MetadataJson).HasColumnName("metadata").HasColumnType("jsonb").IsRequired();
-  builder.HasIndex(x => new { x.StoreId, x.OccurredAt }); builder.HasIndex(x => new { x.StoreId, x.ActorUserId, x.OccurredAt });
+  builder.HasIndex(x => new { x.StoreId, x.OccurredAt }); builder.HasIndex(x => new { x.StoreId, x.ActorUserId, x.OccurredAt }); builder.HasIndex(x => x.ActorUserId);
   builder.HasOne<Store>().WithMany().HasForeignKey(x => x.StoreId).OnDelete(DeleteBehavior.Restrict);
   builder.HasOne<User>().WithMany().HasForeignKey(x => x.ActorUserId).OnDelete(DeleteBehavior.Restrict);
  }
