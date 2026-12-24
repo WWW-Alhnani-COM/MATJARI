@@ -18,7 +18,7 @@ CREATE TABLE public.activity_categories (
     CONSTRAINT ck_activity_categories_level CHECK (level BETWEEN 1 AND 3),
     CONSTRAINT ck_activity_categories_parent_level CHECK
         ((level = 1 AND parent_id IS NULL) OR (level IN (2, 3) AND parent_id IS NOT NULL)),
-    CONSTRAINT ck_activity_categories_key CHECK (key ~ '^[a-z0-9]+(-[a-z0-9]+)*),
+    CONSTRAINT ck_activity_categories_key CHECK (length(key) BETWEEN 1 AND 80 AND key = lower(key) AND key !~ '[^a-z0-9-]' AND key NOT LIKE '-%' AND key NOT LIKE '%-' AND key NOT LIKE '%--%'),
     CONSTRAINT ck_activity_categories_names CHECK (length(btrim(name_ar)) > 0 AND length(btrim(name_en)) > 0)
 );
 CREATE UNIQUE INDEX ux_activity_categories_root_key
