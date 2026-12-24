@@ -9,5 +9,6 @@ DROP TABLE IF EXISTS public.permissions CASCADE;
 DROP TABLE IF EXISTS public.stores CASCADE;
 DROP TABLE IF EXISTS public.users CASCADE;
 DROP FUNCTION IF EXISTS public.matjari_current_tenant_id();
-DROP OWNED BY matjari_app;
-DROP ROLE IF EXISTS matjari_app;
+-- matjari_app is a shared, non-login application group role. It may have
+-- existed before this migration and is referenced by later migrations.
+-- Keep role lifecycle management outside schema rollback.
