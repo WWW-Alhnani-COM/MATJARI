@@ -225,6 +225,27 @@ public sealed class PostgresRlsIntegrationTests
                 onboardingExecutor.UpdateProgressAsync(userD, createdStore.Id, "activity", "completed"));
             await Assert.ThrowsAsync<StoreAccessDeniedException>(() =>
                 onboardingExecutor.GetProgressAsync(userA, createdStore.Id));
+
+            var activityExecutor = new StoreActivityExecutor(accessExecutor);
+            var mensClothingId = Guid.Parse("20000000-0000-4000-8000-000000000001");
+            var selectedActivity = await activityExecutor.SetSelectionAsync(
+                userD, createdStore.Id, mensClothingId, "integration-test", "127.0.0.1", "MatjariIntegrationTest");
+            Assert.NotNull(selectedActivity);
+            Assert.Equal(mensClothingId, selectedActivity!.ActivityCategoryId);
+            Assert.Equal("mens-clothing", selectedActivity.Key);
+            var restoredActivity = await activityExecutor.GetSelectionAsync(userD, createdStore.Id);
+            Assert.Equal(mensClothingId, restoredActivity!.ActivityCategoryId);
+            var completedActivityProgress = await onboardingExecutor.GetProgressAsync(userD, createdStore.Id);
+            Assert.Equal("completed", completedActivityProgress.Steps.Single(step => step.StepKey == "activity").Status);
+            var activityAudit = await accessExecutor.ExecuteAsync(userD, createdStore.Id, "store.read",
+                (db, ct) => db.AuditEvents.AsNoTracking().SingleAsync(item => item.Action == "store.activity_selected", ct));
+            Assert.Equal(userD, activityAudit.ActorUserId);
+            Assert.Equal(createdStore.Id, activityAudit.StoreId);
+            var rootActivityId = Guid.Parse("10000000-0000-4000-8000-000000000001");
+            await Assert.ThrowsAsync<InvalidActivitySelectionException>(() =>
+                activityExecutor.SetSelectionAsync(userD, createdStore.Id, rootActivityId, null, null, null));
+            await Assert.ThrowsAsync<StoreAccessDeniedException>(() =>
+                activityExecutor.SetSelectionAsync(userA, createdStore.Id, mensClothingId, null, null, null));
         }
 
         await using (var auditConnection = new NpgsqlConnection(connectionString))

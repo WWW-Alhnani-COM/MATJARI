@@ -5,6 +5,8 @@ type AuthUser = { id: string; email: string; emailVerified: boolean; status: str
 type OnboardingStep = { stepKey: string; sortOrder: number; status: "pending" | "in_progress" | "deferred" | "completed"; isRequired: boolean; updatedAt: string; completedAt: string | null };
 type OnboardingProgress = { storeId: string; totalSteps: number; completedSteps: number; completionPercent: number; steps: OnboardingStep[] };
 type StoreCreated = { storeId: string; slug: string; name: string; status: string };
+type ActivityOption = { id: string; parentId: string | null; key: string; level: number; nameAr: string; nameEn: string; name: string; isSelectable: boolean; sortOrder: number };
+type SelectedActivity = { activityCategoryId: string; key: string; level: number; nameAr: string; nameEn: string; isActive: boolean };
 const API = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 const labels: Record<string, string> = {
   store_created: "إنشاء المتجر", activity: "اختيار النشاط التجاري", store_identity: "بيانات المتجر",
@@ -43,6 +45,9 @@ export default function App() {
   const [slug, setSlug] = useState("");
   const [store, setStore] = useState<StoreCreated | null>(null);
   const [progress, setProgress] = useState<OnboardingProgress | null>(null);
+  const [activities, setActivities] = useState<ActivityOption[]>([]);
+  const [selectedActivityId, setSelectedActivityId] = useState("");
+  const [savedActivity, setSavedActivity] = useState<SelectedActivity | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -54,14 +59,28 @@ export default function App() {
   }, []);
 
   const restoreStore = useCallback(async (storeId: string) => {
-    const [overviewResponse, progressResponse] = await Promise.all([
+    const [overviewResponse, progressResponse, taxonomyResponse, activityResponse] = await Promise.all([
       fetch(`${API}/api/v1/merchant/stores/${storeId}/overview`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/onboarding`, { credentials: "include" }),
+      fetch(`${API}/api/v1/catalog/activities?locale=ar`),
+      fetch(`${API}/api/v1/merchant/stores/${storeId}/activity`, { credentials: "include" }),
     ]);
     if (!overviewResponse.ok) throw new Error(await readError(overviewResponse));
     if (!progressResponse.ok) throw new Error(await readError(progressResponse));
+    if (!taxonomyResponse.ok) throw new Error(await readError(taxonomyResponse));
     setStore(await overviewResponse.json());
     setProgress(await progressResponse.json());
+    const taxonomy = await taxonomyResponse.json();
+    setActivities(taxonomy.items ?? []);
+    if (activityResponse.status === 204) {
+      setSavedActivity(null);
+      setSelectedActivityId("");
+    } else {
+      if (!activityResponse.ok) throw new Error(await readError(activityResponse));
+      const selected: SelectedActivity = await activityResponse.json();
+      setSavedActivity(selected);
+      setSelectedActivityId(selected.activityCategoryId);
+    }
   }, []);
 
   useEffect(() => {
@@ -109,8 +128,8 @@ export default function App() {
       });
       if (!response.ok) throw new Error(await readError(response));
       const created: StoreCreated = await response.json();
-      setStore(created); localStorage.setItem("matjari:active-store", created.storeId);
-      await loadProgress(created.storeId);
+      localStorage.setItem("matjari:active-store", created.storeId);
+      await restoreStore(created.storeId);
       setNotice("تم إنشاء متجرك وحفظ خطوات الإعداد.");
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر إنشاء المتجر."); }
     finally { setBusy(false); }
@@ -129,12 +148,29 @@ export default function App() {
     finally { setBusy(false); }
   };
 
+  const saveActivity = async () => {
+    if (!store || !selectedActivityId) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`${API}/api/v1/merchant/stores/${store.storeId}/activity`, {
+        method: "PUT", credentials: "include", headers: await csrfHeaders(),
+        body: JSON.stringify({ activityCategoryId: selectedActivityId }),
+      });
+      if (!response.ok) throw new Error(await readError(response));
+      const selected: SelectedActivity = await response.json();
+      setSavedActivity(selected);
+      await loadProgress(store.storeId);
+      setNotice("تم حفظ النشاط التجاري وإكمال خطوة اختيار النشاط.");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ النشاط التجاري."); }
+    finally { setBusy(false); }
+  };
+
   const logout = async () => {
     setBusy(true);
     try {
       const response = await fetch(`${API}/api/v1/auth/logout`, { method: "POST", credentials: "include", headers: await csrfHeaders() });
       if (!response.ok) throw new Error(await readError(response));
-      setUser(null); setStore(null); setProgress(null); localStorage.removeItem("matjari:active-store"); setNotice("تم تسجيل الخروج.");
+      setUser(null); setStore(null); setProgress(null); setNotice("تم تسجيل الخروج.");
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر تسجيل الخروج."); }
     finally { setBusy(false); }
   };
@@ -209,7 +245,18 @@ export default function App() {
                     <div className="flex items-start gap-3">
                       <span className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-black ${step.status==="completed"?"bg-green-50 text-green-700":"bg-surface text-muted"}`}>{step.status==="completed"?"✓":String(index+1).padStart(2,"0")}</span>
                       <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-extrabold">{labels[step.stepKey] ?? step.stepKey}</h3><span className="rounded-full bg-surface px-2.5 py-1 text-[11px] font-bold text-muted">{step.status==="completed"?"مكتملة":step.status==="in_progress"?"قيد التنفيذ":step.status==="deferred"?"مؤجلة":"لم تبدأ"}</span>{step.isRequired&&<span className="text-[11px] text-muted">مطلوبة</span>}</div><p className="mt-1 text-sm leading-6 text-muted">{descriptions[step.stepKey] ?? "أكمل هذه الخطوة لتجهيز متجرك."}</p>
-                        {step.status!=="completed"&&step.stepKey!=="store_created"&&<div className="mt-3 flex flex-wrap gap-2"><button disabled={busy} onClick={()=>updateStep(step.stepKey,"in_progress")} className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-white disabled:opacity-50">متابعة الخطوة</button><button disabled={busy} onClick={()=>updateStep(step.stepKey,"deferred")} className="rounded-lg border border-line px-3 py-2 text-xs font-bold text-muted disabled:opacity-50">تأجيل</button></div>}
+                        {step.stepKey==="activity" ? <div className="mt-4 space-y-3">
+                          {savedActivity && <p className="text-sm font-bold text-green-700">النشاط الحالي: {savedActivity.nameAr}</p>}
+                          <label htmlFor="store-activity" className="block text-xs font-bold">اختر النشاط التجاري</label>
+                          <select id="store-activity" value={selectedActivityId} onChange={e=>setSelectedActivityId(e.target.value)} className="w-full rounded-xl border border-line bg-white px-3 py-3 text-sm outline-none focus:border-primary">
+                            <option value="">اختر النشاط المناسب لمتجرك</option>
+                            {activities.filter(item=>item.isSelectable).map(item=>{
+                              const parent=activities.find(candidate=>candidate.id===item.parentId);
+                              return <option key={item.id} value={item.id}>{parent ? parent.name : "نشاط"} / {item.name}</option>;
+                            })}
+                          </select>
+                          <button disabled={busy || !selectedActivityId} onClick={saveActivity} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy?"جارٍ الحفظ…":savedActivity?"تحديث النشاط":"حفظ النشاط والمتابعة"}</button>
+                        </div> : step.status!=="completed"&&step.stepKey!=="store_created"&&<div className="mt-3 flex flex-wrap gap-2"><button disabled={busy} onClick={()=>updateStep(step.stepKey,"in_progress")} className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-white disabled:opacity-50">متابعة الخطوة</button><button disabled={busy} onClick={()=>updateStep(step.stepKey,"deferred")} className="rounded-lg border border-line px-3 py-2 text-xs font-bold text-muted disabled:opacity-50">تأجيل</button></div>}
                       </div>
                     </div>
                   </article>)}

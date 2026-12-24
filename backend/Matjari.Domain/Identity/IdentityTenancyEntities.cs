@@ -40,6 +40,8 @@ public sealed class Store
     public string DefaultCurrency { get; private set; } = null!;
     public string DefaultLocale { get; private set; } = null!;
     public DateTimeOffset CreatedAt { get; private set; }
+    public Guid? ActivityCategoryId { get; private set; }
+    public void SetActivityCategory(Guid activityCategoryId) { if (activityCategoryId == Guid.Empty) throw new ArgumentException("Activity category is required.", nameof(activityCategoryId)); ActivityCategoryId = activityCategoryId; }
 }
 public sealed class StoreOwnership
 {

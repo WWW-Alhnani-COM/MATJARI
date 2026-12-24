@@ -25,5 +25,7 @@
     <EmbeddedResource Include="../../database/migrations/0006_store_onboarding_progress.down.sql"><LogicalName>Matjari.Infrastructure.Migrations.0006_store_onboarding_progress.down.sql</LogicalName></EmbeddedResource>
     <EmbeddedResource Include="../../database/migrations/0007_activity_taxonomy.sql"><LogicalName>Matjari.Infrastructure.Migrations.0007_activity_taxonomy.sql</LogicalName></EmbeddedResource>
     <EmbeddedResource Include="../../database/migrations/0007_activity_taxonomy.down.sql"><LogicalName>Matjari.Infrastructure.Migrations.0007_activity_taxonomy.down.sql</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="../../database/migrations/0008_store_activity_selection.sql"><LogicalName>Matjari.Infrastructure.Migrations.0008_store_activity_selection.sql</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="../../database/migrations/0008_store_activity_selection.down.sql"><LogicalName>Matjari.Infrastructure.Migrations.0008_store_activity_selection.down.sql</LogicalName></EmbeddedResource>
   </ItemGroup>
 </Project>
