@@ -170,7 +170,7 @@ export default function App() {
     try {
       const response = await fetch(`${API}/api/v1/auth/logout`, { method: "POST", credentials: "include", headers: await csrfHeaders() });
       if (!response.ok) throw new Error(await readError(response));
-      setUser(null); setStore(null); setProgress(null); localStorage.removeItem("matjari:active-store"); setNotice("تم تسجيل الخروج.");
+      setUser(null); setStore(null); setProgress(null); setNotice("تم تسجيل الخروج.");
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر تسجيل الخروج."); }
     finally { setBusy(false); }
   };
