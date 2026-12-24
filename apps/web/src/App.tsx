@@ -14,7 +14,7 @@ export default function App() {
         </a>
         <nav className="hidden items-center gap-8 text-sm font-medium text-muted md:flex" aria-label="التنقل الرئيسي">
           <a className="transition hover:text-foreground" href="#features">المميزات</a>
-          <a className="transition hover:text-foreground" href="#how-it-works">كيف تعمل المنصة</a>
+          <a className="transition hover:text-foreground" href="#features">كيف تعمل المنصة</a>
         </nav>
         <a className="rounded-lg border border-line px-4 py-2.5 text-sm font-bold transition hover:border-primary hover:text-primary" href="#start">قريباً</a>
       </header>

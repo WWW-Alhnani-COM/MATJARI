@@ -1,6 +1,7 @@
 @theme inline {
   --color-primary: #d11a32;
   --color-ink: #111111;
+  --color-foreground: #111111;
   --color-canvas: #ffffff;
   --color-surface: #f5f5f5;
   --color-line: #e7e7e7;

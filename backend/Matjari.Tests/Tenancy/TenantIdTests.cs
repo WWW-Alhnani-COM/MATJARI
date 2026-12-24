@@ -1,4 +1,5 @@
 using Matjari.Domain.Tenancy;
+using Xunit;
 
 namespace Matjari.Tests.Tenancy;
 
