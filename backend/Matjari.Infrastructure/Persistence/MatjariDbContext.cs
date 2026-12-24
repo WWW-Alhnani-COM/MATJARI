@@ -19,6 +19,7 @@ public sealed class MatjariDbContext(DbContextOptions<MatjariDbContext> options,
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<StoreOnboardingStep> StoreOnboardingSteps => Set<StoreOnboardingStep>();
     public DbSet<ActivityCategory> ActivityCategories => Set<ActivityCategory>();
+    public DbSet<StoreActivitySelection> StoreActivitySelections => Set<StoreActivitySelection>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(MatjariDbContext).Assembly);
