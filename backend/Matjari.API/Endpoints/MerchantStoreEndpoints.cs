@@ -103,5 +103,6 @@ public static class MerchantStoreEndpoints
 
     public sealed record CreateStoreRequest(string? Name, string? Slug, string? DefaultCurrency, string? DefaultLocale);
     public sealed record StoreCreatedResponse(Guid StoreId, string Slug, string Name, string Status, string DefaultCurrency, string DefaultLocale);
-    public sealed record StoreOverviewResponse(Guid StoreId, string Slug, string Name, string Status, string DefaultCurrency, string DefaultLocale);\n    public sealed record UpdateOnboardingStepRequest(string Status);
+    public sealed record StoreOverviewResponse(Guid StoreId, string Slug, string Name, string Status, string DefaultCurrency, string DefaultLocale);
+    public sealed record UpdateOnboardingStepRequest(string Status);
 }
