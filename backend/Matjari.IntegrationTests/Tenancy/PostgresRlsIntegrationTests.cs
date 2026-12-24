@@ -108,6 +108,12 @@ public sealed class PostgresRlsIntegrationTests
         await ExecuteAsync(connection, transaction, "ROLLBACK TO SAVEPOINT cross_store_role_assignment");
 
         await transaction.CommitAsync();
+        await connection.CloseAsync();
+
+        // Exercise the rollback SQL and verify that the complete migration chain can be reapplied.
+        await using var rollbackContext = new MatjariDbContext(options, new TenantContext());
+        await rollbackContext.Database.MigrateAsync("0");
+        await rollbackContext.Database.MigrateAsync();
     }
 
     private static Task InsertStoreAsync(NpgsqlConnection connection, Guid storeId) =>
