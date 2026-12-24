@@ -96,12 +96,13 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
         {
             b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnName("id").HasColumnType("uuid");
             b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
+            b.Property<Guid?>("ActivityCategoryId").HasColumnName("activity_category_id").HasColumnType("uuid");
             b.Property<string>("DefaultCurrency").IsRequired().HasMaxLength(3).HasColumnName("default_currency").HasColumnType("character varying(3)");
             b.Property<string>("DefaultLocale").IsRequired().HasMaxLength(16).HasColumnName("default_locale").HasColumnType("character varying(16)");
             b.Property<string>("Name").IsRequired().HasMaxLength(160).HasColumnName("name").HasColumnType("character varying(160)");
             b.Property<string>("Slug").IsRequired().HasMaxLength(80).HasColumnName("slug").HasColumnType("character varying(80)");
             b.Property<string>("Status").IsRequired().HasMaxLength(32).HasColumnName("status").HasColumnType("character varying(32)");
-            b.HasKey("Id"); b.HasIndex("Slug").IsUnique();
+            b.HasKey("Id"); b.HasIndex("Slug").IsUnique(); b.HasIndex("ActivityCategoryId");
             b.ToTable("stores", t => { t.HasCheckConstraint("ck_stores_currency_uppercase", "\"default_currency\" = upper(\"default_currency\")"); t.HasCheckConstraint("ck_stores_slug_lowercase", "\"slug\" = lower(\"slug\")"); });
         });
         modelBuilder.Entity<StoreOwnership>(b =>
@@ -179,5 +180,6 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity<RolePermission>().HasOne<Role>().WithMany().HasForeignKey("StoreId", "RoleId").HasPrincipalKey("StoreId", "Id").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<RolePermission>().HasOne<Permission>().WithMany().HasForeignKey("PermissionId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<StoreDomain>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+        modelBuilder.Entity<Store>().HasOne<Matjari.Domain.Catalog.ActivityCategory>().WithMany().HasForeignKey("ActivityCategoryId").OnDelete(DeleteBehavior.Restrict);
     }
 }
