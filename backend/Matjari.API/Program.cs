@@ -1,41 +1,76 @@
+using System.Threading.RateLimiting;
+using Matjari.API.Endpoints;
+using Matjari.API.Security;
 using Matjari.Infrastructure;
-
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.RateLimiting;
 var builder = WebApplication.CreateBuilder(args);
-
 builder.Services.AddProblemDetails();
-
 var connectionString = builder.Configuration.GetConnectionString("Matjari");
-if (!string.IsNullOrWhiteSpace(connectionString))
+if (!string.IsNullOrWhiteSpace(connectionString)) builder.Services.AddMatjariInfrastructure(connectionString);
+builder.Services.Configure<AuthSessionOptions>(builder.Configuration.GetSection("Authentication:Session"));
+builder.Services.AddAuthentication(AuthCookieDefaults.AuthenticationScheme)
+    .AddScheme<AuthenticationSchemeOptions, SessionAuthenticationHandler>(AuthCookieDefaults.AuthenticationScheme, _ => { });
+builder.Services.AddAuthorization();
+builder.Services.AddAntiforgery(options =>
 {
-    builder.Services.AddMatjariInfrastructure(connectionString);
-}
-
+    options.HeaderName = AuthCookieDefaults.CsrfHeaderName;
+    options.Cookie.Name = builder.Environment.IsDevelopment() ? ".Matjari.Antiforgery" : "__Host-matjari.csrf";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.Cookie.Path = "/";
+});
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            AutoReplenishment = true, PermitLimit = 10, QueueLimit = 0, Window = TimeSpan.FromMinutes(1)
+        }));
+});
 var app = builder.Build();
-
 app.UseExceptionHandler();
 app.UseStatusCodePages();
-
-app.MapGet("/health/live", () => Results.Ok(new
+app.UseRouting();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+app.Use(async (context, next) =>
 {
-    status = "ok",
-    service = "matjari-api",
-}))
-.WithName("Liveness")
-.WithTags("System")
-.AllowAnonymous();
-
+    var method = context.Request.Method;
+    var isUnsafe = HttpMethods.IsPost(method) || HttpMethods.IsPut(method) || HttpMethods.IsPatch(method) || HttpMethods.IsDelete(method);
+    if (isUnsafe && context.Request.Path.StartsWithSegments("/api/v1"))
+    {
+        var antiforgery = context.RequestServices.GetRequiredService<IAntiforgery>();
+        try { await antiforgery.ValidateRequestAsync(context); }
+        catch (AntiforgeryValidationException)
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            await context.Response.WriteAsJsonAsync(new
+            {
+                type = "about:blank", title = "A valid antiforgery token is required.", status = StatusCodes.Status400BadRequest
+            }, context.RequestAborted);
+            return;
+        }
+    }
+    await next();
+});
+app.MapGet("/health/live", () => Results.Ok(new { status = "ok", service = "matjari-api" }))
+    .WithName("Liveness").WithTags("System").AllowAnonymous();
 app.MapGet("/api/v1/system/info", () => Results.Ok(new
 {
-    name = "MATJARI API",
-    version = "0.1.0",
-    environment = app.Environment.EnvironmentName,
-}))
-.WithName("SystemInfo")
-.WithTags("System")
-.AllowAnonymous();
-
-app.Run();
-
-public partial class Program
+    name = "MATJARI API", version = "0.1.0", environment = app.Environment.EnvironmentName
+})).WithName("SystemInfo").WithTags("System").AllowAnonymous();
+app.MapGet("/api/v1/auth/csrf", (HttpContext context, IAntiforgery antiforgery) =>
 {
-}
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var tokens = antiforgery.GetAndStoreTokens(context);
+    return Results.Ok(new { requestToken = tokens.RequestToken });
+}).WithName("GetCsrfToken").WithTags("Authentication").AllowAnonymous();
+app.MapAuthEndpoints();
+app.Run();
+public partial class Program { }

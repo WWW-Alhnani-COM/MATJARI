@@ -26,6 +26,11 @@ public sealed class PostgresRlsIntegrationTests
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync();
 
+        Assert.Equal(1L, await ScalarLongAsync(connection, null,
+            "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'password_hash'"));
+        Assert.Equal(1L, await ScalarLongAsync(connection, null,
+            "SELECT CASE WHEN to_regclass('public.user_sessions') IS NULL THEN 0 ELSE 1 END"));
+
         var userA = Guid.NewGuid();
         var userB = Guid.NewGuid();
         var userC = Guid.NewGuid();
@@ -56,6 +61,10 @@ public sealed class PostgresRlsIntegrationTests
             "INSERT INTO store_ownerships (store_id, user_id, ownership_type, created_at) VALUES (@store, @user, 'primary', now())",
             ("store", storeB), ("user", userB));
 
+        await ExecuteAsync(connection, null,
+            "INSERT INTO user_sessions (id, user_id, token_hash, created_at, expires_at) VALUES (@id, @user, @hash, now(), now() + interval '12 hours')",
+            ("id", Guid.NewGuid()), ("user", userA), ("hash", new string('a', 64)));
+
         await InsertMembershipAsync(connection, membershipA, storeA, userA);
         await InsertMembershipAsync(connection, membershipB, storeB, userB);
         await InsertRoleAsync(connection, roleA, storeA);
@@ -75,6 +84,8 @@ public sealed class PostgresRlsIntegrationTests
 
         Assert.Equal(0L, await ScalarLongAsync(connection, transaction, "SELECT count(*) FROM stores"));
         Assert.Equal(0L, await ScalarLongAsync(connection, transaction, "SELECT count(*) FROM store_memberships"));
+        Assert.Equal(1L, await ScalarLongAsync(connection, transaction,
+            "SELECT count(*) FROM user_sessions WHERE token_hash = @hash", ("hash", new string('a', 64))));
         Assert.Equal(1L, await ScalarLongAsync(connection, transaction,
             "SELECT count(*) FROM store_domains WHERE hostname = @hostname", ("hostname", verifiedHost)));
         Assert.Equal(0L, await ScalarLongAsync(connection, transaction,
