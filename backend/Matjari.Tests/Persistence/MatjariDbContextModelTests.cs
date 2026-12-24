@@ -124,4 +124,27 @@ public sealed class MatjariDbContextModelTests
             foreignKey.PrincipalEntityType.ClrType == typeof(Store));
     }
 
+    [Fact]
+    public void MasterTemplateIsGlobalAndStoreDesignIsTenantScoped()
+    {
+        var options = new DbContextOptionsBuilder<MatjariDbContext>()
+            .UseNpgsql("Host=localhost;Database=matjari;Username=matjari;Password=local-development-only")
+            .Options;
+
+        using var context = new MatjariDbContext(options, new TenantContext());
+        var template = context.Model.FindEntityType(typeof(StoreTemplate));
+        var design = context.Model.FindEntityType(typeof(StoreDesign));
+        Assert.NotNull(template);
+        Assert.NotNull(design);
+        Assert.Empty(template!.GetDeclaredQueryFilters());
+        Assert.NotEmpty(design!.GetDeclaredQueryFilters());
+        Assert.Contains(template.GetIndexes(), index => index.IsUnique &&
+            index.Properties.Select(property => property.Name).SequenceEqual(new[] { "IsMaster" }) &&
+            index.GetFilter() == "is_master = true");
+        Assert.Contains(design.GetForeignKeys(), foreignKey =>
+            foreignKey.PrincipalEntityType.ClrType == typeof(StoreTemplate));
+        Assert.Contains(design.GetForeignKeys(), foreignKey =>
+            foreignKey.PrincipalEntityType.ClrType == typeof(Store));
+    }
+
 }
