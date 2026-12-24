@@ -8,7 +8,7 @@ type StoreCreated = { storeId: string; slug: string; name: string; status: strin
 type ActivityOption = { id: string; parentId: string | null; key: string; level: number; nameAr: string; nameEn: string; name: string; isSelectable: boolean; sortOrder: number };
 type SelectedActivity = { activityCategoryId: string; key: string; level: number; nameAr: string; nameEn: string; isActive: boolean };
 type StoreIdentity = { storeId: string; name: string; description: string | null };
-type TemplateDesign = { templateKey: string; nameAr: string; nameEn: string; activityProfileKey: string; version: number; templateDefinition: { sections: { key: string; labelAr: string; labelEn: string }[]; activityProfiles: Record<string, { sections: string[] }> }; designConfig: Record<string, unknown> };
+type TemplateDesign = { templateKey: string; nameAr: string; nameEn: string; activityProfileKey: string; version: number; templateDefinition: { baseSections: string[]; sections: { key: string; labelAr: string; labelEn: string }[]; activityProfiles: Record<string, { sections: string[] }> }; designConfig: Record<string, unknown> };
 const API = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 const labels: Record<string, string> = {
   store_created: "إنشاء المتجر", activity: "اختيار النشاط التجاري", store_identity: "بيانات المتجر",
@@ -292,7 +292,7 @@ export default function App() {
                             <p className="mt-1 text-xs text-muted">ملف النشاط: {templateDesign.activityProfileKey} · الإصدار {templateDesign.version}</p>
                             <p className="mt-3 text-xs font-bold">الأقسام التي تم تجهيزها تلقائياً</p>
                             <div className="mt-2 flex flex-wrap gap-2">
-                              {(templateDesign.templateDefinition.activityProfiles[templateDesign.activityProfileKey]?.sections ?? []).map(sectionKey=>{
+                              {(templateDesign.templateDefinition.activityProfiles[templateDesign.activityProfileKey]?.sections ?? templateDesign.templateDefinition.baseSections).map(sectionKey=>{
                                 const section=templateDesign.templateDefinition.sections.find(item=>item.key===sectionKey);
                                 return <span key={sectionKey} className="rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-semibold">{section?.labelAr ?? sectionKey}</span>;
                               })}
