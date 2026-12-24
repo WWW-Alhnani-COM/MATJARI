@@ -1,7 +1,7 @@
 namespace Matjari.Domain.Tenancy;
 
-/// <summary>Strongly typed store identifier. Empty identifiers fail closed.</summary>
-public readonly record struct TenantId
+/// <summary>Strongly typed store identifier. Instances can only be created with a non-empty value.</summary>
+public sealed record TenantId
 {
     public Guid Value { get; }
 
