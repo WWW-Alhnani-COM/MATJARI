@@ -53,7 +53,7 @@ builder.Services.AddAntiforgery(options =>
     options.Cookie.Name = builder.Environment.IsDevelopment() ? ".Matjari.Antiforgery" : "__Host-matjari.csrf";
     options.Cookie.HttpOnly = true;
     options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
-    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.Cookie.SameSite = SameSiteMode.None;
     options.Cookie.Path = "/";
 });
 builder.Services.AddRateLimiter(options =>
