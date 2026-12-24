@@ -1,4 +1,5 @@
 using Matjari.Domain.Identity;
+using Matjari.Domain.Catalog;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
@@ -54,6 +55,27 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.HasIndex("StoreId", "SortOrder").IsUnique();
             b.HasIndex("StoreId", "Status");
             b.ToTable("store_onboarding_steps");
+        });
+        modelBuilder.Entity<ActivityCategory>(b =>
+        {
+            b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnName("id").HasColumnType("uuid");
+            b.Property<Guid?>("ParentId").HasColumnName("parent_id").HasColumnType("uuid");
+            b.Property<string>("Key").IsRequired().HasMaxLength(80).HasColumnName("key").HasColumnType("character varying(80)");
+            b.Property<short>("Level").HasColumnName("level").HasColumnType("smallint");
+            b.Property<string>("NameAr").IsRequired().HasMaxLength(160).HasColumnName("name_ar").HasColumnType("character varying(160)");
+            b.Property<string>("NameEn").IsRequired().HasMaxLength(160).HasColumnName("name_en").HasColumnType("character varying(160)");
+            b.Property<string?>("DescriptionAr").HasMaxLength(500).HasColumnName("description_ar").HasColumnType("character varying(500)");
+            b.Property<string?>("DescriptionEn").HasMaxLength(500).HasColumnName("description_en").HasColumnType("character varying(500)");
+            b.Property<bool>("IsActive").HasColumnName("is_active").HasColumnType("boolean");
+            b.Property<bool>("IsSelectable").HasColumnName("is_selectable").HasColumnType("boolean");
+            b.Property<int>("SortOrder").HasColumnName("sort_order").HasColumnType("integer");
+            b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
+            b.Property<DateTimeOffset>("UpdatedAt").HasColumnName("updated_at").HasColumnType("timestamp with time zone");
+            b.HasKey("Id");
+            b.HasIndex("Key").IsUnique().HasFilter("parent_id IS NULL");
+            b.HasIndex("ParentId", "Key").IsUnique().HasFilter("parent_id IS NOT NULL");
+            b.HasIndex("Level", "IsActive", "SortOrder");
+            b.ToTable("activity_categories");
         });
         modelBuilder.Entity<UserSession>(b =>
         {
@@ -145,6 +167,7 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity<AuditEvent>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<AuditEvent>().HasOne<User>().WithMany().HasForeignKey("ActorUserId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<StoreOnboardingStep>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+        modelBuilder.Entity<ActivityCategory>().HasOne<ActivityCategory>().WithMany().HasForeignKey("ParentId").OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<UserSession>().HasOne<User>().WithMany().HasForeignKey("UserId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<StoreOwnership>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<StoreOwnership>().HasOne<User>().WithMany().HasForeignKey("UserId").OnDelete(DeleteBehavior.Restrict).IsRequired();
