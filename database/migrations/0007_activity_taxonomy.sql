@@ -15,11 +15,7 @@ CREATE TABLE public.activity_categories (
     updated_at timestamptz NOT NULL,
     CONSTRAINT fk_activity_categories_parent FOREIGN KEY (parent_id)
         REFERENCES public.activity_categories (id) ON DELETE RESTRICT,
-    CONSTRAINT ck_activity_categories_level CHECK (level BETWEEN 1 AND 3),
-    CONSTRAINT ck_activity_categories_parent_level CHECK
         ((level = 1 AND parent_id IS NULL) OR (level IN (2, 3) AND parent_id IS NOT NULL)),
-    CONSTRAINT ck_activity_categories_key CHECK (length(key) BETWEEN 1 AND 80 AND key = lower(key) AND key !~ '[^a-z0-9-]'),
-    CONSTRAINT ck_activity_categories_names CHECK (length(btrim(name_ar)) > 0 AND length(btrim(name_en)) > 0)
 );
 CREATE UNIQUE INDEX ux_activity_categories_root_key
     ON public.activity_categories (key) WHERE parent_id IS NULL;
@@ -32,6 +28,9 @@ CREATE FUNCTION public.matjari_validate_activity_parent() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE parent_level smallint;
 BEGIN
+    IF NEW.level NOT BETWEEN 1 AND 3 THEN
+        RAISE EXCEPTION 'Activity level must be between 1 and 3' USING ERRCODE = '23514';
+    END IF;
     IF NEW.level = 1 THEN
         IF NEW.parent_id IS NOT NULL THEN
             RAISE EXCEPTION 'Level 1 activity cannot have a parent' USING ERRCODE = '23514';
