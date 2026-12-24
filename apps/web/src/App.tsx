@@ -7,6 +7,7 @@ type OnboardingProgress = { storeId: string; totalSteps: number; completedSteps:
 type StoreCreated = { storeId: string; slug: string; name: string; status: string };
 type ActivityOption = { id: string; parentId: string | null; key: string; level: number; nameAr: string; nameEn: string; name: string; isSelectable: boolean; sortOrder: number };
 type SelectedActivity = { activityCategoryId: string; key: string; level: number; nameAr: string; nameEn: string; isActive: boolean };
+type StoreIdentity = { storeId: string; name: string; description: string | null };
 const API = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 const labels: Record<string, string> = {
   store_created: "إنشاء المتجر", activity: "اختيار النشاط التجاري", store_identity: "بيانات المتجر",
@@ -48,6 +49,8 @@ export default function App() {
   const [activities, setActivities] = useState<ActivityOption[]>([]);
   const [selectedActivityId, setSelectedActivityId] = useState("");
   const [savedActivity, setSavedActivity] = useState<SelectedActivity | null>(null);
+  const [identityName, setIdentityName] = useState("");
+  const [identityDescription, setIdentityDescription] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -59,17 +62,22 @@ export default function App() {
   }, []);
 
   const restoreStore = useCallback(async (storeId: string) => {
-    const [overviewResponse, progressResponse, taxonomyResponse, activityResponse] = await Promise.all([
+    const [overviewResponse, progressResponse, taxonomyResponse, activityResponse, identityResponse] = await Promise.all([
       fetch(`${API}/api/v1/merchant/stores/${storeId}/overview`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/onboarding`, { credentials: "include" }),
       fetch(`${API}/api/v1/catalog/activities?locale=ar`),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/activity`, { credentials: "include" }),
+      fetch(`${API}/api/v1/merchant/stores/${storeId}/identity`, { credentials: "include" }),
     ]);
     if (!overviewResponse.ok) throw new Error(await readError(overviewResponse));
     if (!progressResponse.ok) throw new Error(await readError(progressResponse));
     if (!taxonomyResponse.ok) throw new Error(await readError(taxonomyResponse));
+    if (!identityResponse.ok) throw new Error(await readError(identityResponse));
     setStore(await overviewResponse.json());
     setProgress(await progressResponse.json());
+    const identity: StoreIdentity = await identityResponse.json();
+    setIdentityName(identity.name);
+    setIdentityDescription(identity.description ?? "");
     const taxonomy = await taxonomyResponse.json();
     setActivities(taxonomy.items ?? []);
     if (activityResponse.status === 204) {
@@ -145,6 +153,25 @@ export default function App() {
       await loadProgress(store.storeId);
       setNotice(status === "deferred" ? "تم تأجيل الخطوة. يمكنك العودة إليها لاحقاً." : "تم تحديث تقدم الخطوة.");
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر تحديث الخطوة."); }
+    finally { setBusy(false); }
+  };
+
+  const saveIdentity = async () => {
+    if (!store) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`${API}/api/v1/merchant/stores/${store.storeId}/identity`, {
+        method: "PUT", credentials: "include", headers: await csrfHeaders(),
+        body: JSON.stringify({ name: identityName, description: identityDescription }),
+      });
+      if (!response.ok) throw new Error(await readError(response));
+      const identity: StoreIdentity = await response.json();
+      setIdentityName(identity.name);
+      setIdentityDescription(identity.description ?? "");
+      setStore(current => current ? { ...current, name: identity.name } : current);
+      await loadProgress(store.storeId);
+      setNotice("تم حفظ هوية المتجر وإكمال هذه الخطوة.");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ بيانات المتجر."); }
     finally { setBusy(false); }
   };
 
@@ -245,7 +272,13 @@ export default function App() {
                     <div className="flex items-start gap-3">
                       <span className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-black ${step.status==="completed"?"bg-green-50 text-green-700":"bg-surface text-muted"}`}>{step.status==="completed"?"✓":String(index+1).padStart(2,"0")}</span>
                       <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-extrabold">{labels[step.stepKey] ?? step.stepKey}</h3><span className="rounded-full bg-surface px-2.5 py-1 text-[11px] font-bold text-muted">{step.status==="completed"?"مكتملة":step.status==="in_progress"?"قيد التنفيذ":step.status==="deferred"?"مؤجلة":"لم تبدأ"}</span>{step.isRequired&&<span className="text-[11px] text-muted">مطلوبة</span>}</div><p className="mt-1 text-sm leading-6 text-muted">{descriptions[step.stepKey] ?? "أكمل هذه الخطوة لتجهيز متجرك."}</p>
-                        {step.stepKey==="activity" ? <div className="mt-4 space-y-3">
+                        {step.stepKey==="store_identity" ? <div className="mt-4 space-y-3">
+                          <label htmlFor="store-identity-name" className="block text-xs font-bold">اسم المتجر</label>
+                          <input id="store-identity-name" required minLength={2} maxLength={160} value={identityName} onChange={e=>setIdentityName(e.target.value)} className="w-full rounded-xl border border-line px-3 py-3 text-sm outline-none focus:border-primary" />
+                          <label htmlFor="store-identity-description" className="block text-xs font-bold">وصف المتجر (اختياري)</label>
+                          <textarea id="store-identity-description" rows={4} maxLength={1000} value={identityDescription} onChange={e=>setIdentityDescription(e.target.value)} className="w-full resize-y rounded-xl border border-line px-3 py-3 text-sm outline-none focus:border-primary" placeholder="اكتب وصفاً مختصراً يعرّف العملاء بمتجرك." />
+                          <button disabled={busy || identityName.trim().length<2} onClick={saveIdentity} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy?"جارٍ الحفظ…":"حفظ بيانات المتجر"}</button>
+                        </div> : step.stepKey==="activity" ? <div className="mt-4 space-y-3">
                           {savedActivity && <p className="text-sm font-bold text-green-700">النشاط الحالي: {savedActivity.nameAr}</p>}
                           <label htmlFor="store-activity" className="block text-xs font-bold">اختر النشاط التجاري</label>
                           <select id="store-activity" value={selectedActivityId} onChange={e=>setSelectedActivityId(e.target.value)} className="w-full rounded-xl border border-line bg-white px-3 py-3 text-sm outline-none focus:border-primary">
