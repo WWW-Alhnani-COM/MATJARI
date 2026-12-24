@@ -12,7 +12,7 @@ internal sealed class ActivityCategoryConfiguration : IEntityTypeConfiguration<A
         {
             table.HasCheckConstraint("ck_activity_categories_level", "level BETWEEN 1 AND 3");
             table.HasCheckConstraint("ck_activity_categories_parent_level", "(level = 1 AND parent_id IS NULL) OR (level IN (2, 3) AND parent_id IS NOT NULL)");
-            table.HasCheckConstraint("ck_activity_categories_key", "length(key) BETWEEN 1 AND 80 AND key = lower(key) AND key !~ '[^a-z0-9-]' AND key NOT LIKE '-%' AND key NOT LIKE '%-' AND key NOT LIKE '%--%'");
+            table.HasCheckConstraint("ck_activity_categories_key", "length(key) BETWEEN 1 AND 80 AND key = lower(key) AND key !~ '[^a-z0-9-]'");
             table.HasCheckConstraint("ck_activity_categories_names", "length(btrim(name_ar)) > 0 AND length(btrim(name_en)) > 0");
         });
         builder.HasKey(x => x.Id);
