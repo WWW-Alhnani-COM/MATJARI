@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 type AuthUser = { id: string; email: string; emailVerified: boolean; status: string };
@@ -55,6 +55,7 @@ export default function App() {
   const [specialtyActivityId, setSpecialtyActivityId] = useState("");
   const [activityLoading, setActivityLoading] = useState(false);
   const [activityError, setActivityError] = useState("");
+  const activityRequestId = useRef(0);
   const [identityName, setIdentityName] = useState("");
   const [identityDescription, setIdentityDescription] = useState("");
   const [busy, setBusy] = useState(false);
@@ -95,16 +96,19 @@ export default function App() {
   }, []);
 
   const loadActivityCatalog = useCallback(async (locale: "ar" | "en") => {
+    const requestId = ++activityRequestId.current;
     setActivityLoading(true); setActivityError("");
     try {
       const response = await fetch(`${API}/api/v1/catalog/activities?locale=${locale}`);
       if (!response.ok) throw new Error(await readError(response));
       const catalog = await response.json() as { items: ActivityOption[] };
-      setActivities(catalog.items ?? []);
+      if (requestId === activityRequestId.current) setActivities(catalog.items ?? []);
     } catch (e) {
-      setActivityError(e instanceof Error ? e.message : "تعذر تحميل تصنيفات الأنشطة.");
+      if (requestId === activityRequestId.current) {
+        setActivityError(e instanceof Error ? e.message : "تعذر تحميل تصنيفات الأنشطة.");
+      }
     } finally {
-      setActivityLoading(false);
+      if (requestId === activityRequestId.current) setActivityLoading(false);
     }
   }, []);
 
