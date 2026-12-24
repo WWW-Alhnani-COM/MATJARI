@@ -40,6 +40,7 @@ internal sealed class StoreActivitySelectionConfiguration : IEntityTypeConfigura
         builder.Property(x => x.StoreId).HasColumnName("store_id");
         builder.Property(x => x.ActivityCategoryId).HasColumnName("activity_category_id");
         builder.Property(x => x.SelectedAt).HasColumnName("selected_at").IsRequired();
+        builder.HasIndex(x => x.ActivityCategoryId);
         builder.HasOne<Matjari.Domain.Identity.Store>().WithMany().HasForeignKey(x => x.StoreId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<ActivityCategory>().WithMany().HasForeignKey(x => x.ActivityCategoryId).OnDelete(DeleteBehavior.Restrict);
     }
