@@ -110,3 +110,14 @@ public sealed class StoreDomain
     public string SslStatus { get; private set; } = null!;
     public DateTimeOffset CreatedAt { get; private set; }
 }
+
+public sealed class AuditEvent
+{
+ private AuditEvent() { }
+ public AuditEvent(Guid id, Guid storeId, Guid actorUserId, string action, string resourceType, Guid resourceId, DateTimeOffset occurredAt, string? correlationId, string? ipAddress, string? userAgent, string metadataJson)
+ { Id=id; StoreId=storeId; ActorUserId=actorUserId; Action=action; ResourceType=resourceType; ResourceId=resourceId; OccurredAt=occurredAt; CorrelationId=correlationId; IpAddress=ipAddress; UserAgent=userAgent; MetadataJson=metadataJson; }
+ public Guid Id { get; private set; } public Guid StoreId { get; private set; } public Guid ActorUserId { get; private set; }
+ public string Action { get; private set; } = null!; public string ResourceType { get; private set; } = null!; public Guid ResourceId { get; private set; }
+ public DateTimeOffset OccurredAt { get; private set; } public string? CorrelationId { get; private set; } public string? IpAddress { get; private set; }
+ public string? UserAgent { get; private set; } public string MetadataJson { get; private set; } = "{}";
+}
