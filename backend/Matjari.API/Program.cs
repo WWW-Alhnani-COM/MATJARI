@@ -1,5 +1,6 @@
 using System.Threading.RateLimiting;
 using Matjari.API.Endpoints;
+using Matjari.API.Middleware;
 using Matjari.API.Security;
 using Matjari.Infrastructure;
 using Microsoft.AspNetCore.Antiforgery;
@@ -8,7 +9,8 @@ using Microsoft.AspNetCore.RateLimiting;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddProblemDetails();
 var connectionString = builder.Configuration.GetConnectionString("Matjari");
-if (!string.IsNullOrWhiteSpace(connectionString)) builder.Services.AddMatjariInfrastructure(connectionString);
+var hasDatabase = !string.IsNullOrWhiteSpace(connectionString);
+if (hasDatabase) builder.Services.AddMatjariInfrastructure(connectionString!);
 builder.Services.Configure<AuthSessionOptions>(builder.Configuration.GetSection("Authentication:Session"));
 builder.Services.AddAuthentication(AuthCookieDefaults.AuthenticationScheme)
     .AddScheme<AuthenticationSchemeOptions, SessionAuthenticationHandler>(AuthCookieDefaults.AuthenticationScheme, _ => { });
@@ -36,6 +38,7 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseRouting();
+if (hasDatabase) app.UseMiddleware<StoreHostResolutionMiddleware>();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

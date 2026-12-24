@@ -7,7 +7,7 @@ namespace Matjari.Infrastructure.Tenancy;
 /// Request-scoped tenant context. The API sets it only after resolving a verified
 /// store host and validating the actor's membership and permissions.
 /// </summary>
-public sealed class TenantContext : ITenantContext
+public sealed class TenantContext : ITenantContextAccessor
 {
     public TenantId? TenantId { get; private set; }
 
