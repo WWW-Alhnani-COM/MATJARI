@@ -71,3 +71,11 @@ Liveness is not a readiness check for PostgreSQL or external dependencies.
 - Audit events are append-only for the application database role (SELECT/INSERT only) and database triggers reject UPDATE/DELETE.
 - Store-scoped reads are protected by RLS and the EF Core tenant query filter.
 - This initial implementation covers store creation only. Authentication, membership/role changes, platform-level events, retention/export and administrative audit browsing remain follow-up work.
+
+## Merchant onboarding progress
+- Store creation initializes a persisted ten-step checklist in the same transaction as the store, primary ownership and audit event.
+- `GET /api/v1/merchant/stores/{storeId}/onboarding` returns the ordered checklist and completion percentage.
+- `PATCH /api/v1/merchant/stores/{storeId}/onboarding/steps/{stepKey}` allows authorized store managers to set a step to `in_progress` or `deferred`.
+- Clients cannot mark a step completed. Completion is reserved for server-side feature operations after their underlying data has been validated.
+- Progress rows are protected by tenant query filters and forced PostgreSQL RLS.
+- Current checklist steps: store_created, activity, store_identity, template, visual_identity, first_product, contact, delivery, preview and publish. Feature-specific completion handlers will be added with their respective modules.
