@@ -52,3 +52,5 @@ Liveness is not a readiness check for PostgreSQL or external dependencies.
 - The client-supplied route store ID is only a requested resource identifier; it is never authorization evidence.
 - Current least-privilege implementation default: primary owner has implicit store permissions; a `co_owner` record alone does not bypass permission checks and must also have an active membership/role. This default remains subject to product confirmation.
 - Branch-scoped permissions and platform-admin access are not implemented by this slice.
+
+- The initial permission catalogue migration seeds `store.read`; additional permission keys will be added with their owning feature slices.

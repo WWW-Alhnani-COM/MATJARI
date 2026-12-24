@@ -70,7 +70,7 @@ public sealed class PostgresRlsIntegrationTests
         await InsertMembershipAsync(connection, membershipB, storeB, userB);
         await InsertRoleAsync(connection, roleA, storeA);
         await InsertRoleAsync(connection, roleB, storeB);
-        var storeReadPermissionId = Guid.NewGuid();
+        var storeReadPermissionId = await GetPermissionIdAsync(connection, "store.read");
         await InsertMembershipAsync(connection, membershipC, storeB, userC, "suspended");
         await InsertMembershipRoleAsync(connection, storeB, membershipB, roleB);
         await InsertMembershipRoleAsync(connection, storeB, membershipC, roleB);
@@ -180,10 +180,13 @@ public sealed class PostgresRlsIntegrationTests
             "INSERT INTO membership_roles (store_id, membership_id, role_id) VALUES (@store, @membership, @role)",
             ("store", storeId), ("membership", membershipId), ("role", roleId));
 
-    private static Task InsertPermissionAsync(NpgsqlConnection connection, Guid id, string key) =>
-        ExecuteAsync(connection, null,
-            "INSERT INTO permissions (id, key, description) VALUES (@id, @key, 'Integration test permission')",
-            ("id", id), ("key", key));
+    private static async Task<Guid> GetPermissionIdAsync(NpgsqlConnection connection, string key)
+    {
+        await using var command = new NpgsqlCommand("SELECT id FROM permissions WHERE key = @key", connection);
+        command.Parameters.AddWithValue("key", key);
+        var value = await command.ExecuteScalarAsync();
+        return value is Guid id ? id : throw new InvalidOperationException($"Required permission '{key}' was not seeded.");
+    }
 
     private static Task InsertRolePermissionAsync(NpgsqlConnection connection, Guid storeId, Guid roleId, Guid permissionId) =>
         ExecuteAsync(connection, null,

@@ -15,5 +15,7 @@
     <EmbeddedResource Include="../../database/migrations/0001_identity_tenancy.down.sql"><LogicalName>Matjari.Infrastructure.Migrations.0001_identity_tenancy.down.sql</LogicalName></EmbeddedResource>
     <EmbeddedResource Include="../../database/migrations/0002_authentication_sessions.sql"><LogicalName>Matjari.Infrastructure.Migrations.0002_authentication_sessions.sql</LogicalName></EmbeddedResource>
     <EmbeddedResource Include="../../database/migrations/0002_authentication_sessions.down.sql"><LogicalName>Matjari.Infrastructure.Migrations.0002_authentication_sessions.down.sql</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="../../database/migrations/0003_seed_store_read_permission.sql"><LogicalName>Matjari.Infrastructure.Migrations.0003_seed_store_read_permission.sql</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="../../database/migrations/0003_seed_store_read_permission.down.sql"><LogicalName>Matjari.Infrastructure.Migrations.0003_seed_store_read_permission.down.sql</LogicalName></EmbeddedResource>
   </ItemGroup>
 </Project>
