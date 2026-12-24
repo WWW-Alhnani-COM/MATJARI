@@ -80,7 +80,7 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             {
                 t.HasCheckConstraint("ck_activity_categories_level", "level BETWEEN 1 AND 3");
                 t.HasCheckConstraint("ck_activity_categories_parent_level", "(level = 1 AND parent_id IS NULL) OR (level IN (2, 3) AND parent_id IS NOT NULL)");
-                t.HasCheckConstraint("ck_activity_categories_key", "key ~ '^[a-z0-9]+(?:-[a-z0-9]+)*
+                t.HasCheckConstraint("ck_activity_categories_key", "key ~ '^[a-z0-9]+(-[a-z0-9]+)*
         {
             b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnName("id").HasColumnType("uuid");
             b.Property<Guid>("UserId").HasColumnName("user_id").HasColumnType("uuid");
@@ -185,6 +185,7 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
     }
 }
 ");
+                t.HasCheckConstraint("ck_activity_categories_names", "length(btrim(name_ar)) > 0 AND length(btrim(name_en)) > 0");
             });
         });
         modelBuilder.Entity<UserSession>(b =>
