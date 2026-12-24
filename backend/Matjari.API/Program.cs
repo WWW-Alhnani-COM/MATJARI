@@ -1,6 +1,14 @@
+using Matjari.Infrastructure;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails();
+
+var connectionString = builder.Configuration.GetConnectionString("Matjari");
+if (!string.IsNullOrWhiteSpace(connectionString))
+{
+    builder.Services.AddMatjariInfrastructure(connectionString);
+}
 
 var app = builder.Build();
 

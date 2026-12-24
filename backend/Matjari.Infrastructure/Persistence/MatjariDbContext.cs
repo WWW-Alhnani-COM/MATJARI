@@ -1,0 +1,40 @@
+using Matjari.Application.Tenancy;
+using Matjari.Domain.Identity;
+using Microsoft.EntityFrameworkCore;
+
+namespace Matjari.Infrastructure.Persistence;
+
+public sealed class MatjariDbContext(
+    DbContextOptions<MatjariDbContext> options,
+    ITenantContext tenantContext) : DbContext(options)
+{
+    private Guid CurrentTenantId => tenantContext.TenantId?.Value ?? Guid.Empty;
+
+    public DbSet<User> Users => Set<User>();
+    public DbSet<Store> Stores => Set<Store>();
+    public DbSet<StoreOwnership> StoreOwnerships => Set<StoreOwnership>();
+    public DbSet<StoreMembership> StoreMemberships => Set<StoreMembership>();
+    public DbSet<Role> Roles => Set<Role>();
+    public DbSet<Permission> Permissions => Set<Permission>();
+    public DbSet<MembershipRole> MembershipRoles => Set<MembershipRole>();
+    public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
+    public DbSet<StoreDomain> StoreDomains => Set<StoreDomain>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(MatjariDbContext).Assembly);
+
+        // Query filters are guardrails only. RLS and server authorization remain mandatory.
+        // Domain resolution/platform administration must use narrowly scoped,
+        // explicitly authorized IgnoreQueryFilters() operations.
+        modelBuilder.Entity<Store>().HasQueryFilter(entity => entity.Id == CurrentTenantId);
+        modelBuilder.Entity<StoreOwnership>().HasQueryFilter(entity => entity.StoreId == CurrentTenantId);
+        modelBuilder.Entity<StoreMembership>().HasQueryFilter(entity => entity.StoreId == CurrentTenantId);
+        modelBuilder.Entity<Role>().HasQueryFilter(entity => entity.StoreId == CurrentTenantId);
+        modelBuilder.Entity<MembershipRole>().HasQueryFilter(entity => entity.StoreId == CurrentTenantId);
+        modelBuilder.Entity<RolePermission>().HasQueryFilter(entity => entity.StoreId == CurrentTenantId);
+        modelBuilder.Entity<StoreDomain>().HasQueryFilter(entity => entity.StoreId == CurrentTenantId);
+
+        base.OnModelCreating(modelBuilder);
+    }
+}

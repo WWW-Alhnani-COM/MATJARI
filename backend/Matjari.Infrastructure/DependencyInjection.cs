@@ -1,0 +1,24 @@
+using Matjari.Application.Tenancy;
+using Matjari.Infrastructure.Persistence;
+using Matjari.Infrastructure.Tenancy;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Matjari.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddMatjariInfrastructure(
+        this IServiceCollection services,
+        string connectionString)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+
+        services.AddScoped<TenantContext>();
+        services.AddScoped<ITenantContext>(provider => provider.GetRequiredService<TenantContext>());
+        services.AddDbContext<MatjariDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddScoped<TenantTransactionExecutor>();
+
+        return services;
+    }
+}
