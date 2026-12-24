@@ -60,10 +60,10 @@ export default function App() {
       .then(async data => {
         if (!active || !data) return;
         setUser(data);
-        const savedStore = sessionStorage.getItem("matjari:active-store");
+        const savedStore = localStorage.getItem("matjari:active-store");
         if (savedStore) {
           try { await loadProgress(savedStore); setStore({ storeId: savedStore, slug: "", name: "متجرك", status: "draft" }); }
-          catch { sessionStorage.removeItem("matjari:active-store"); }
+          catch { localStorage.removeItem("matjari:active-store"); }
         }
       })
       .catch(() => undefined);
@@ -93,7 +93,7 @@ export default function App() {
       });
       if (!response.ok) throw new Error(await readError(response));
       const created: StoreCreated = await response.json();
-      setStore(created); sessionStorage.setItem("matjari:active-store", created.storeId);
+      setStore(created); localStorage.setItem("matjari:active-store", created.storeId);
       await loadProgress(created.storeId);
       setNotice("تم إنشاء متجرك وحفظ خطوات الإعداد.");
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر إنشاء المتجر."); }
@@ -118,7 +118,7 @@ export default function App() {
     try {
       const response = await fetch(`${API}/api/v1/auth/logout`, { method: "POST", credentials: "include", headers: await csrfHeaders() });
       if (!response.ok) throw new Error(await readError(response));
-      setUser(null); setStore(null); setProgress(null); sessionStorage.removeItem("matjari:active-store"); setNotice("تم تسجيل الخروج.");
+      setUser(null); setStore(null); setProgress(null); localStorage.removeItem("matjari:active-store"); setNotice("تم تسجيل الخروج.");
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر تسجيل الخروج."); }
     finally { setBusy(false); }
   };
@@ -173,7 +173,7 @@ export default function App() {
               <label htmlFor="storeName" className="block text-sm font-bold">اسم المتجر</label>
               <input id="storeName" required minLength={2} maxLength={160} value={storeName} onChange={e=>setStoreName(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-4 py-3 outline-none focus:border-primary" placeholder="مثال: متجر الأناقة" />
               <label htmlFor="slug" className="mt-5 block text-sm font-bold">رابط المتجر</label>
-              <div className="mt-2 flex items-center overflow-hidden rounded-xl border border-line focus-within:border-primary"><input id="slug" required minLength={3} maxLength={80} dir="ltr" value={slug} onChange={e=>setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,"-").replace(/--+/g,"-"))} className="min-w-0 flex-1 px-4 py-3 text-left outline-none" placeholder="my-store" /><span className="border-s border-line bg-surface px-3 py-3 text-xs text-muted">.matjari</span></div>
+              <div className="mt-2 flex items-center overflow-hidden rounded-xl border border-line focus-within:border-primary"><input id="slug" required minLength={3} maxLength={80} dir="ltr" value={slug} onChange={e=>setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,"-").replace(/--+/g,"-").replace(/^-+|-+$/g,""))} className="min-w-0 flex-1 px-4 py-3 text-left outline-none" placeholder="my-store" /><span className="border-s border-line bg-surface px-3 py-3 text-xs text-muted">.matjari</span></div>
               <p className="mt-2 text-xs text-muted">استخدم أحرفاً إنجليزية صغيرة وأرقاماً وشرطة واحدة بين الكلمات.</p>
               <button disabled={busy} className="mt-7 rounded-xl bg-primary px-6 py-3.5 text-sm font-extrabold text-white disabled:opacity-50">{busy?"جارٍ إنشاء المتجر…":"إنشاء المتجر والمتابعة"}</button>
             </form>
