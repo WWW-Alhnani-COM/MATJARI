@@ -17,6 +17,8 @@ public static class MerchantStoreEndpoints
         var group = endpoints.MapGroup("/api/v1/merchant/stores").WithTags("Merchant Stores");
         group.MapPost("/", CreateAsync).RequireAuthorization();
         group.MapGet("/{storeId:guid}/overview", GetOverviewAsync).RequireAuthorization("store.read");
+        group.MapGet("/{storeId:guid}/activity", GetActivityAsync).RequireAuthorization("store.read");
+        group.MapPut("/{storeId:guid}/activity", SetActivityAsync).RequireAuthorization("store.manage");
         group.MapGet("/{storeId:guid}/onboarding", GetOnboardingAsync).RequireAuthorization("store.read");
         group.MapPatch("/{storeId:guid}/onboarding/steps/{stepKey}", UpdateOnboardingStepAsync).RequireAuthorization("store.manage");
         return endpoints;
@@ -48,6 +50,42 @@ public static class MerchantStoreEndpoints
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
             return Results.Conflict(new { error = "This account already owns a store or the requested slug is already in use." });
+        }
+    }
+
+    private static async Task<IResult> GetActivityAsync(
+        Guid storeId, ClaimsPrincipal principal, StoreActivityExecutor activityExecutor, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Results.Unauthorized();
+        try
+        {
+            var selection = await activityExecutor.GetSelectionAsync(userId, storeId, cancellationToken);
+            return selection is null ? Results.NoContent() : Results.Ok(selection);
+        }
+        catch (StoreAccessDeniedException) { return Results.Forbid(); }
+    }
+
+    private static async Task<IResult> SetActivityAsync(
+        Guid storeId, UpdateStoreActivityRequest request, HttpContext context, ClaimsPrincipal principal,
+        StoreActivityExecutor activityExecutor, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Results.Unauthorized();
+        if (request.ActivityCategoryId == Guid.Empty)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["activityCategoryId"] = ["Select a valid activity."] });
+        try
+        {
+            var selection = await activityExecutor.SetSelectionAsync(
+                userId, storeId, request.ActivityCategoryId, context.TraceIdentifier,
+                context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString(),
+                cancellationToken);
+            return selection is null ? Results.NotFound() : Results.Ok(selection);
+        }
+        catch (StoreAccessDeniedException) { return Results.Forbid(); }
+        catch (InvalidActivitySelectionException exception)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["activityCategoryId"] = [exception.Message] });
         }
     }
 
@@ -104,5 +142,5 @@ public static class MerchantStoreEndpoints
     public sealed record CreateStoreRequest(string? Name, string? Slug, string? DefaultCurrency, string? DefaultLocale);
     public sealed record StoreCreatedResponse(Guid StoreId, string Slug, string Name, string Status, string DefaultCurrency, string DefaultLocale);
     public sealed record StoreOverviewResponse(Guid StoreId, string Slug, string Name, string Status, string DefaultCurrency, string DefaultLocale);
-    public sealed record UpdateOnboardingStepRequest(string Status);
+    public sealed record UpdateOnboardingStepRequest(string Status);\n    public sealed record UpdateStoreActivityRequest(Guid ActivityCategoryId);
 }
