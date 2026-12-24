@@ -6,7 +6,7 @@
 
 The SQL is embedded into the Infrastructure assembly and executed by EF Core's migration pipeline. Do not execute it manually in addition to `dotnet ef database update` for the same database.
 
-The application role is a non-login group role with no superuser or BYPASSRLS capability. Verified hostnames are exposed through a narrow SELECT policy because hostname resolution happens before tenant context is available. All other tenant-owned rows fail closed without `app.current_tenant_id`.
+The application role is a non-login group role with no superuser, CREATEDB, CREATEROLE or BYPASSRLS capability. Migration 0001 creates it only when absent; if it already exists, the migration validates these attributes and fails clearly if they are unsafe rather than attempting to alter a role it may not own. The role is shared by later migrations, so rollback leaves role lifecycle management outside schema rollback. Verified hostnames are exposed through a narrow SELECT policy because hostname resolution happens before tenant context is available. All other tenant-owned rows fail closed without `app.current_tenant_id`.
 
 # Migration 0005 — Tenant audit events
 - Up: `0005_tenant_audit_events.sql`
