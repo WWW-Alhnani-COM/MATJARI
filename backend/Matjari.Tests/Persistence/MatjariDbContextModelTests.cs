@@ -19,8 +19,9 @@ public sealed class MatjariDbContextModelTests
         var entity = context.Model.FindEntityType(typeof(MembershipRole));
         Assert.NotNull(entity);
 
-        var foreignKey = Assert.Single(entity!.GetForeignKeys()
-            .Where(candidate => candidate.PrincipalEntityType.ClrType == typeof(StoreMembership)));
+        var foreignKey = Assert.Single(
+            entity!.GetForeignKeys(),
+            candidate => candidate.PrincipalEntityType.ClrType == typeof(StoreMembership));
 
         Assert.Equal(new[] { "StoreId", "MembershipId" }, foreignKey.Properties.Select(property => property.Name));
         Assert.Equal(new[] { "StoreId", "Id" }, foreignKey.PrincipalKey.Properties.Select(property => property.Name));
@@ -35,9 +36,9 @@ public sealed class MatjariDbContextModelTests
 
         using var context = new MatjariDbContext(options, new TenantContext());
 
-        Assert.NotNull(context.Model.FindEntityType(typeof(Store))!.GetQueryFilter());
-        Assert.NotNull(context.Model.FindEntityType(typeof(StoreMembership))!.GetQueryFilter());
-        Assert.NotNull(context.Model.FindEntityType(typeof(StoreDomain))!.GetQueryFilter());
-        Assert.NotNull(context.Model.FindEntityType(typeof(Role))!.GetQueryFilter());
+        Assert.NotEmpty(context.Model.FindEntityType(typeof(Store))!.GetDeclaredQueryFilters());
+        Assert.NotEmpty(context.Model.FindEntityType(typeof(StoreMembership))!.GetDeclaredQueryFilters());
+        Assert.NotEmpty(context.Model.FindEntityType(typeof(StoreDomain))!.GetDeclaredQueryFilters());
+        Assert.NotEmpty(context.Model.FindEntityType(typeof(Role))!.GetDeclaredQueryFilters());
     }
 }
