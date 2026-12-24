@@ -58,15 +58,18 @@ public sealed class StoreOnboardingExecutor(StoreAccessExecutor accessExecutor)
                 if (!selected.IsActive || !selected.IsSelectable)
                     return ActivitySelectionResult.Invalid;
 
-                var current = selected;
-                while (current.ParentId is Guid parentId)
-                {
-                    if (!categories.TryGetValue(parentId, out current!) || !current.IsActive ||
-                        current.Level != selected.Level - (selected.Level - current.Level))
-                        return ActivitySelectionResult.Invalid;
-                }
-
                 if (selected.Level is < 2 or > 3) return ActivitySelectionResult.Invalid;
+                var expectedParentLevel = (short)(selected.Level - 1);
+                var parentId = selected.ParentId;
+                while (parentId is Guid id)
+                {
+                    if (!categories.TryGetValue(id, out var parent) || !parent.IsActive ||
+                        parent.Level != expectedParentLevel)
+                        return ActivitySelectionResult.Invalid;
+                    expectedParentLevel--;
+                    parentId = parent.ParentId;
+                }
+                if (expectedParentLevel != 0) return ActivitySelectionResult.Invalid;
 
                 var selection = await db.StoreActivitySelections
                     .SingleOrDefaultAsync(item => item.StoreId == storeId, ct);
