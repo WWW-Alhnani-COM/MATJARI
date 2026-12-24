@@ -79,3 +79,8 @@ Liveness is not a readiness check for PostgreSQL or external dependencies.
 - Clients cannot mark a step completed. Completion is reserved for server-side feature operations after their underlying data has been validated.
 - Progress rows are protected by tenant query filters and forced PostgreSQL RLS.
 - Current checklist steps: store_created, activity, store_identity, template, visual_identity, first_product, contact, delivery, preview and publish. Feature-specific completion handlers will be added with their respective modules.
+
+## Merchant activity selection
+- `GET /api/v1/merchant/stores/{storeId}/activity` returns the store's selected activity, or 204 when none is selected.
+- `PUT /api/v1/merchant/stores/{storeId}/activity` accepts `activityCategoryId`, validates the active selectable category and every ancestor, stores the selection, completes the persisted onboarding activity step and writes a tenant-scoped audit event in one transaction.
+- Global activity taxonomy remains read-only to merchant clients through `GET /api/v1/catalog/activities?locale=ar|en`.
