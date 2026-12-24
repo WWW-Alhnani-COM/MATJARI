@@ -28,3 +28,9 @@ A provider is not classified as production-suitable merely because it advertises
 - Primary `store_ownerships.ownership_type = 'primary'` receives implicit store-level permissions.
 - `co_owner` does not independently bypass RBAC; it must also have an active `store_memberships` row and an assigned store-scoped role with the requested permission.
 - This is a least-privilege implementation default pending explicit product confirmation. It is not a permanent business-policy decision.
+
+
+## One primary-owned store per account
+- Enforce one primary ownership record per user with a PostgreSQL unique partial index on `store_ownerships.user_id` where `ownership_type = 'primary'`.
+- This does not prevent an account from being an employee/member or co-owner in other stores.
+- New stores begin in `draft` status and can be managed by their primary owner during setup; public publication is a separate action.

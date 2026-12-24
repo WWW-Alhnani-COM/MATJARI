@@ -57,7 +57,7 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid"); b.Property<Guid>("UserId").HasColumnName("user_id").HasColumnType("uuid");
             b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
             b.Property<string>("OwnershipType").IsRequired().HasMaxLength(32).HasColumnName("ownership_type").HasColumnType("character varying(32)");
-            b.HasKey("StoreId", "UserId"); b.HasIndex("StoreId").IsUnique().HasFilter("\"ownership_type\" = 'primary'"); b.HasIndex("UserId");
+            b.HasKey("StoreId", "UserId"); b.HasIndex("StoreId").IsUnique().HasFilter("\"ownership_type\" = 'primary'"); b.HasIndex("UserId").IsUnique().HasFilter("\"ownership_type\" = 'primary'");
             b.ToTable("store_ownerships", t => t.HasCheckConstraint("ck_store_ownerships_type", "\"ownership_type\" IN ('primary', 'co_owner')"));
         });
         modelBuilder.Entity<StoreMembership>(b =>

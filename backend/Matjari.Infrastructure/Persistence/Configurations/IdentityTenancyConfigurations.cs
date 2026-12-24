@@ -41,6 +41,7 @@ internal sealed class StoreOwnershipConfiguration : IEntityTypeConfiguration<Sto
         builder.HasKey(x => new { x.StoreId, x.UserId }); builder.Property(x => x.StoreId).HasColumnName("store_id"); builder.Property(x => x.UserId).HasColumnName("user_id");
         builder.Property(x => x.OwnershipType).HasColumnName("ownership_type").HasMaxLength(32).IsRequired(); builder.Property(x => x.CreatedAt).HasColumnName("created_at").IsRequired();
         builder.HasIndex(x => x.StoreId).IsUnique().HasFilter("\"ownership_type\" = 'primary'");
+        builder.HasIndex(x => x.UserId).IsUnique().HasFilter("\"ownership_type\" = 'primary'");
         builder.HasOne<Store>().WithMany().HasForeignKey(x => x.StoreId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
     }

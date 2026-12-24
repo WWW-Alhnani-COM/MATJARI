@@ -34,6 +34,7 @@ public sealed class PostgresRlsIntegrationTests
         var userA = Guid.NewGuid();
         var userB = Guid.NewGuid();
         var userC = Guid.NewGuid();
+        var userD = Guid.NewGuid();
         var storeA = Guid.NewGuid();
         var storeB = Guid.NewGuid();
         var membershipA = Guid.NewGuid();
@@ -51,6 +52,9 @@ public sealed class PostgresRlsIntegrationTests
         await ExecuteAsync(connection, null,
             "INSERT INTO users (id, normalized_email, status, created_at) VALUES (@id, @email, 'active', now())",
             ("id", userC), ("email", $"{userC:N}@example.test"));
+        await ExecuteAsync(connection, null,
+            "INSERT INTO users (id, normalized_email, status, created_at) VALUES (@id, @email, 'active', now())",
+            ("id", userD), ("email", $"{userD:N}@example.test"));
 
         await InsertStoreAsync(connection, storeA);
         await InsertStoreAsync(connection, storeB);
@@ -156,6 +160,13 @@ public sealed class PostgresRlsIntegrationTests
             await Assert.ThrowsAsync<StoreAccessDeniedException>(() => accessExecutor.ExecuteAsync(
                 userA, storeB, "store.read",
                 (db, ct) => db.Stores.CountAsync(ct)));
+
+            var creationExecutor = new StoreCreationExecutor(accessContext, accessTenant, transactionExecutor);
+            var createdStore = await creationExecutor.CreateAsync(userD, "onboarded-shop", "Onboarded Shop", "YER", "ar-YE");
+            Assert.Equal("draft", createdStore.Status);
+            Assert.True(await accessExecutor.HasPermissionAsync(userD, createdStore.Id, "store.read"));
+            await Assert.ThrowsAsync<DbUpdateException>(() =>
+                creationExecutor.CreateAsync(userD, "second-shop", "Second Shop", "YER", "ar-YE"));
         }
 
         // Exercise the rollback SQL and verify that the complete migration chain can be reapplied.

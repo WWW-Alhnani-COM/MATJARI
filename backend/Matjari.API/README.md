@@ -54,3 +54,12 @@ Liveness is not a readiness check for PostgreSQL or external dependencies.
 - Branch-scoped permissions and platform-admin access are not implemented by this slice.
 
 - The initial permission catalogue migration seeds `store.read`; additional permission keys will be added with their owning feature slices.
+
+
+## Store onboarding
+- `POST /api/v1/merchant/stores` creates a draft store for an authenticated account.
+- Each account may own only one primary store; PostgreSQL enforces this with a unique partial index on primary ownership.
+- Store creation and primary ownership are committed atomically inside a transaction with the new store's `app.current_tenant_id`.
+- New stores start in `draft`; their owner can access the merchant overview during setup.
+- A draft store is not automatically published and no domain is created until domain provisioning is implemented.
+- Slugs are normalized to lowercase and checked against reserved names; database uniqueness remains the final concurrency guard.
