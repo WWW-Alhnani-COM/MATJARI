@@ -8,8 +8,18 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    // Render terminates public TLS at its proxy and forwards the original scheme.
+    // Render proxy addresses are dynamic, so the app trusts forwarded headers from
+    // the hosting ingress rather than maintaining a static proxy IP allowlist.
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 builder.Services.AddProblemDetails();
 var connectionString = builder.Configuration.GetConnectionString("Matjari");
 var hasDatabase = !string.IsNullOrWhiteSpace(connectionString);
@@ -57,6 +67,9 @@ builder.Services.AddRateLimiter(options =>
         }));
 });
 var app = builder.Build();
+// Must run before antiforgery, authentication, tenant resolution, and other
+// middleware that relies on the original client scheme or remote address.
+app.UseForwardedHeaders();
 var migrationConnectionString = builder.Configuration.GetConnectionString("MatjariMigrations");
 if (hasDatabase && !string.IsNullOrWhiteSpace(migrationConnectionString))
 {
