@@ -30,7 +30,9 @@ internal sealed class StoreConfiguration : IEntityTypeConfiguration<Store>
         builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
         builder.Property(x => x.DefaultCurrency).HasColumnName("default_currency").HasMaxLength(3).IsRequired();
         builder.Property(x => x.DefaultLocale).HasColumnName("default_locale").HasMaxLength(16).IsRequired();
+        builder.Property(x => x.ActivityCategoryId).HasColumnName("activity_category_id");
         builder.Property(x => x.CreatedAt).HasColumnName("created_at").IsRequired(); builder.HasIndex(x => x.Slug).IsUnique();
+        builder.HasOne<Matjari.Domain.Catalog.ActivityCategory>().WithMany().HasForeignKey(x => x.ActivityCategoryId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 internal sealed class StoreOwnershipConfiguration : IEntityTypeConfiguration<StoreOwnership>
