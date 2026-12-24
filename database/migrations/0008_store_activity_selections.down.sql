@@ -1,0 +1,1 @@
+DROP TABLE IF EXISTS public.store_activity_selections;
