@@ -27,6 +27,7 @@ internal sealed class StoreConfiguration : IEntityTypeConfiguration<Store>
         builder.HasKey(x => x.Id); builder.Property(x => x.Id).HasColumnName("id");
         builder.Property(x => x.Slug).HasColumnName("slug").HasMaxLength(80).IsRequired();
         builder.Property(x => x.Name).HasColumnName("name").HasMaxLength(160).IsRequired();
+        builder.Property(x => x.Description).HasColumnName("description").HasMaxLength(1000);
         builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
         builder.Property(x => x.DefaultCurrency).HasColumnName("default_currency").HasMaxLength(3).IsRequired();
         builder.Property(x => x.DefaultLocale).HasColumnName("default_locale").HasMaxLength(16).IsRequired();
