@@ -52,7 +52,6 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.Property<DateTimeOffset?>("CompletedAt").HasColumnName("completed_at").HasColumnType("timestamp with time zone");
             b.HasKey("StoreId", "StepKey");
             b.HasIndex("StoreId", "SortOrder").IsUnique();
-            b.HasIndex("StoreId", "Status");
             b.ToTable("store_onboarding_steps");
         });
         modelBuilder.Entity<UserSession>(b =>
