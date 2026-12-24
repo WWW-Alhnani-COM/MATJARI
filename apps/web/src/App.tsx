@@ -126,7 +126,8 @@ export default function App() {
   const selectedActivity = activities.find(item => item.id === selectedActivityId);
   const canSaveActivity = Boolean(selectedActivity?.isSelectable);
 
-  const restoreEnd
+  useEffect(() => {
+    let active = true;
     fetch(`${API}/api/v1/auth/me`, { credentials: "include" })
       .then(async response => response.ok ? response.json() : null)
       .then(async data => {
