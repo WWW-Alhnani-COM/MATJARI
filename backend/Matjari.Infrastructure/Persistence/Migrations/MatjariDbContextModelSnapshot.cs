@@ -22,9 +22,9 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.Property<string?>("PasswordHash").HasMaxLength(512).HasColumnName("password_hash").HasColumnType("character varying(512)");
             b.Property<DateTimeOffset?>("EmailVerifiedAt").HasColumnName("email_verified_at").HasColumnType("timestamp with time zone");
             b.HasKey("Id");
-            b.HasIndex("NormalizedEmail").IsUnique().HasFilter("\\"normalized_email\\" IS NOT NULL");
-            b.HasIndex("NormalizedPhone").IsUnique().HasFilter("\\"normalized_phone\\" IS NOT NULL");
-            b.ToTable("users", t => t.HasCheckConstraint("ck_users_identifier_present", "\\"normalized_email\\" IS NOT NULL OR \\"normalized_phone\\" IS NOT NULL"));
+            b.HasIndex("NormalizedEmail").IsUnique().HasFilter("\"normalized_email\" IS NOT NULL");
+            b.HasIndex("NormalizedPhone").IsUnique().HasFilter("\"normalized_phone\" IS NOT NULL");
+            b.ToTable("users", t => t.HasCheckConstraint("ck_users_identifier_present", "\"normalized_email\" IS NOT NULL OR \"normalized_phone\" IS NOT NULL"));
         });
         modelBuilder.Entity<AuditEvent>(b =>
         {
@@ -90,7 +90,7 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.HasIndex("ExpiresAt");
             b.HasIndex("TokenHash").IsUnique();
             b.HasIndex("UserId");
-            b.ToTable("user_sessions", t => t.HasCheckConstraint("ck_user_sessions_expiry_after_creation", "\\"expires_at\\" > \\"created_at\\""));
+            b.ToTable("user_sessions", t => t.HasCheckConstraint("ck_user_sessions_expiry_after_creation", "\"expires_at\" > \"created_at\""));
         });
         modelBuilder.Entity<Store>(b =>
         {
@@ -102,16 +102,15 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.Property<string>("Slug").IsRequired().HasMaxLength(80).HasColumnName("slug").HasColumnType("character varying(80)");
             b.Property<string>("Status").IsRequired().HasMaxLength(32).HasColumnName("status").HasColumnType("character varying(32)");
             b.HasKey("Id"); b.HasIndex("Slug").IsUnique();
-            b.ToTable("stores", t => { t.HasCheckConstraint("ck_stores_currency_uppercase", "\\"default_currency\\" = upper(\\"default_currency\\""); t.HasCheckConstraint("ck_stores_slug_lowercase", "\\"slug\\" = lower(\\"slug\\""); });
+            b.ToTable("stores", t => { t.HasCheckConstraint("ck_stores_currency_uppercase", "\"default_currency\" = upper(\"default_currency\")"); t.HasCheckConstraint("ck_stores_slug_lowercase", "\"slug\" = lower(\"slug\")"); });
         });
         modelBuilder.Entity<StoreOwnership>(b =>
         {
-            b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid");
-            b.Property<Guid>("UserId").HasColumnName("user_id").HasColumnType("uuid");
+            b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid"); b.Property<Guid>("UserId").HasColumnName("user_id").HasColumnType("uuid");
             b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
             b.Property<string>("OwnershipType").IsRequired().HasMaxLength(32).HasColumnName("ownership_type").HasColumnType("character varying(32)");
-            b.HasKey("StoreId", "UserId"); b.HasIndex("StoreId").IsUnique().HasFilter("\\"ownership_type\\" = 'primary'"); b.HasIndex("UserId").IsUnique().HasFilter("\\"ownership_type\\" = 'primary'");
-            b.ToTable("store_ownerships", t => t.HasCheckConstraint("ck_store_ownerships_type", "\\"ownership_type\\" IN ('primary', 'co_owner')"));
+            b.HasKey("StoreId", "UserId"); b.HasIndex("StoreId").IsUnique().HasFilter("\"ownership_type\" = 'primary'"); b.HasIndex("UserId").IsUnique().HasFilter("\"ownership_type\" = 'primary'");
+            b.ToTable("store_ownerships", t => t.HasCheckConstraint("ck_store_ownerships_type", "\"ownership_type\" IN ('primary', 'co_owner')"));
         });
         modelBuilder.Entity<StoreMembership>(b =>
         {
@@ -121,7 +120,7 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.Property<string>("Status").IsRequired().HasMaxLength(32).HasColumnName("status").HasColumnType("character varying(32)");
             b.Property<Guid>("UserId").HasColumnName("user_id").HasColumnType("uuid");
             b.HasKey("Id"); b.HasAlternateKey("StoreId", "Id"); b.HasIndex("StoreId", "UserId").IsUnique(); b.HasIndex("UserId");
-            b.ToTable("store_memberships", t => t.HasCheckConstraint("ck_store_memberships_status", "\\"status\\" IN ('invited', 'active', 'suspended', 'removed')"));
+            b.ToTable("store_memberships", t => t.HasCheckConstraint("ck_store_memberships_status", "\"status\" IN ('invited', 'active', 'suspended', 'removed')"));
         });
         modelBuilder.Entity<Role>(b =>
         {
@@ -163,7 +162,7 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.Property<string>("SslStatus").IsRequired().HasMaxLength(32).HasColumnName("ssl_status").HasColumnType("character varying(32)");
             b.Property<string>("VerificationStatus").IsRequired().HasMaxLength(32).HasColumnName("verification_status").HasColumnType("character varying(32)");
             b.HasKey("Id"); b.HasAlternateKey("StoreId", "Id"); b.HasIndex("Hostname").IsUnique();
-            b.ToTable("store_domains", t => { t.HasCheckConstraint("ck_store_domains_hostname_lowercase", "\\"hostname\\" = lower(\\"hostname\\""); t.HasCheckConstraint("ck_store_domains_ssl_status", "\\"ssl_status\\" IN ('pending', 'active', 'failed', 'not_configured')"); t.HasCheckConstraint("ck_store_domains_verification_status", "\\"verification_status\\" IN ('pending', 'verified', 'failed')"); });
+            b.ToTable("store_domains", t => { t.HasCheckConstraint("ck_store_domains_hostname_lowercase", "\"hostname\" = lower(\"hostname\")"); t.HasCheckConstraint("ck_store_domains_ssl_status", "\"ssl_status\" IN ('pending', 'active', 'failed', 'not_configured')"); t.HasCheckConstraint("ck_store_domains_verification_status", "\"verification_status\" IN ('pending', 'verified', 'failed')"); });
         });
         modelBuilder.Entity<AuditEvent>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<AuditEvent>().HasOne<User>().WithMany().HasForeignKey("ActorUserId").OnDelete(DeleteBehavior.Restrict).IsRequired();
