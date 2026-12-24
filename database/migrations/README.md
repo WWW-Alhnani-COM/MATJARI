@@ -40,3 +40,11 @@ The application role is a non-login group role with no superuser or BYPASSRLS ca
 - Down: `0009_store_identity.down.sql`
 - Applied by EF migration `20261224090000_StoreIdentity`.
 - Adds an optional bounded description to each store; existing store names remain unchanged.
+
+# Migration 0010 — Adaptive master template
+- Up: `0010_adaptive_master_template.sql`
+- Down: `0010_adaptive_master_template.down.sql`
+- Applied by EF migration `20261224100000_AdaptiveMasterTemplate`.
+- Seeds the global read-only `master-default` template with activity-specific section profiles.
+- Adds tenant-scoped `store_designs` protected by forced RLS. The runtime role can read/create/update a store design but cannot delete it or modify the global template catalogue.
+- Existing stores with an activity selection are backfilled with the master template and root activity profile.
