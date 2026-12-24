@@ -7,3 +7,16 @@
 The SQL is embedded into the Infrastructure assembly and executed by EF Core's migration pipeline. Do not execute it manually in addition to `dotnet ef database update` for the same database.
 
 The application role is a non-login group role with no superuser or BYPASSRLS capability. Verified hostnames are exposed through a narrow SELECT policy because hostname resolution happens before tenant context is available. All other tenant-owned rows fail closed without `app.current_tenant_id`.
+
+# Migration 0005 — Tenant audit events
+- Up: `0005_tenant_audit_events.sql`
+- Down: `0005_tenant_audit_events.down.sql`
+- Applied by EF migration `20261224050000_TenantAuditEvents`.
+- Audit rows are tenant-scoped, protected by forced RLS and append-only triggers.
+
+# Migration 0006 — Store onboarding progress
+- Up: `0006_store_onboarding_progress.sql`
+- Down: `0006_store_onboarding_progress.down.sql`
+- Applied by EF migration `20261224060000_StoreOnboardingProgress`.
+- Checklist rows are tenant-scoped, protected by forced RLS and writable only through authorized onboarding operations.
+- The migration seeds the shared `store.manage` permission catalogue entry; rollback intentionally retains the shared permission entry.
