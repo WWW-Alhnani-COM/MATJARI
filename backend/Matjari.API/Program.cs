@@ -17,7 +17,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     // Render terminates public TLS at its proxy and forwards the original scheme.
     // Render proxy addresses are dynamic, so the app trusts forwarded headers from
     // the hosting ingress rather than maintaining a static proxy IP allowlist.
-    options.KnownNetworks.Clear();
+    options.KnownIPNetworks.Clear();
     options.KnownProxies.Clear();
 });
 builder.Services.AddProblemDetails();
