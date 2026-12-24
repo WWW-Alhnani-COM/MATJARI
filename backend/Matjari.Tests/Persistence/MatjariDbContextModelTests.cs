@@ -41,8 +41,25 @@ public sealed class MatjariDbContextModelTests
         Assert.NotEmpty(context.Model.FindEntityType(typeof(StoreMembership))!.GetDeclaredQueryFilters());
         Assert.NotEmpty(context.Model.FindEntityType(typeof(StoreDomain))!.GetDeclaredQueryFilters());
         Assert.NotEmpty(context.Model.FindEntityType(typeof(StoreOnboardingStep))!.GetDeclaredQueryFilters());
+        Assert.NotEmpty(context.Model.FindEntityType(typeof(StoreActivitySelection))!.GetDeclaredQueryFilters());
         Assert.NotEmpty(context.Model.FindEntityType(typeof(Role))!.GetDeclaredQueryFilters());
     }
+    [Fact]
+    public void StoreActivitySelectionIsTenantScopedAndReferencesGlobalCatalogue()
+    {
+        var options = new DbContextOptionsBuilder<MatjariDbContext>()
+            .UseNpgsql("Host=localhost;Database=matjari;Username=matjari;Password=local-development-only")
+            .Options;
+
+        using var context = new MatjariDbContext(options, new TenantContext());
+        var entity = context.Model.FindEntityType(typeof(StoreActivitySelection));
+        Assert.NotNull(entity);
+        Assert.NotEmpty(entity!.GetDeclaredQueryFilters());
+        Assert.Equal(new[] { "StoreId" }, entity.FindPrimaryKey()!.Properties.Select(property => property.Name));
+        Assert.Contains(entity.GetForeignKeys(), foreignKey => foreignKey.PrincipalEntityType.ClrType == typeof(ActivityCategory));
+        Assert.Contains(entity.GetForeignKeys(), foreignKey => foreignKey.PrincipalEntityType.ClrType == typeof(Store));
+    }
+
     [Fact]
     public void ActivityTaxonomyIsGlobalHierarchicalAndUniquelyKeyed()
     {
