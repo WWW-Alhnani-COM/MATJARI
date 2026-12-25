@@ -1,5 +1,6 @@
 using Matjari.Domain.Identity;
 using Matjari.Domain.Catalog;
+using Matjari.Domain.Commerce;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
@@ -12,6 +13,52 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
     {
         modelBuilder.HasAnnotation("ProductVersion", "10.0.16").HasAnnotation("Relational:MaxIdentifierLength", 63);
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+        modelBuilder.Entity<MerchantOrderStatus>(b =>
+        {
+            b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid");
+            b.Property<Guid>("Id").HasColumnName("id").HasColumnType("uuid");
+            b.Property<string>("Key").IsRequired().HasMaxLength(50).HasColumnName("key").HasColumnType("character varying(50)");
+            b.Property<string>("ArabicLabel").IsRequired().HasMaxLength(80).HasColumnName("arabic_label").HasColumnType("character varying(80)");
+            b.Property<string>("EnglishLabel").IsRequired().HasMaxLength(80).HasColumnName("english_label").HasColumnType("character varying(80)");
+            b.Property<short>("Phase").HasColumnName("phase").HasColumnType("smallint");
+            b.Property<int>("SortOrder").HasColumnName("sort_order").HasColumnType("integer");
+            b.Property<bool>("IsActive").HasColumnName("is_active").HasColumnType("boolean");
+            b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
+            b.HasKey("StoreId", "Id");
+            b.HasIndex("StoreId", "Key").IsUnique();
+            b.HasIndex("StoreId", "Phase", "SortOrder");
+            b.ToTable("merchant_order_statuses");
+        });
+        modelBuilder.Entity<OrderRecord>(b =>
+        {
+            b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid");
+            b.Property<Guid>("Id").HasColumnName("id").HasColumnType("uuid");
+            b.Property<string>("Status").IsRequired().HasMaxLength(32).HasColumnName("status").HasColumnType("character varying(32)");
+            b.Property<Guid?>("MerchantStatusId").HasColumnName("merchant_status_id").HasColumnType("uuid");
+            b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
+            b.Property<DateTimeOffset>("UpdatedAt").HasColumnName("updated_at").HasColumnType("timestamp with time zone");
+            b.HasKey("StoreId", "Id");
+            b.HasIndex("StoreId", "CreatedAt");
+            b.HasIndex("StoreId", "Status", "CreatedAt");
+            b.HasIndex("StoreId", "MerchantStatusId").HasFilter("merchant_status_id IS NOT NULL");
+            b.ToTable("orders");
+        });
+        modelBuilder.Entity<OrderStatusHistoryRecord>(b =>
+        {
+            b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid");
+            b.Property<Guid>("Id").HasColumnName("id").HasColumnType("uuid");
+            b.Property<Guid>("OrderId").HasColumnName("order_id").HasColumnType("uuid");
+            b.Property<string?>("FromStatus").HasMaxLength(32).HasColumnName("from_status").HasColumnType("character varying(32)");
+            b.Property<string>("ToStatus").IsRequired().HasMaxLength(32).HasColumnName("to_status").HasColumnType("character varying(32)");
+            b.Property<Guid?>("MerchantStatusId").HasColumnName("merchant_status_id").HasColumnType("uuid");
+            b.Property<Guid?>("ActorUserId").HasColumnName("actor_user_id").HasColumnType("uuid");
+            b.Property<DateTimeOffset>("OccurredAt").HasColumnName("occurred_at").HasColumnType("timestamp with time zone");
+            b.Property<string?>("Note").HasMaxLength(500).HasColumnName("note").HasColumnType("character varying(500)");
+            b.HasKey("StoreId", "Id");
+            b.HasIndex("StoreId", "OrderId", "OccurredAt");
+            b.HasIndex("StoreId", "OccurredAt");
+            b.ToTable("order_status_history");
+        });
         modelBuilder.Entity<User>(b =>
         {
             b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnName("id").HasColumnType("uuid");
@@ -213,6 +260,12 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity<RolePermission>().HasOne<Permission>().WithMany().HasForeignKey("PermissionId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<StoreDomain>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<Store>().HasOne<Matjari.Domain.Catalog.ActivityCategory>().WithMany().HasForeignKey("ActivityCategoryId").OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<MerchantOrderStatus>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+        modelBuilder.Entity<OrderRecord>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+        modelBuilder.Entity<OrderRecord>().HasOne<MerchantOrderStatus>().WithMany().HasForeignKey("StoreId", "MerchantStatusId").HasPrincipalKey("StoreId", "Id").OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<OrderStatusHistoryRecord>().HasOne<OrderRecord>().WithMany().HasForeignKey("StoreId", "OrderId").HasPrincipalKey("StoreId", "Id").OnDelete(DeleteBehavior.Restrict).IsRequired();
+        modelBuilder.Entity<OrderStatusHistoryRecord>().HasOne<MerchantOrderStatus>().WithMany().HasForeignKey("StoreId", "MerchantStatusId").HasPrincipalKey("StoreId", "Id").OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<OrderStatusHistoryRecord>().HasOne<User>().WithMany().HasForeignKey("ActorUserId").OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<StoreDesign>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<StoreDesign>().HasOne<StoreTemplate>().WithMany().HasForeignKey("TemplateId").OnDelete(DeleteBehavior.Restrict).IsRequired();
     }
