@@ -1,10 +1,132 @@
 @import "tailwindcss";
 @import "@matjari/design-system/tokens.css";
 
-:root{font-family:"IBM Plex Sans Arabic","Inter",system-ui,sans-serif;color:var(--color-ink);background:var(--color-canvas);font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
-*{box-sizing:border-box}
-html{min-width:320px;scroll-behavior:smooth}
-body{min-width:320px;margin:0}
-a{color:inherit;text-decoration:none}
-a{-webkit-tap-highlight-color:transparent}
-::selection{color:#fff;background:#d11a32}
+:root {
+  font-family: "IBM Plex Sans Arabic", "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+  color: var(--color-ink);
+  background: #f8f8f9;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+}
+* { box-sizing: border-box; }
+html { min-width: 320px; scroll-behavior: smooth; }
+body { min-width: 320px; margin: 0; background: #fff; }
+a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+button, input, select, textarea { font: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+button:not(:disabled), a { transition: color .18s ease, background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid rgba(209, 26, 50, .22); outline-offset: 2px; }
+::selection { color: #fff; background: #d11a32; }
+
+/* Shared MATJARI visual language */
+header.sticky {
+  border-color: rgba(17, 17, 17, .07);
+  background: rgba(255, 255, 255, .94);
+  box-shadow: 0 5px 24px rgba(17, 17, 17, .035);
+  backdrop-filter: blur(18px);
+}
+header.sticky > div { min-height: 76px; }
+header.sticky a[aria-label="متجري MATJARI"] > span:first-child,
+main > header a[aria-label="متجري"] > span:first-child {
+  border-radius: 15px;
+  box-shadow: 0 7px 16px rgba(209, 26, 50, .16);
+}
+header.sticky nav a { position: relative; padding-block: 9px; }
+header.sticky nav a:hover { color: var(--matjari-primary); }
+footer { letter-spacing: -.01em; }
+footer a:hover { color: #fff; }
+.bg-ink { background-color: #111 !important; }
+.bg-surface { background-color: #f6f6f7 !important; }
+.border-line { border-color: #e9e9ec !important; }
+.text-muted { color: #73737d !important; }
+
+.rounded-2xl.border.border-line,
+.rounded-3xl.border.border-line,
+article.rounded-2xl,
+article.rounded-3xl {
+  border-color: #e9e9ec;
+  border-radius: 22px;
+  box-shadow: 0 10px 30px rgba(17, 17, 17, .045);
+}
+.rounded-2xl.border.border-line:hover,
+article.rounded-2xl:hover {
+  border-color: rgba(209, 26, 50, .28);
+}
+form.rounded-3xl,
+form.rounded-2xl {
+  border-color: #e9e9ec;
+  border-radius: 26px;
+  box-shadow: 0 20px 60px rgba(17, 17, 17, .075);
+}
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  border-color: #e4e4e8;
+  border-radius: 13px;
+  background-color: #fff;
+  color: #171717;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+input::placeholder, textarea::placeholder { color: #a1a1aa; }
+input:focus, select:focus, textarea:focus {
+  border-color: #d11a32;
+  box-shadow: 0 0 0 4px rgba(209, 26, 50, .08);
+  outline: none;
+}
+button:disabled { cursor: not-allowed; }
+button.bg-primary, a.bg-primary {
+  box-shadow: 0 8px 18px rgba(209, 26, 50, .15);
+}
+button.bg-primary:hover:not(:disabled), a.bg-primary:hover {
+  box-shadow: 0 12px 24px rgba(209, 26, 50, .22);
+  transform: translateY(-1px);
+}
+main > header { min-height: 82px; }
+main > footer { background: #fafafa; }
+main > footer > div { min-height: 66px; }
+main > section { scroll-margin-top: 90px; }
+
+/* Merchant setup and workspace surfaces */
+main > div.mx-auto.max-w-7xl { padding-bottom: 4rem; }
+main section.py-10 > div.grid > div.rounded-3xl,
+main section.py-10 aside > div {
+  border-radius: 24px;
+}
+main section.py-10 article.rounded-2xl {
+  padding: 20px;
+  background: #fff;
+}
+main section.py-10 aside > div:first-child {
+  background: linear-gradient(145deg, #171717 0%, #252025 100%);
+}
+main section.py-10 aside > div:first-child > span {
+  box-shadow: 0 8px 20px rgba(209, 26, 50, .22);
+}
+main section.py-10 .h-2 { height: 9px; }
+main section.py-10 .bg-primary { background-color: #d11a32; }
+main section.py-10 .rounded-full.bg-surface { background: #efeff1; }
+main section.py-10 .rounded-full.bg-surface > div { border-radius: 999px; }
+
+/* Public marketing content */
+main section.bg-ink { position: relative; }
+main section.bg-ink h1 { letter-spacing: -.035em; }
+main section.bg-ink p { text-wrap: pretty; }
+main section:not(.bg-ink) h2 { letter-spacing: -.025em; }
+main section .max-w-7xl { position: relative; }
+main section.bg-surface { background: #f7f7f8; }
+main section .rounded-3xl.bg-primary { box-shadow: 0 18px 44px rgba(209, 26, 50, .16); }
+main section .rounded-2xl.bg-surface { border: 1px solid #ededf0; }
+
+@media (max-width: 640px) {
+  header.sticky > div { min-height: 68px; padding-block: 12px; }
+  main > header { min-height: 72px; }
+  main section.bg-ink .max-w-7xl { padding-block: 3.5rem; }
+  form.rounded-3xl, form.rounded-2xl { border-radius: 22px; }
+  .rounded-2xl.border.border-line, article.rounded-2xl { border-radius: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
