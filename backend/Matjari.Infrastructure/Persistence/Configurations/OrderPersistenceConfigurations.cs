@@ -67,6 +67,9 @@ internal sealed class OrderStatusHistoryRecordConfiguration : IEntityTypeConfigu
         builder.Property(x => x.Note).HasColumnName("note").HasMaxLength(500);
         builder.HasIndex(x => new { x.StoreId, x.OrderId, x.OccurredAt });
         builder.HasIndex(x => new { x.StoreId, x.OccurredAt });
+        builder.HasIndex(x => new { x.StoreId, x.OrderId, x.RequestKey })
+            .IsUnique()
+            .HasFilter("request_key IS NOT NULL");
         builder.HasOne<OrderRecord>().WithMany()
             .HasForeignKey(x => new { x.StoreId, x.OrderId })
             .HasPrincipalKey(x => new { x.StoreId, x.Id }).OnDelete(DeleteBehavior.Restrict);
