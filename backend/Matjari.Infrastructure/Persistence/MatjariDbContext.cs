@@ -1,6 +1,7 @@
 using Matjari.Application.Tenancy;
 using Matjari.Domain.Identity;
 using Matjari.Domain.Catalog;
+using Matjari.Domain.Commerce;
 using Microsoft.EntityFrameworkCore;
 namespace Matjari.Infrastructure.Persistence;
 public sealed class MatjariDbContext(DbContextOptions<MatjariDbContext> options, ITenantContext tenantContext) : DbContext(options)
@@ -21,6 +22,9 @@ public sealed class MatjariDbContext(DbContextOptions<MatjariDbContext> options,
     public DbSet<ActivityCategory> ActivityCategories => Set<ActivityCategory>();
     public DbSet<StoreTemplate> StoreTemplates => Set<StoreTemplate>();
     public DbSet<StoreDesign> StoreDesigns => Set<StoreDesign>();
+    public DbSet<MerchantOrderStatus> MerchantOrderStatuses => Set<MerchantOrderStatus>();
+    public DbSet<OrderRecord> Orders => Set<OrderRecord>();
+    public DbSet<OrderStatusHistoryRecord> OrderStatusHistory => Set<OrderStatusHistoryRecord>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(MatjariDbContext).Assembly);
@@ -36,6 +40,9 @@ public sealed class MatjariDbContext(DbContextOptions<MatjariDbContext> options,
         modelBuilder.Entity<AuditEvent>().HasQueryFilter(entity => entity.StoreId == CurrentTenantId);
         modelBuilder.Entity<StoreOnboardingStep>().HasQueryFilter(entity => entity.StoreId == CurrentTenantId);
         modelBuilder.Entity<StoreDesign>().HasQueryFilter(entity => entity.StoreId == CurrentTenantId);
+        modelBuilder.Entity<MerchantOrderStatus>().HasQueryFilter(entity => entity.StoreId == CurrentTenantId);
+        modelBuilder.Entity<OrderRecord>().HasQueryFilter(entity => entity.StoreId == CurrentTenantId);
+        modelBuilder.Entity<OrderStatusHistoryRecord>().HasQueryFilter(entity => entity.StoreId == CurrentTenantId);
         base.OnModelCreating(modelBuilder);
     }
 }
