@@ -2,7 +2,7 @@
 @import "@matjari/design-system/tokens.css";
 
 :root {
-  font-family: "IBM Plex Sans Arabic", "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+  font-family: "Noto Sans Arabic", Tahoma, Arial, sans-serif;
   color: var(--color-ink);
   background: #f8f8f9;
   font-synthesis: none;
@@ -129,4 +129,123 @@ main section .rounded-2xl.bg-surface { border: 1px solid #ededf0; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* Arabic typography system */
+:root {
+  font-family: "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.75;
+  font-kerning: normal;
+  font-synthesis: none;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+body, button, input, select, textarea {
+  font-family: "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+}
+body { font-size: clamp(14px, .92rem + .12vw, 16px); line-height: 1.8; }
+h1, h2, h3, h4, p, label, button, a { overflow-wrap: anywhere; }
+main h1 { font-size: clamp(1.8rem, 1.35rem + 2.4vw, 3.35rem); line-height: 1.35; font-weight: 800; letter-spacing: 0 !important; }
+main h2 { font-size: clamp(1.4rem, 1.15rem + 1.35vw, 2.35rem); line-height: 1.45; font-weight: 800; letter-spacing: 0 !important; }
+main h3 { font-size: clamp(1.08rem, .98rem + .55vw, 1.45rem); line-height: 1.55; font-weight: 700; letter-spacing: 0 !important; }
+p, li { line-height: 1.85; }
+small, .text-xs { line-height: 1.7; }
+button, a, input, select, textarea { min-width: 0; }
+button, input, select, textarea { line-height: 1.55; }
+input:not([type="checkbox"]):not([type="radio"]), select, textarea {
+  min-height: 46px;
+  padding-block: .72rem;
+}
+textarea { min-height: 112px; }
+label { line-height: 1.7; }
+main, #root { min-width: 0; width: 100%; }
+main { overflow-x: clip; }
+main .max-w-7xl, main .max-w-3xl, main .max-w-2xl, main .max-w-xl {
+  width: 100%;
+}
+main section { min-width: 0; }
+main section > div, main article, main aside, main form { min-width: 0; }
+main .grid > *, main .flex > * { min-width: 0; }
+main img, main svg { max-width: 100%; }
+main nav { min-width: 0; }
+main nav a { white-space: nowrap; }
+main button, main a[role="button"] { min-height: 42px; }
+main .rounded-full { max-width: 100%; }
+main input, main select, main textarea { width: 100%; }
+main input[type="checkbox"], main input[type="radio"] { width: auto; }
+main .text-muted { line-height: 1.8; }
+
+/* Balanced form and action layouts */
+.matjari-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.matjari-balanced-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+  align-items: stretch;
+}
+.matjari-balanced-actions > * { width: 100%; justify-content: center; }
+.matjari-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+}
+.matjari-action-row > * { flex: 1 1 10rem; }
+.matjari-card-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 1rem;
+}
+main .flex.flex-wrap { row-gap: .75rem; }
+main .flex.flex-wrap > button, main .flex.flex-wrap > a { max-width: 100%; }
+main .grid { min-width: 0; }
+main .grid > label { min-width: 0; }
+main .grid > label select { display: block; }
+
+/* Tablet: keep related fields aligned without squeezing Arabic labels */
+@media (min-width: 640px) {
+  .matjari-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .matjari-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 900px) {
+  .matjari-form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .matjari-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1200px) {
+  .matjari-card-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  body { font-size: 14px; }
+  header.sticky > div { min-height: 64px; }
+  main > header { min-height: 64px; }
+  main section.bg-ink .max-w-7xl { padding-block: 2.75rem; }
+  main .max-w-7xl, main .max-w-3xl, main .max-w-2xl, main .max-w-xl {
+    padding-inline: 1rem;
+  }
+  main .grid.gap-5.lg\:grid-cols-\[minmax\(0\,1fr\)_300px\] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  main h1 { max-width: 100%; }
+  main button, main a[role="button"] { min-height: 44px; }
+  main .rounded-3xl { border-radius: 1.25rem; }
+  main .rounded-\[2rem\] { border-radius: 1.5rem; }
+  .matjari-balanced-actions { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  main .grid.gap-5.lg\:grid-cols-\[minmax\(0\,1fr\)_300px\] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 380px) {
+  main .px-5 { padding-inline: .875rem; }
+  main .p-6 { padding: 1rem; }
+  main .text-4xl { font-size: 1.75rem; }
+  main .text-3xl { font-size: 1.5rem; }
+  .matjari-balanced-actions { grid-template-columns: minmax(0, 1fr); }
 }
