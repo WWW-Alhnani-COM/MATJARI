@@ -55,9 +55,14 @@ jobs:
         run: dotnet build backend/Matjari.API/Matjari.API.csproj --configuration Release --no-restore
       - name: Diagnose pending EF model changes
         run: |
+          set +e
           dotnet ef migrations add DiagnosticModelDelta --project backend/Matjari.Infrastructure/Matjari.Infrastructure.csproj --startup-project backend/Matjari.API/Matjari.API.csproj --output-dir Persistence/Migrations/Generated
+          ef_status=$?
+          set -e
           find backend/Matjari.Infrastructure/Persistence/Migrations/Generated -maxdepth 1 -type f -name '*DiagnosticModelDelta*' -print -exec cat {} +
-          exit 0
+          git checkout -- backend/Matjari.Infrastructure/Persistence/Migrations/MatjariDbContextModelSnapshot.cs
+          find backend/Matjari.Infrastructure/Persistence/Migrations/Generated -maxdepth 1 -type f -name '*DiagnosticModelDelta*' -delete
+          exit "$ef_status"
       - run: dotnet ef migrations has-pending-model-changes --project backend/Matjari.Infrastructure/Matjari.Infrastructure.csproj --startup-project backend/Matjari.API/Matjari.API.csproj
       - run: dotnet test backend/Matjari.IntegrationTests/Matjari.IntegrationTests.csproj --configuration Release
       - run: dotnet build backend/Matjari.API/Matjari.API.csproj --configuration Release
