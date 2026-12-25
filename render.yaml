@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: matjari-web
+    runtime: static
+    repo: https://github.com/WWW-Alhnani-COM/MATJARI
+    branch: main
+    buildCommand: corepack enable && corepack prepare pnpm@10.8.1 --activate && pnpm install --no-frozen-lockfile && pnpm --filter @matjari/web build
+    staticPublishPath: apps/web/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
