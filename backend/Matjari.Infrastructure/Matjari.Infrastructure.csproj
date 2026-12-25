@@ -35,5 +35,7 @@
     <EmbeddedResource Include="../../database/migrations/0011_order_lifecycle_persistence.down.sql"><LogicalName>Matjari.Infrastructure.Migrations.0011_order_lifecycle_persistence.down.sql</LogicalName></EmbeddedResource>
     <EmbeddedResource Include="../../database/migrations/0012_order_transition_idempotency.sql"><LogicalName>Matjari.Infrastructure.Migrations.0012_order_transition_idempotency.sql</LogicalName></EmbeddedResource>
     <EmbeddedResource Include="../../database/migrations/0012_order_transition_idempotency.down.sql"><LogicalName>Matjari.Infrastructure.Migrations.0012_order_transition_idempotency.down.sql</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="../../database/migrations/0013_order_permissions.sql"><LogicalName>Matjari.Infrastructure.Migrations.0013_order_permissions.sql</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="../../database/migrations/0013_order_permissions.down.sql"><LogicalName>Matjari.Infrastructure.Migrations.0013_order_permissions.down.sql</LogicalName></EmbeddedResource>
   </ItemGroup>
 </Project>
