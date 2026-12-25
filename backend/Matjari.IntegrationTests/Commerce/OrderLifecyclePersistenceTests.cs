@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Matjari.IntegrationTests.Commerce;
 
+[Collection("PostgreSQL integration")]
 public sealed class OrderLifecyclePersistenceTests
 {
     [Fact]
