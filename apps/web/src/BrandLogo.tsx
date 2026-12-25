@@ -1,20 +1,25 @@
 import type { SVGProps } from "react";
 
 type BrandLogoProps = SVGProps<SVGSVGElement> & {
-  /** Use light text on dark surfaces such as the site footer. */
+  /** Use the same bag icon on light and dark brand surfaces. */
   tone?: "light" | "dark";
 };
 
+/**
+ * The brand mark intentionally contains the icon only.
+ * The MATJARI | متجري wordmark is rendered as HTML beside this SVG
+ * so browsers can shape and align Arabic and Latin typography reliably.
+ */
 export default function BrandLogo({ tone = "light", className = "", ...props }: BrandLogoProps) {
   const foreground = tone === "dark" ? "#FFFFFF" : "#111111";
 
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 420 100"
+      viewBox="0 0 88 100"
       role="img"
-      aria-label="MATJARI | متجري"
-      className={`block h-auto ${className}`}
+      aria-label="MATJARI icon"
+      className={`block h-12 w-auto shrink-0 ${className}`}
       {...props}
     >
       <g transform="translate(8, 6)">
@@ -28,9 +33,6 @@ export default function BrandLogo({ tone = "light", className = "", ...props }: 
         <path d="M30 28 L54 28 L42 42 Z" fill="#B01529" />
         <path d="M11 45 L42 69 L73 45" fill="none" stroke="#FFFFFF" strokeWidth="3" strokeLinejoin="round" />
       </g>
-      <text x="108" y="65" fontFamily="'Segoe UI', 'Cairo', 'Tajawal', Arial, sans-serif" fontSize="44" fontWeight="800" letterSpacing="1.5" fill={foreground}>MATJARI</text>
-      <line x1="296" y1="26" x2="296" y2="74" stroke={foreground} strokeWidth="2.5" />
-      <text x="312" y="65" fontFamily="'Cairo', 'Tajawal', 'Segoe UI', Arial, sans-serif" fontSize="44" fontWeight="800" fill={foreground} direction="rtl" unicodeBidi="bidi-override">متجري</text>
     </svg>
   );
 }
