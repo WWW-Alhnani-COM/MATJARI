@@ -190,7 +190,8 @@ export default function OrdersWorkspace({ storeId }: { storeId: string }) {
     }
   };
 
-  const availableCustomStatuses = useMemo(() => statuses.filter(item => item.isActive && item.phase === nextStatus[selected?.status ?? 5]), [statuses, selected]);
+  const availableCustomStatuses = useMemo(() => statuses.filter(item => item.isActive && item.phase === (selected ? nextStatus[selected.status] : undefined)), [statuses, selected]);
+  const selectedNextStatus = selected ? nextStatus[selected.status] : undefined;
   const closeDetails = () => { setSelected(null); setHistory([]); };
   const refresh = () => void Promise.all([loadOrders(1, filter), loadStatuses()]);
 
@@ -248,7 +249,7 @@ export default function OrdersWorkspace({ storeId }: { storeId: string }) {
           <div className="flex items-start justify-between gap-3"><div><span className="text-xs font-bold text-primary">تفاصيل الطلب</span><h3 id="order-detail-heading" className="mt-1 text-2xl font-black">#{shortId(selected.orderId)}</h3></div><button type="button" onClick={closeDetails} aria-label="إغلاق التفاصيل" className="grid size-9 place-items-center rounded-lg border border-line text-lg">×</button></div>
           {detailLoading ? <p role="status" className="py-10 text-center text-sm text-muted">جارٍ تحميل التفاصيل وسجل الحالة…</p> : <>
             <div className="mt-5 grid gap-3 rounded-xl bg-surface p-4 sm:grid-cols-2"><div><p className="text-xs text-muted">الحالة الحالية</p><p className="mt-1 font-black">{statusLabels[selected.status] ?? "غير معروفة"}</p></div><div><p className="text-xs text-muted">تاريخ الإنشاء</p><p className="mt-1 text-sm font-bold">{dateTime(selected.createdAt)}</p></div><div><p className="text-xs text-muted">آخر تحديث</p><p className="mt-1 text-sm font-bold">{dateTime(selected.updatedAt)}</p></div><div><p className="text-xs text-muted">معرّف الطلب</p><p dir="ltr" className="mt-1 break-all text-xs font-semibold">{selected.orderId}</p></div></div>
-            {nextStatus[selected.status] && <div className="mt-5 rounded-xl border border-line p-4"><h4 className="font-black">تحديث حالة الطلب</h4><p className="mt-1 text-xs text-muted">الانتقال التالي المسموح: {statusLabels[nextStatus[selected.status]]}</p>
+            {nextStatus[selected.status] && <div className="mt-5 rounded-xl border border-line p-4"><h4 className="font-black">تحديث حالة الطلب</h4><p className="mt-1 text-xs text-muted">الانتقال التالي المسموح: {selectedNextStatus ? statusLabels[selectedNextStatus] : ""}</p>
               <label className="mt-3 block text-xs font-bold">الحالة التشغيلية المخصصة (اختياري)<select value={merchantStatusId} onChange={event => setMerchantStatusId(event.target.value)} className="mt-1.5 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm"><option value="">استخدام المرحلة الأساسية فقط</option>{availableCustomStatuses.map(item => <option key={item.statusId} value={item.statusId}>{item.arabicLabel}</option>)}</select></label>
               <label className="mt-3 block text-xs font-bold">ملاحظة (اختيارية)<textarea value={note} onChange={event => setNote(event.target.value)} maxLength={500} rows={2} className="mt-1.5 w-full rounded-lg border border-line px-3 py-2.5 text-sm" placeholder="أضف سبباً أو ملاحظة للتحديث…" /></label>
               <button type="button" disabled={saving} onClick={() => void transition()} className="mt-3 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">{saving ? "جارٍ تحديث الحالة…" : "تأكيد الانتقال إلى " + statusLabels[nextStatus[selected.status]]}</button>
