@@ -48,3 +48,13 @@ The application role is a non-login group role with no superuser, CREATEDB, CREA
 - Seeds the global read-only `master-default` template with activity-specific section profiles.
 - Adds tenant-scoped `store_designs` protected by forced RLS. The runtime role can read/create/update a store design but cannot delete it or modify the global template catalogue.
 - Existing stores with an activity selection are backfilled with the master template and root activity profile.
+
+
+# Migration 0011 — Order lifecycle persistence
+- Up: `0011_order_lifecycle_persistence.sql`
+- Down: `0011_order_lifecycle_persistence.down.sql`
+- Applied by EF migration `20261225110000_OrderLifecyclePersistence`.
+- Adds tenant-scoped merchant status definitions, orders and append-only status history.
+- All three tables use forced RLS based on `app.current_tenant_id`; order/history references include `store_id` in their foreign keys to prevent cross-store references.
+- Exception statuses are representable, but this migration does not define exception transition rules.
+- History rows are immutable to all runtime-role updates and deletes.
