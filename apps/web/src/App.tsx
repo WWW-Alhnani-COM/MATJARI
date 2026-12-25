@@ -263,7 +263,7 @@ export default function App() {
   if (pathname !== "/register" && pathname !== "/login") return <MarketingSite />;
   const apiConfigured = Boolean(API);
   return (
-    <main dir="rtl" className="min-h-screen bg-canvas text-ink">
+    <main dir="rtl" className="min-h-screen overflow-hidden bg-[#f5f5f6] text-[#111111]">
       <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 lg:px-10">
         <a href="/" className="flex items-center gap-3" aria-label="متجري">
           <span className="grid size-11 place-items-center rounded-xl bg-primary text-lg font-black text-white">م</span>
@@ -278,21 +278,22 @@ export default function App() {
         {!apiConfigured && <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">لم يتم ضبط عنوان API. أضف VITE_API_BASE_URL إلى متغيرات بيئة الواجهة.</div>}
 
         {!user ? (
-          <section className="grid min-h-[70vh] items-center gap-12 py-12 lg:grid-cols-[1fr_440px]">
-            <div>
-              <span className="inline-flex rounded-full border border-line bg-white px-3 py-1.5 text-xs font-bold text-muted">منصة التجارة الإلكترونية للتجار</span>
-              <h1 className="mt-6 max-w-2xl text-5xl font-black leading-tight sm:text-6xl">ابدأ تجارتك من <span className="text-primary">متجرك الخاص.</span></h1>
-              <p className="mt-6 max-w-xl text-base leading-8 text-muted">أنشئ متجرك الإلكتروني وأدر منتجاتك وطلباتك من لوحة واحدة، بتجربة عربية تبدأ من احتياجات السوق المحلي.</p>
-              <div className="mt-8 grid max-w-xl gap-3 sm:grid-cols-3">
-                {["إعداد متجرك خطوة بخطوة","قوالب تتكيف مع نشاطك","إدارة موحدة لتجارتك"].map((item,i)=><div key={item} className="rounded-2xl border border-line bg-white p-4"><span className="text-xs font-black text-primary">0{i+1}</span><p className="mt-3 text-sm font-bold leading-6">{item}</p></div>)}
+          <section className="grid min-h-[78vh] items-center gap-10 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(390px,460px)] lg:gap-16 lg:py-16">
+            <div className="relative isolate overflow-hidden rounded-[2rem] bg-[#111111] p-7 text-white shadow-2xl shadow-black/10 sm:p-10 lg:p-12">
+              <span className="absolute -left-16 -top-16 -z-10 size-64 rounded-full bg-[#d11a32]/25 blur-3xl" />
+              <span className="inline-flex rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-bold text-white/75">منصة التجارة الإلكترونية للتجار</span>
+              <h1 className="mt-7 max-w-2xl text-4xl font-black leading-[1.3] tracking-tight text-white sm:text-5xl lg:text-[3.4rem]">ابدأ تجارتك من <span className="text-[#ff5268]">متجرك الخاص.</span></h1>
+              <p className="mt-6 max-w-xl text-base leading-8 text-white/65">أنشئ متجرك الإلكتروني وأدر منتجاتك وطلباتك من لوحة واحدة، بتجربة عربية تبدأ من احتياجات السوق المحلي.</p>
+              <div className="mt-9 grid max-w-xl gap-3 sm:grid-cols-3">
+                {["إعداد متجرك خطوة بخطوة","قوالب تتكيف مع نشاطك","إدارة موحدة لتجارتك"].map((item,i)=><div key={item} className="rounded-2xl border border-white/10 bg-white/[.06] p-4"><span className="text-xs font-black text-[#ff6578]">0{i+1}</span><p className="mt-3 text-sm font-bold leading-6 text-white">{item}</p></div>)}
               </div>
             </div>
-            <form onSubmit={submitAuth} className="rounded-3xl border border-line bg-white p-6 shadow-xl shadow-black/5 sm:p-8">
-              <div className="mb-6 flex rounded-xl bg-surface p-1">
+            <form onSubmit={submitAuth} className="relative overflow-hidden rounded-[2rem] border border-[#e8e8eb] bg-white p-6 shadow-[0_24px_70px_rgba(17,17,17,.09)] sm:p-9">
+              <div className="mb-7 flex rounded-xl bg-[#f4f4f5] p-1.5">
                 <button type="button" onClick={()=>setAuthMode("register")} className={`flex-1 rounded-lg py-2.5 text-sm font-bold ${authMode==="register"?"bg-white text-primary shadow-sm":"text-muted"}`}>إنشاء حساب</button>
                 <button type="button" onClick={()=>setAuthMode("login")} className={`flex-1 rounded-lg py-2.5 text-sm font-bold ${authMode==="login"?"bg-white text-primary shadow-sm":"text-muted"}`}>تسجيل الدخول</button>
               </div>
-              <h2 className="text-2xl font-black">{authMode==="register"?"أنشئ حسابك":"مرحباً بعودتك"}</h2>
+              <span className="mb-3 block text-xs font-black text-[#d11a32]">MATJARI / مساحة التاجر</span><h2 className="text-2xl font-black tracking-tight text-[#111]">{authMode==="register"?"أنشئ حسابك":"مرحباً بعودتك"}</h2>
               <p className="mt-2 text-sm leading-6 text-muted">{authMode==="register"?"ابدأ بحسابك، ثم أنشئ مساحة متجرك.":"سجل الدخول لمتابعة إدارة متجرك."}</p>
               <label className="mt-6 block text-sm font-bold" htmlFor="email">البريد الإلكتروني</label>
               <input id="email" type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-4 py-3 outline-none focus:border-primary" placeholder="name@example.com" />
@@ -304,7 +305,7 @@ export default function App() {
             </form>
           </section>
         ) : !store ? (
-          <section className="mx-auto max-w-3xl py-16">
+          <section className="mx-auto max-w-3xl py-12 sm:py-16">
             <div className="mb-8"><span className="text-sm font-bold text-primary">الخطوة التالية</span><h1 className="mt-3 text-4xl font-black">أنشئ مساحة متجرك</h1><p className="mt-3 leading-7 text-muted">الحساب جاهز. أدخل البيانات الأساسية لإنشاء متجر مسودة، ثم أكمل الإعداد من لوحة التحكم.</p></div>
             <form onSubmit={createStore} className="rounded-3xl border border-line bg-white p-6 sm:p-8">
               <label htmlFor="storeName" className="block text-sm font-bold">اسم المتجر</label>
@@ -316,7 +317,7 @@ export default function App() {
             </form>
           </section>
         ) : (
-          <section className="py-10">
+          <section className="py-8 sm:py-10">
             <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
               <div><span className="text-sm font-bold text-primary">مساحة التاجر</span><h1 className="mt-2 text-4xl font-black">مرحباً بك في لوحة متجرك</h1><p className="mt-3 text-muted">{store.name} · أكمل الخطوات التالية لتجهيز متجرك للنشر.</p></div>
               <div className="rounded-2xl border border-line bg-white px-5 py-3"><p className="text-xs text-muted">حالة المتجر</p><p className="mt-1 font-extrabold">مسودة — غير منشور</p></div>
@@ -384,7 +385,7 @@ export default function App() {
                 </div>
               </div>
               <aside className="space-y-4">
-                <div className="rounded-3xl bg-ink p-6 text-white"><span className="grid size-11 place-items-center rounded-xl bg-primary text-lg font-black">م</span><h2 className="mt-5 text-xl font-black">متجرك، بطريقتك</h2><p className="mt-2 text-sm leading-7 text-white/65">تجربة واحدة لإدارة المنتجات والطلبات والعملاء، مع إعدادات تتوسع مع نشاطك.</p></div>
+                <div className="relative overflow-hidden rounded-[1.75rem] bg-[#111111] p-6 text-white shadow-xl shadow-black/10"><span className="grid size-11 place-items-center rounded-xl bg-primary text-lg font-black">م</span><h2 className="mt-5 text-xl font-black">متجرك، بطريقتك</h2><p className="mt-2 text-sm leading-7 text-white/65">تجربة واحدة لإدارة المنتجات والطلبات والعملاء، مع إعدادات تتوسع مع نشاطك.</p></div>
                 <div className="rounded-3xl border border-line bg-white p-5"><h3 className="font-extrabold">معلومات المتجر</h3><p className="mt-3 text-xs text-muted">اسم المتجر</p><p className="mt-1 font-bold">{store.name}</p><p className="mt-3 text-xs text-muted">معرّف المتجر</p><p dir="ltr" className="mt-1 break-all text-xs font-semibold">{store.storeId}</p><p className="mt-3 text-xs text-muted">العملة واللغة الافتراضيتان</p><p className="mt-1 text-sm font-bold">YER · العربية</p></div>
               </aside>
             </div>
