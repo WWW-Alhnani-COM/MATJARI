@@ -10,16 +10,28 @@
 :root {
   color-scheme: light;
   --matjari-primary: #d11a32;
+  --matjari-primary-deep: #ad1429;
+  --matjari-primary-soft: #fff1f3;
   --matjari-ink: #111111;
   --matjari-white: #ffffff;
   --matjari-gray: #73737d;
   --matjari-canvas: #ffffff;
-  --matjari-surface: #f6f6f7;
+  --matjari-surface: #f7f7f8;
+  --matjari-surface-raised: #ffffff;
   --matjari-line: #e9e9ec;
-  --matjari-radius-sm: 0.75rem;
-  --matjari-radius-md: 1rem;
+  --matjari-line-strong: #dedee3;
+  --matjari-radius-xs: 0.625rem;
+  --matjari-radius-sm: 0.875rem;
+  --matjari-radius-md: 1.125rem;
   --matjari-radius-lg: 1.5rem;
-  --matjari-radius-xl: 2rem;
-  --matjari-shadow-card: 0 12px 36px rgba(17, 17, 17, 0.055);
+  --matjari-radius-xl: 1.875rem;
+  --matjari-radius-2xl: 2.25rem;
+  --matjari-shadow-card: 0 8px 28px rgba(17, 17, 17, 0.045), 0 1px 2px rgba(17, 17, 17, 0.035);
+  --matjari-shadow-card-hover: 0 18px 42px rgba(17, 17, 17, 0.085), 0 3px 10px rgba(17, 17, 17, 0.035);
   --matjari-shadow-float: 0 24px 70px rgba(17, 17, 17, 0.12);
+  --matjari-shadow-primary: 0 10px 24px rgba(209, 26, 50, 0.18);
+  --matjari-content-width: 80rem;
+  --matjari-section-space: clamp(4rem, 7vw, 7rem);
+  --matjari-motion-fast: 160ms;
+  --matjari-motion-base: 240ms;
 }

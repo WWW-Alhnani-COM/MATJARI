@@ -249,3 +249,165 @@ main .grid > label select { display: block; }
   main .text-3xl { font-size: 1.5rem; }
   .matjari-balanced-actions { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* Premium geometric visual layer */
+:root {
+  font-family: "IBM Plex Sans Arabic", "Inter", sans-serif;
+  --matjari-font-ar: "IBM Plex Sans Arabic", sans-serif;
+  --matjari-font-latin: "Inter", sans-serif;
+  --matjari-pattern-line: rgba(17, 17, 17, .035);
+  --matjari-pattern-red: rgba(209, 26, 50, .045);
+}
+html, body, button, input, select, textarea {
+  font-family: "IBM Plex Sans Arabic", "Inter", sans-serif;
+}
+body {
+  color: var(--matjari-ink);
+  background-color: var(--matjari-canvas);
+  background-image:
+    radial-gradient(circle at 8% 4%, rgba(209, 26, 50, .035), transparent 24rem),
+    radial-gradient(circle at 94% 34%, rgba(17, 17, 17, .025), transparent 28rem);
+  background-attachment: fixed;
+}
+h1, h2, h3, h4, h5, h6 {
+  font-family: "IBM Plex Sans Arabic", "Inter", sans-serif;
+  text-wrap: balance;
+}
+p { text-wrap: pretty; }
+
+/* Clean surfaces with a quiet geometric signature */
+main section.bg-white,
+main section.bg-surface,
+main section[class*="bg-[#f"] {
+  background-image:
+    radial-gradient(circle at 96% 8%, var(--matjari-pattern-red), transparent 19rem),
+    linear-gradient(135deg, transparent 0 48%, var(--matjari-pattern-line) 48.15%, transparent 48.3% 100%);
+  background-size: auto, 42px 42px;
+}
+main section.bg-ink,
+main section[class*="bg-[#111"] {
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(209, 26, 50, .18), transparent 25rem),
+    radial-gradient(circle at 92% 90%, rgba(255, 255, 255, .055), transparent 22rem),
+    repeating-linear-gradient(135deg, transparent 0 34px, rgba(255,255,255,.018) 35px, transparent 36px);
+}
+main section.bg-surface {
+  background-color: #f7f7f8;
+}
+
+/* Refined cards: layered surfaces, precise borders, and restrained hover */
+.rounded-2xl.border,
+.rounded-3xl.border,
+article.rounded-2xl,
+article.rounded-3xl,
+main section .rounded-\[1\.7rem\].border {
+  border-color: rgba(17, 17, 17, .085);
+  box-shadow: var(--matjari-shadow-card);
+  transition:
+    transform var(--matjari-motion-base) cubic-bezier(.2,.7,.2,1),
+    border-color var(--matjari-motion-base) ease,
+    box-shadow var(--matjari-motion-base) ease,
+    background-color var(--matjari-motion-base) ease;
+}
+.rounded-2xl.border:hover,
+.rounded-3xl.border:hover,
+article.rounded-2xl:hover,
+article.rounded-3xl:hover {
+  border-color: rgba(209, 26, 50, .24);
+  box-shadow: var(--matjari-shadow-card-hover);
+}
+article.rounded-2xl,
+article.rounded-3xl {
+  background-image: linear-gradient(145deg, rgba(255,255,255,.96), rgba(250,250,251,.9));
+}
+main section article.group:hover,
+main section a.group:hover {
+  transform: translateY(-3px);
+}
+main section article > span:first-child,
+main section article > div > span:first-child {
+  box-shadow: 0 5px 14px rgba(209, 26, 50, .08);
+}
+
+/* Buttons and controls */
+button, a[role="button"], input, select, textarea {
+  border-radius: var(--matjari-radius-sm);
+}
+button.bg-primary, a.bg-primary,
+main a[class*="bg-[#d11a32"] {
+  box-shadow: var(--matjari-shadow-primary);
+}
+button:focus-visible, a:focus-visible, input:focus-visible,
+select:focus-visible, textarea:focus-visible {
+  outline: 3px solid rgba(209, 26, 50, .25);
+  outline-offset: 3px;
+}
+::selection { background: #d11a32; color: #fff; }
+
+/* Premium footer with a quiet architectural pattern */
+footer {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: #111111;
+  background-image:
+    radial-gradient(circle at 8% 0%, rgba(209, 26, 50, .19), transparent 25rem),
+    linear-gradient(135deg, rgba(255,255,255,.025), transparent 42%);
+}
+footer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .55;
+  background-image:
+    repeating-linear-gradient(135deg, transparent 0 38px, rgba(255,255,255,.035) 39px, transparent 40px),
+    radial-gradient(circle at 88% 18%, transparent 0 58px, rgba(255,255,255,.055) 59px, transparent 60px 82px, rgba(209,26,50,.12) 83px, transparent 84px);
+  background-size: 100% 100%, 260px 220px;
+  background-position: center, right top;
+  background-repeat: repeat, no-repeat;
+}
+footer > * { position: relative; }
+footer a {
+  transition: color var(--matjari-motion-fast) ease, opacity var(--matjari-motion-fast) ease, transform var(--matjari-motion-fast) ease;
+}
+footer a:hover { color: #ff8797; }
+footer h2, footer h3, footer h4 { letter-spacing: -.02em; }
+footer .border-white\/10 { border-color: rgba(255,255,255,.13); }
+
+/* Workspace surfaces and navigation */
+main > header,
+header.sticky {
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+}
+main section.py-10 article.rounded-2xl,
+main section.py-10 aside > div {
+  box-shadow: var(--matjari-shadow-card);
+}
+main section.py-10 aside > div:first-child {
+  background-image:
+    radial-gradient(circle at 100% 0%, rgba(209,26,50,.3), transparent 13rem),
+    repeating-linear-gradient(135deg, transparent 0 28px, rgba(255,255,255,.025) 29px, transparent 30px),
+    linear-gradient(145deg, #151515, #242024);
+}
+main .rounded-full.bg-primary,
+main .h-2 > .bg-primary { box-shadow: 0 0 12px rgba(209,26,50,.22); }
+
+/* Avoid forced motion for users who request reduced animation */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (max-width: 640px) {
+  body { background-attachment: scroll; }
+  main section.bg-white,
+  main section.bg-surface,
+  main section[class*="bg-[#f"] { background-size: auto, 32px 32px; }
+  footer::before { opacity: .32; background-size: 100% 100%, 190px 170px; }
+}
