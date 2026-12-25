@@ -266,8 +266,13 @@ export default function App() {
   return (
     <main dir="rtl" className="min-h-screen overflow-hidden bg-[#f5f5f6] text-[#111111]">
       <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 lg:px-10">
-        <a href="/" className="flex w-[min(62vw,250px)] items-center" aria-label="MATJARI | متجري">
-          <BrandLogo tone="light" className="w-full" />
+        <a href="/" className="inline-flex items-center gap-2.5" aria-label="MATJARI | متجري">
+          <BrandLogo tone="light" />
+          <span className="inline-flex items-center gap-2.5 whitespace-nowrap text-[#111111]">
+            <span className="text-[19px] font-black leading-none tracking-[.08em]">MATJARI</span>
+            <span aria-hidden="true" className="h-6 w-px bg-[#111111]/35" />
+            <span dir="rtl" className="text-[19px] font-extrabold leading-none">متجري</span>
+          </span>
         </a>
         {user ? <div className="flex items-center gap-3"><span className="hidden text-sm text-muted sm:block">{user.email}</span><button disabled={busy} onClick={logout} className="rounded-xl border border-line px-4 py-2 text-sm font-bold hover:border-primary hover:text-primary disabled:opacity-50">تسجيل الخروج</button></div> : <span className="rounded-full bg-red-50 px-3 py-1.5 text-xs font-bold text-primary">الإطلاق الأولي المجاني</span>}
       </header>
@@ -392,7 +397,7 @@ export default function App() {
           </section>
         )}
       </div>
-      <footer className="border-t border-line bg-white"><div className="mx-auto flex max-w-7xl flex-col items-center gap-4 px-5 py-6 sm:flex-row sm:justify-between lg:px-10"><a href="/" className="flex w-[min(58vw,210px)] items-center" aria-label="MATJARI | متجري"><BrandLogo tone="light" className="w-full" /></a><span className="text-xs text-muted">© {new Date().getFullYear()} متجري | منصة تجارة إلكترونية متعددة المتاجر</span></div></footer>
+      <footer className="border-t border-line bg-white"><div className="mx-auto flex max-w-7xl flex-col items-center gap-4 px-5 py-6 sm:flex-row sm:justify-between lg:px-10"><a href="/" className="inline-flex items-center gap-2.5" aria-label="MATJARI | متجري"><BrandLogo tone="light" /><span className="inline-flex items-center gap-2.5 whitespace-nowrap text-[#111111]"><span className="text-[19px] font-black leading-none tracking-[.08em]">MATJARI</span><span aria-hidden="true" className="h-6 w-px bg-[#111111]/35" /><span dir="rtl" className="text-[19px] font-extrabold leading-none">متجري</span></span></a><span className="text-xs text-muted">© {new Date().getFullYear()} متجري | منصة تجارة إلكترونية متعددة المتاجر</span></div></footer>
     </main>
   );
 }
