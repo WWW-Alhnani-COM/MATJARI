@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Matjari.IntegrationTests.Tenancy;
 
+[Collection("PostgreSQL integration")]
 public sealed class PostgresRlsIntegrationTests
 {
     [Fact]
