@@ -65,6 +65,9 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [workspaceNavOpen, setWorkspaceNavOpen] = useState(false);
+  const [workspaceNavCollapsed, setWorkspaceNavCollapsed] = useState(false);
+  const [workspaceActiveStep, setWorkspaceActiveStep] = useState("");
 
   const loadProgress = useCallback(async (storeId: string) => {
     const response = await fetch(`${API}/api/v1/merchant/stores/${storeId}/onboarding`, { credentials: "include" });
@@ -265,7 +268,7 @@ export default function App() {
   const apiConfigured = Boolean(API);
   return (
     <main dir="rtl" className="min-h-screen overflow-hidden bg-[#f5f5f6] text-[#111111]">
-      <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 lg:px-10">
+      <header className="sticky top-0 z-30 mx-auto flex max-w-7xl items-center justify-between border-b border-line/70 bg-white/90 px-5 py-4 backdrop-blur-xl lg:px-10">
         <a href="/" className="inline-flex items-center gap-2.5" aria-label="MATJARI | متجري">
           <BrandLogo tone="light" />
           <span className="inline-flex items-center gap-2.5 whitespace-nowrap text-[#111111]">
@@ -325,14 +328,14 @@ export default function App() {
           <section className="py-8 sm:py-10">
             <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
               <div><span className="text-sm font-bold text-primary">مساحة التاجر</span><h1 className="mt-2 text-4xl font-black">مرحباً بك في لوحة متجرك</h1><p className="mt-3 text-muted">{store.name} · أكمل الخطوات التالية لتجهيز متجرك للنشر.</p></div>
-              <div className="rounded-2xl border border-line bg-white px-5 py-3"><p className="text-xs text-muted">حالة المتجر</p><p className="mt-1 font-extrabold">مسودة — غير منشور</p></div>
+              <div className="flex flex-wrap items-center gap-3"><button type="button" aria-expanded={workspaceNavOpen} aria-controls="workspace-sidebar" onClick={()=>setWorkspaceNavOpen(value=>!value)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 py-2 text-sm font-bold text-ink shadow-sm lg:hidden"><span aria-hidden="true" className="text-lg">☰</span> القائمة</button><button type="button" aria-expanded={!workspaceNavCollapsed} onClick={()=>setWorkspaceNavCollapsed(value=>!value)} className="hidden min-h-11 items-center justify-center rounded-xl border border-line bg-white px-4 py-2 text-sm font-bold text-ink shadow-sm lg:inline-flex">{workspaceNavCollapsed?"توسيع القائمة":"طي القائمة"}</button><div className="rounded-2xl border border-line bg-white px-5 py-3"><p className="text-xs text-muted">حالة المتجر</p><p className="mt-1 font-extrabold">مسودة — غير منشور</p></div></div>
             </div>
-            <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+            <div className="matjari-workspace-grid mt-8 grid gap-5" style={{gridTemplateColumns:workspaceNavCollapsed?"minmax(0,1fr) 88px":"minmax(0,1fr) 280px"}}>
               <div className="rounded-3xl border border-line bg-white p-5 sm:p-7">
                 <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-black">قائمة إعداد المتجر</h2><p className="mt-1 text-sm text-muted">يمكنك التوقف والعودة لاحقاً؛ يتم حفظ تقدمك.</p></div><strong className="text-2xl text-primary">{progress?.completionPercent ?? 0}%</strong></div>
                 <div className="mt-5 h-2 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full bg-primary transition-all" style={{width:`${progress?.completionPercent ?? 0}%`}} /></div>
                 <div className="mt-6 space-y-3">
-                  {orderedSteps.map((step,index)=><article key={step.stepKey} className="rounded-2xl border border-line p-4">
+                  {orderedSteps.map((step,index)=><article id={`workspace-step-${step.stepKey}`} key={step.stepKey} className="scroll-mt-28 rounded-2xl border border-line p-4">
                     <div className="flex items-start gap-3">
                       <span className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-black ${step.status==="completed"?"bg-green-50 text-green-700":"bg-surface text-muted"}`}>{step.status==="completed"?"✓":String(index+1).padStart(2,"0")}</span>
                       <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-extrabold">{labels[step.stepKey] ?? step.stepKey}</h3><span className="rounded-full bg-surface px-2.5 py-1 text-[11px] font-bold text-muted">{step.status==="completed"?"مكتملة":step.status==="in_progress"?"قيد التنفيذ":step.status==="deferred"?"مؤجلة":"لم تبدأ"}</span>{step.isRequired&&<span className="text-[11px] text-muted">مطلوبة</span>}</div><p className="mt-1 text-sm leading-6 text-muted">{descriptions[step.stepKey] ?? "أكمل هذه الخطوة لتجهيز متجرك."}</p>
@@ -389,7 +392,7 @@ export default function App() {
                   </article>)}
                 </div>
               </div>
-              <aside className="space-y-4">
+              <aside id="workspace-sidebar" className={`${workspaceNavOpen?"block":"hidden"} space-y-4 lg:block`}><nav aria-label="أقسام مساحة التاجر" className="rounded-3xl border border-line bg-white p-4 shadow-sm"><div className={`mb-3 flex items-center ${workspaceNavCollapsed?"justify-center":"justify-between"}`}><h2 className={`${workspaceNavCollapsed?"sr-only":"text-sm font-black"}`}>أقسام الإعداد</h2><button type="button" onClick={()=>setWorkspaceNavCollapsed(value=>!value)} aria-label={workspaceNavCollapsed?"توسيع القائمة":"طي القائمة"} className="hidden size-9 place-items-center rounded-lg border border-line text-sm font-bold text-muted hover:border-primary hover:text-primary lg:grid">{workspaceNavCollapsed?"«":"»"}</button></div><div className="grid gap-1.5">{orderedSteps.map((step,index)=><a key={step.stepKey} href={`#workspace-step-${step.stepKey}`} title={labels[step.stepKey]??step.stepKey} onClick={()=>{setWorkspaceActiveStep(step.stepKey);setWorkspaceNavOpen(false);}} aria-current={workspaceActiveStep===step.stepKey?"location":undefined} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition ${workspaceActiveStep===step.stepKey?"bg-[#fff0f2] text-[#d11a32]":"text-[#55555f] hover:bg-[#f6f6f7] hover:text-[#d11a32]"} ${workspaceNavCollapsed?"justify-center":""}`}><span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#f5f5f6] text-base text-[#d11a32]">{["▣","⌂","▤","◇","◈","▦","◎","↗","◉","✓"][index]??"•"}</span>{!workspaceNavCollapsed&&<span className="min-w-0 flex-1">{labels[step.stepKey]??step.stepKey}</span>}</a>)}</div></nav>
                 <div className="relative overflow-hidden rounded-[1.75rem] bg-[#111111] p-6 text-white shadow-xl shadow-black/10"><span className="grid size-11 place-items-center rounded-xl bg-primary text-lg font-black">م</span><h2 className="mt-5 text-xl font-black">متجرك، بطريقتك</h2><p className="mt-2 text-sm leading-7 text-white/65">تجربة واحدة لإدارة المنتجات والطلبات والعملاء، مع إعدادات تتوسع مع نشاطك.</p></div>
                 <div className="rounded-3xl border border-line bg-white p-5"><h3 className="font-extrabold">معلومات المتجر</h3><p className="mt-3 text-xs text-muted">اسم المتجر</p><p className="mt-1 font-bold">{store.name}</p><p className="mt-3 text-xs text-muted">معرّف المتجر</p><p dir="ltr" className="mt-1 break-all text-xs font-semibold">{store.storeId}</p><p className="mt-3 text-xs text-muted">العملة واللغة الافتراضيتان</p><p className="mt-1 text-sm font-bold">YER · العربية</p></div>
               </aside>
