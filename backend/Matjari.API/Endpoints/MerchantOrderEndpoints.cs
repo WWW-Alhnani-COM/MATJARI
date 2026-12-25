@@ -31,10 +31,11 @@ public static class MerchantOrderEndpoints
         if (!TryGetUserId(principal, out var userId)) return Results.Unauthorized();
         var currentPage = page ?? 1;
         var currentPageSize = pageSize ?? 25;
-        if (currentPage < 1 || currentPageSize is < 1 or > 100)
+        if (currentPage < 1 || currentPageSize is < 1 or > 100 ||
+            (long)(currentPage - 1) * currentPageSize > int.MaxValue)
             return Results.ValidationProblem(new Dictionary<string, string[]>
             {
-                ["pagination"] = ["Page must be positive and pageSize must be between 1 and 100."]
+                ["pagination"] = ["Page must be positive, pageSize must be between 1 and 100, and the resulting offset must be supported."]
             });
         var items = await executor.ListAsync(userId, storeId, currentPage, currentPageSize, status, cancellationToken);
         return Results.Ok(new { page = currentPage, pageSize = currentPageSize, items });
