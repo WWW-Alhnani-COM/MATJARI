@@ -359,7 +359,7 @@ export default function App() {
                           {activityError && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800"><p>{activityError}</p><button type="button" onClick={()=>void loadActivityCatalog(activityLocale)} className="mt-2 font-bold underline">إعادة المحاولة</button></div>}
                           {activityLoading ? <p role="status" className="text-sm text-muted">جارٍ تحميل الأنشطة…</p> :
                             activities.length === 0 ? <p className="rounded-xl bg-surface p-3 text-sm text-muted">لا توجد أنشطة متاحة حالياً.</p> :
-                            <div className="grid gap-3 md:grid-cols-3">
+                            <div className="matjari-form-grid">
                               <label className="block text-xs font-bold">النشاط الرئيسي
                                 <select value={primaryActivityId} onChange={e=>{setPrimaryActivityId(e.target.value);setSecondaryActivityId("");setSpecialtyActivityId("");setSelectedActivityId("");}} className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-3 text-sm font-normal">
                                   <option value="">اختر النشاط الرئيسي</option>{primaryActivities.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
@@ -378,7 +378,7 @@ export default function App() {
                             </div>}
                           {selectedActivity && !selectedActivity.isSelectable && <p className="text-xs text-muted">اختر تصنيفاً فرعياً أو تخصصاً قابلاً للاختيار.</p>}
                           <button disabled={busy || activityLoading || !canSaveActivity} onClick={saveActivity} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy?"جارٍ الحفظ…":savedActivity?"تحديث النشاط":"حفظ النشاط والمتابعة"}</button>
-                        </div> : step.status!=="completed"&&step.stepKey!=="store_created"&&<div className="mt-3 flex flex-wrap gap-2"><button disabled={busy} onClick={()=>updateStep(step.stepKey,"in_progress")} className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-white disabled:opacity-50">متابعة الخطوة</button><button disabled={busy} onClick={()=>updateStep(step.stepKey,"deferred")} className="rounded-lg border border-line px-3 py-2 text-xs font-bold text-muted disabled:opacity-50">تأجيل</button></div>}
+                        </div> : step.status!=="completed"&&step.stepKey!=="store_created"&&<div className="mt-3 matjari-balanced-actions"><button disabled={busy} onClick={()=>updateStep(step.stepKey,"in_progress")} className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-white disabled:opacity-50">متابعة الخطوة</button><button disabled={busy} onClick={()=>updateStep(step.stepKey,"deferred")} className="rounded-lg border border-line px-3 py-2 text-xs font-bold text-muted disabled:opacity-50">تأجيل</button></div>}
                       </div>
                     </div>
                   </article>)}
