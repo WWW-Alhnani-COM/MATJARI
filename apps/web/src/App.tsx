@@ -258,7 +258,8 @@ export default function App() {
   };
 
   const orderedSteps = useMemo(() => progress?.steps.slice().sort((a,b) => a.sortOrder-b.sortOrder) ?? [], [progress]);
-  const pathname = window.location.pathname.replace(/\\/$/, "") || "/";
+  const rawPathname = window.location.pathname;
+  const pathname = rawPathname.length > 1 && rawPathname.endsWith("/") ? rawPathname.slice(0, -1) : rawPathname;
   const marketingPaths = ["/", "/features", "/how-it-works", "/templates", "/products", "/orders-customers", "/delivery", "/marketing", "/pricing", "/faq", "/about", "/contact", "/help", "/privacy", "/terms"];
   if (marketingPaths.includes(pathname) || pathname.startsWith("/for/")) return <MarketingSite />;
   const apiConfigured = Boolean(API);
