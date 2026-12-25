@@ -102,7 +102,7 @@ public sealed class OrderLifecyclePersistenceTests
                     INSERT INTO order_status_history
                     (id, store_id, order_id, to_status, occurred_at)
                     VALUES (@id, @store, @order, 'Pending', now())
-                    """, ("id", Guid.NewGuid()), ("store", storeA), ("order", orderB)));
+                    """, ("id", Guid.NewGuid()), ("store", storeB), ("order", orderA)));
             Assert.Equal("23503", foreignKey.SqlState);
             await ExecuteAsync(connection, transaction, "ROLLBACK TO SAVEPOINT cross_store_history_reference");
             await transaction.RollbackAsync();
