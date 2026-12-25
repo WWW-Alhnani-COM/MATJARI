@@ -62,6 +62,10 @@ CREATE INDEX ix_order_status_history_store_order_time
     ON public.order_status_history (store_id, order_id, occurred_at DESC);
 CREATE INDEX ix_order_status_history_store_time
     ON public.order_status_history (store_id, occurred_at DESC);
+CREATE INDEX ix_order_status_history_actor_user
+    ON public.order_status_history (actor_user_id);
+CREATE INDEX ix_order_status_history_store_merchant_status
+    ON public.order_status_history (store_id, merchant_status_id);
 
 -- All tenant-owned commerce records fail closed without a transaction-local tenant identifier.
 ALTER TABLE public.merchant_order_statuses ENABLE ROW LEVEL SECURITY;
