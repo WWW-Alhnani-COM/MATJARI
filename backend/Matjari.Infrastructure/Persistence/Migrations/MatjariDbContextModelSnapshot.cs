@@ -57,6 +57,8 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.HasKey("StoreId", "Id");
             b.HasIndex("StoreId", "OrderId", "OccurredAt");
             b.HasIndex("StoreId", "OccurredAt");
+            b.HasIndex("ActorUserId");
+            b.HasIndex("StoreId", "MerchantStatusId");
             b.ToTable("order_status_history");
         });
         modelBuilder.Entity<User>(b =>
