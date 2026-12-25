@@ -150,6 +150,8 @@ public sealed class StoreOnboardingStep
     {
         if (Status == "completed") throw new InvalidOperationException("A completed onboarding step cannot be reopened.");
         if (status is not ("in_progress" or "deferred")) throw new ArgumentOutOfRangeException(nameof(status));
+        if (status == "deferred" && IsRequired)
+            throw new InvalidOperationException("Required onboarding steps cannot be deferred.");
         Status=status; UpdatedAt=updatedAt;
     }
     public void MarkCompleted(DateTimeOffset completedAt)
