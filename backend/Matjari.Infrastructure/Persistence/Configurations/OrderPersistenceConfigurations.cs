@@ -58,7 +58,7 @@ internal sealed class OrderStatusHistoryRecordConfiguration : IEntityTypeConfigu
         builder.Property(x => x.Id).HasColumnName("id");
         builder.Property(x => x.StoreId).HasColumnName("store_id");
         builder.Property(x => x.OrderId).HasColumnName("order_id");
-        builder.Property(x => x.FromStatus).HasColumnName("from_status").HasConversion<string?>().HasMaxLength(32);
+        builder.Property(x => x.FromStatus).HasColumnName("from_status").HasConversion<string>().HasMaxLength(32);
         builder.Property(x => x.ToStatus).HasColumnName("to_status").HasConversion<string>().HasMaxLength(32);
         builder.Property(x => x.MerchantStatusId).HasColumnName("merchant_status_id");
         builder.Property(x => x.ActorUserId).HasColumnName("actor_user_id");
