@@ -72,6 +72,7 @@ public sealed class OrderStatusHistoryRecord
     public OrderStatus ToStatus { get; private set; }
     public Guid? MerchantStatusId { get; private set; }
     public Guid? ActorUserId { get; private set; }
+    public Guid? RequestKey { get; private set; }
     public DateTimeOffset OccurredAt { get; private set; }
     public string? Note { get; private set; }
 
@@ -84,7 +85,8 @@ public sealed class OrderStatusHistoryRecord
         Guid? merchantStatusId,
         Guid? actorUserId,
         DateTimeOffset occurredAt,
-        string? note)
+        string? note,
+        Guid? requestKey = null)
     {
         if (id == Guid.Empty) throw new ArgumentException("History identifier is required.", nameof(id));
         if (storeId == Guid.Empty) throw new ArgumentException("Store identifier is required.", nameof(storeId));
@@ -103,6 +105,7 @@ public sealed class OrderStatusHistoryRecord
             ToStatus = toStatus,
             MerchantStatusId = merchantStatusId,
             ActorUserId = actorUserId,
+            RequestKey = requestKey,
             OccurredAt = occurredAt,
             Note = normalizedNote
         };
