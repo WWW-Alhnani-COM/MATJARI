@@ -109,9 +109,8 @@ function MarketingHeader() {
   const [open, setOpen] = useState(false);
   return <header className="sticky top-0 z-40 border-b border-line/80 bg-white/95 backdrop-blur">
     <div className="mx-auto flex max-w-7xl items-center justify-between gap-5 px-5 py-4 lg:px-10">
-      <a href="/" className="flex shrink-0 items-center gap-3" aria-label="متجري MATJARI">
-        <span className="grid size-11 place-items-center rounded-xl bg-primary text-lg font-black text-white">م</span>
-        <span><strong className="block text-lg font-black">متجري</strong><span className="text-[10px] font-bold tracking-[.22em] text-muted">MATJARI</span></span>
+      <a href="/" className="flex w-[min(62vw,250px)] shrink-0 items-center" aria-label="متجري MATJARI">
+        <BrandLogo tone="light" className="w-full" />
       </a>
       <nav aria-label="التنقل الرئيسي" className="hidden items-center gap-6 lg:flex">{nav.map(item=><a key={item.href} href={item.href} className="text-sm font-bold text-muted transition hover:text-primary">{item.label}</a>)}</nav>
       <div className="hidden items-center gap-3 sm:flex"><a href="/login" className="px-3 py-2 text-sm font-bold">دخول التاجر</a><ActionLink href="/register">ابدأ مجاناً</ActionLink></div>
@@ -122,7 +121,7 @@ function MarketingHeader() {
 }
 function MarketingFooter() {
   return <footer className="bg-ink text-white"><div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 md:grid-cols-[1.4fr_1fr_1fr] lg:px-10">
-    <div><a href="/" className="inline-flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-primary font-black">م</span><span className="text-lg font-black">متجري | MATJARI</span></a><p className="mt-4 max-w-sm text-sm leading-7 text-white/60">منصة تساعدك على إنشاء متجرك الإلكتروني وتجهيز حضورك التجاري الرقمي.</p><span className="mt-4 inline-flex rounded-full border border-white/15 px-3 py-1.5 text-xs font-bold text-white/75">مجاني عند الإطلاق</span></div>
+    <div><a href="/" className="inline-flex w-[min(72vw,270px)] items-center" aria-label="MATJARI | متجري"><BrandLogo tone="dark" className="w-full" /></a><p className="mt-4 max-w-sm text-sm leading-7 text-white/60">منصة تساعدك على إنشاء متجرك الإلكتروني وتجهيز حضورك التجاري الرقمي.</p><span className="mt-4 inline-flex rounded-full border border-white/15 px-3 py-1.5 text-xs font-bold text-white/75">مجاني عند الإطلاق</span></div>
     <div><h3 className="font-extrabold">اكتشف المنصة</h3><div className="mt-4 grid gap-3">{[...nav.slice(1),{label:"الأسعار",href:"/pricing"}].map(x=><a key={x.href} href={x.href} className="text-sm text-white/60 hover:text-white">{x.label}</a>)}</div></div>
     <div><h3 className="font-extrabold">المساعدة والسياسات</h3><div className="mt-4 grid gap-3">{[["مركز المساعدة","/help"],["الأسئلة الشائعة","/faq"],["تواصل معنا","/contact"],["سياسة الخصوصية","/privacy"],["شروط الاستخدام","/terms"]].map(([label,href])=><a key={href} href={href} className="text-sm text-white/60 hover:text-white">{label}</a>)}</div></div>
   </div><div className="border-t border-white/10"><div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-5 text-xs text-white/45 sm:flex-row sm:justify-between lg:px-10"><span>© {new Date().getFullYear()} متجري | MATJARI</span><span>صُنع للتجارة الرقمية</span></div></div></footer>;
