@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import MarketingSite from "./MarketingSite";
 
 type AuthUser = { id: string; email: string; emailVerified: boolean; status: string };
 type OnboardingStep = { stepKey: string; sortOrder: number; status: "pending" | "in_progress" | "deferred" | "completed"; isRequired: boolean; updatedAt: string; completedAt: string | null };
@@ -257,6 +258,9 @@ export default function App() {
   };
 
   const orderedSteps = useMemo(() => progress?.steps.slice().sort((a,b) => a.sortOrder-b.sortOrder) ?? [], [progress]);
+  const pathname = window.location.pathname.replace(/\\/$/, "") || "/";
+  const marketingPaths = ["/", "/features", "/how-it-works", "/templates", "/products", "/orders-customers", "/delivery", "/marketing", "/pricing", "/faq", "/about", "/contact", "/help", "/privacy", "/terms"];
+  if (marketingPaths.includes(pathname) || pathname.startsWith("/for/")) return <MarketingSite />;
   const apiConfigured = Boolean(API);
   return (
     <main dir="rtl" className="min-h-screen bg-canvas text-ink">
