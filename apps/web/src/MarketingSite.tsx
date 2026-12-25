@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-type Page = { title: string; eyebrow: string; intro: string; sections: { title: string; body: string; points?: string[]; status?: "available" | "planned" }[] };
+type Page = { title: string; eyebrow: string; intro: string; sections: { title: string; body: string; points?: string[]; status?: "available" | "planned" | "in-progress" }[] };
 const nav = [
   { label: "الرئيسية", href: "/" },
   { label: "المميزات", href: "/features" },
