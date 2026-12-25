@@ -191,7 +191,6 @@ export default function OrdersWorkspace({ storeId }: { storeId: string }) {
   };
 
   const availableCustomStatuses = useMemo(() => statuses.filter(item => item.isActive && item.phase === nextStatus[selected?.status ?? 5]), [statuses, selected]);
-  const activeStatuses = statuses.filter(item => item.isActive);
   const closeDetails = () => { setSelected(null); setHistory([]); };
   const refresh = () => void Promise.all([loadOrders(1, filter), loadStatuses()]);
 
