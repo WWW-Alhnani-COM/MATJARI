@@ -226,10 +226,23 @@ public sealed class PostgresRlsIntegrationTests
             Assert.Equal(10, onboarding.TotalSteps);
             Assert.Equal(1, onboarding.CompletedSteps);
             Assert.Equal("completed", onboarding.Steps.Single(step => step.StepKey == "store_created").Status);
-            var deferredStep = await onboardingExecutor.UpdateProgressAsync(userD, createdStore.Id, "activity", "deferred");
+            // Required onboarding milestones must remain actionable and cannot be deferred.
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                onboardingExecutor.UpdateProgressAsync(userD, createdStore.Id, "activity", "deferred"));
+
+            // Add an optional fixture step so this integration test still verifies that deferral
+            // works for optional work without weakening the required-step guard.
+            await accessExecutor.ExecuteAsync(userD, createdStore.Id, "store.manage", (db, ct) =>
+            {
+                db.StoreOnboardingSteps.Add(new Matjari.Domain.Identity.StoreOnboardingStep(
+                    createdStore.Id, "optional_integration_note", 10, "pending", false, DateTimeOffset.UtcNow));
+                return db.SaveChangesAsync(ct);
+            });
+            var deferredStep = await onboardingExecutor.UpdateProgressAsync(
+                userD, createdStore.Id, "optional_integration_note", "deferred");
             Assert.Equal("deferred", deferredStep!.Status);
             var resumedProgress = await onboardingExecutor.GetProgressAsync(userD, createdStore.Id);
-            Assert.Equal("deferred", resumedProgress.Steps.Single(step => step.StepKey == "activity").Status);
+            Assert.Equal("deferred", resumedProgress.Steps.Single(step => step.StepKey == "optional_integration_note").Status);
             await Assert.ThrowsAsync<ArgumentException>(() =>
                 onboardingExecutor.UpdateProgressAsync(userD, createdStore.Id, "activity", "completed"));
             await Assert.ThrowsAsync<StoreAccessDeniedException>(() =>
