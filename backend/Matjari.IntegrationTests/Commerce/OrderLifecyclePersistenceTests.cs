@@ -67,13 +67,24 @@ public sealed class OrderLifecyclePersistenceTests
             Assert.Equal("42501", tenantWrite.SqlState);
             await ExecuteAsync(connection, transaction, "ROLLBACK TO SAVEPOINT cross_tenant_order_insert");
 
-            await ExecuteAsync(connection, transaction, "SAVEPOINT immutable_history");
-            var immutable = await Assert.ThrowsAsync<PostgresException>(() =>
+            // The runtime role is denied UPDATE before the append-only trigger is reached.
+            await ExecuteAsync(connection, transaction, "SAVEPOINT immutable_history_runtime_role");
+            var runtimeMutation = await Assert.ThrowsAsync<PostgresException>(() =>
                 ExecuteAsync(connection, transaction,
                     "UPDATE order_status_history SET note = 'tampered' WHERE store_id = @store AND id = @id",
                     ("store", storeA), ("id", historyA)));
-            Assert.Equal("55000", immutable.SqlState);
-            await ExecuteAsync(connection, transaction, "ROLLBACK TO SAVEPOINT immutable_history");
+            Assert.Equal("42501", runtimeMutation.SqlState);
+            await ExecuteAsync(connection, transaction, "ROLLBACK TO SAVEPOINT immutable_history_runtime_role");
+
+            // Verify the database trigger independently using the migration-owner session role.
+            await ExecuteAsync(connection, transaction, "SAVEPOINT immutable_history_trigger");
+            await ExecuteAsync(connection, transaction, "RESET ROLE");
+            var triggerMutation = await Assert.ThrowsAsync<PostgresException>(() =>
+                ExecuteAsync(connection, transaction,
+                    "UPDATE order_status_history SET note = 'tampered' WHERE store_id = @store AND id = @id",
+                    ("store", storeA), ("id", historyA)));
+            Assert.Equal("55000", triggerMutation.SqlState);
+            await ExecuteAsync(connection, transaction, "ROLLBACK TO SAVEPOINT immutable_history_trigger");
             await transaction.CommitAsync();
         }
 
