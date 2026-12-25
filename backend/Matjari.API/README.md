@@ -94,3 +94,15 @@ Liveness is not a readiness check for PostgreSQL or external dependencies.
 - Activity selection assigns the global `master-default` template and matching root activity profile in the same transaction.
 - `GET /api/v1/merchant/stores/{storeId}/design` returns the active template metadata, profile key, version, template definition and tenant-specific design overrides.
 - The template catalogue is read-only to merchant clients. Store design overrides are tenant-scoped and protected by RLS.
+
+
+## Merchant order lifecycle
+- `GET /api/v1/merchant/stores/{storeId}/orders?page=1&pageSize=25&status=Pending` lists tenant-scoped orders. Page size is limited to 100.
+- `GET /api/v1/merchant/stores/{storeId}/orders/{orderId}` returns one order.
+- `GET /api/v1/merchant/stores/{storeId}/orders/{orderId}/history` returns the append-only transition history.
+- `POST /api/v1/merchant/stores/{storeId}/orders/{orderId}/transitions` requires a unique non-empty `requestKey`; the same key and payload replay the original transition result, while reuse with a different payload returns 409.
+- Only the canonical next-step transitions are accepted: Pending → Confirmed → Processing → Shipped → Delivered. Exception outcomes remain unavailable until their dedicated workflows are approved.
+- Every transition locks the order row and writes the updated state and history record in the same tenant-scoped transaction.
+- `GET/POST/PUT/DELETE /api/v1/merchant/stores/{storeId}/order-statuses` lists, creates, edits localized labels/sort order, and deactivates merchant statuses. A custom status maps to exactly one canonical phase; its phase and key are immutable.
+- `orders.read` and `orders.manage` are separate store permissions. Primary owners retain the existing implicit store-level permission behavior; other members need these permissions assigned to an active store role.
+- Unsafe requests continue to require the existing antiforgery header. No production database migration is run by this PR.

@@ -1,4 +1,5 @@
 using Matjari.Application.Tenancy;
+using Matjari.Infrastructure.Commerce;
 using Matjari.Infrastructure.Persistence;
 using Matjari.Infrastructure.Security;
 using Matjari.Infrastructure.Tenancy;
@@ -22,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<StoreActivityExecutor>();
         services.AddScoped<StoreIdentityExecutor>();
         services.AddScoped<StoreDesignExecutor>();
+        services.AddScoped<OrderLifecycleExecutor>();
         services.AddSingleton<PasswordHashService>();
         return services;
     }

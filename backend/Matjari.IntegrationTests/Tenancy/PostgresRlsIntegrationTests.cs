@@ -104,6 +104,8 @@ public sealed class PostgresRlsIntegrationTests
         var roleSecurity = await ScalarLongAsync(connection, null,
             "SELECT count(*) FROM pg_roles WHERE rolname = 'matjari_app' AND rolsuper = false AND rolbypassrls = false AND rolcanlogin = false");
         Assert.Equal(1L, roleSecurity);
+        Assert.Equal(0L, await ScalarLongAsync(connection, null,
+            "SELECT count(*) FROM (VALUES ('INSERT'), ('UPDATE'), ('DELETE')) AS privilege(name) WHERE has_table_privilege('matjari_app', 'public.permissions', privilege.name)"));
 
         await using var transaction = await connection.BeginTransactionAsync();
         await ExecuteAsync(connection, transaction, "SET LOCAL ROLE matjari_app");
@@ -111,6 +113,12 @@ public sealed class PostgresRlsIntegrationTests
             "SELECT count(*) FROM public.activity_categories WHERE is_active = true"));
         Assert.Equal(8L, await ScalarLongAsync(connection, transaction,
             "SELECT count(*) FROM public.activity_categories WHERE level = 1 AND parent_id IS NULL"));
+        await ExecuteAsync(connection, transaction, "SAVEPOINT permission_catalog_write_denied");
+        var permissionCatalogWriteException = await Assert.ThrowsAsync<PostgresException>(() =>
+            ExecuteAsync(connection, transaction,
+                "UPDATE public.permissions SET description = 'unauthorized mutation' WHERE key = 'orders.read'"));
+        Assert.Equal("42501", permissionCatalogWriteException.SqlState);
+        await ExecuteAsync(connection, transaction, "ROLLBACK TO SAVEPOINT permission_catalog_write_denied");
         Assert.Equal(16L, await ScalarLongAsync(connection, transaction,
             "SELECT count(*) FROM public.activity_categories WHERE level = 2 AND parent_id IS NOT NULL"));
         await ExecuteAsync(connection, transaction, "SAVEPOINT taxonomy_write_denied");

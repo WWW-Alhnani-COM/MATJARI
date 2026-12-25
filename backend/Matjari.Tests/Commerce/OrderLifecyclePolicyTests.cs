@@ -81,6 +81,87 @@ public sealed class OrderLifecyclePolicyTests
         Assert.Equal(OrderLifecyclePhase.Processing, status.Phase);
     }
 
+
+    [Fact]
+    public void NewOrderStartsPendingWithMatchingTimestamps()
+    {
+        var now = DateTimeOffset.Parse("2026-12-25T00:00:00Z");
+        var order = OrderRecord.Create(Guid.NewGuid(), Guid.NewGuid(), now);
+
+        Assert.Equal(OrderStatus.Pending, order.Status);
+        Assert.Null(order.MerchantStatusId);
+        Assert.Equal(now, order.CreatedAt);
+        Assert.Equal(now, order.UpdatedAt);
+    }
+
+    [Fact]
+    public void OrderTransitionUpdatesCanonicalAndMerchantStatusTogether()
+    {
+        var storeId = Guid.NewGuid();
+        var order = OrderRecord.Create(Guid.NewGuid(), storeId, DateTimeOffset.Parse("2026-12-25T00:00:00Z"));
+        var confirmedAt = DateTimeOffset.Parse("2026-12-25T00:01:00Z");
+        order.TransitionTo(OrderStatus.Confirmed, null, confirmedAt);
+        var customStatus = new MerchantOrderStatus(Guid.NewGuid(), storeId, "preparing", "قيد التجهيز",
+            "Preparing", OrderLifecyclePhase.Processing, 10, confirmedAt);
+        var processingAt = confirmedAt.AddMinutes(1);
+
+        order.TransitionTo(OrderStatus.Processing, customStatus, processingAt);
+
+        Assert.Equal(OrderStatus.Processing, order.Status);
+        Assert.Equal(customStatus.Id, order.MerchantStatusId);
+        Assert.Equal(processingAt, order.UpdatedAt);
+    }
+
+    [Fact]
+    public void OrderRejectsSkippedCanonicalTransition()
+    {
+        var order = OrderRecord.Create(Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow);
+        Assert.Throws<InvalidOperationException>(() =>
+            order.TransitionTo(OrderStatus.Processing, null, DateTimeOffset.UtcNow));
+        Assert.Equal(OrderStatus.Pending, order.Status);
+    }
+
+    [Fact]
+    public void OrderRejectsForeignInactiveOrWrongPhaseMerchantStatus()
+    {
+        var storeId = Guid.NewGuid();
+        var order = OrderRecord.Create(Guid.NewGuid(), storeId, DateTimeOffset.Parse("2026-12-25T00:00:00Z"));
+        order.TransitionTo(OrderStatus.Confirmed, null, DateTimeOffset.Parse("2026-12-25T00:01:00Z"));
+        var time = DateTimeOffset.Parse("2026-12-25T00:02:00Z");
+        var foreign = new MerchantOrderStatus(Guid.NewGuid(), Guid.NewGuid(), "preparing", "قيد التجهيز",
+            "Preparing", OrderLifecyclePhase.Processing, 10, time);
+        Assert.Throws<InvalidOperationException>(() => order.TransitionTo(OrderStatus.Processing, foreign, time));
+
+        var inactive = new MerchantOrderStatus(Guid.NewGuid(), storeId, "packing", "التعبئة",
+            "Packing", OrderLifecyclePhase.Processing, 20, time);
+        inactive.Deactivate();
+        Assert.Throws<InvalidOperationException>(() => order.TransitionTo(OrderStatus.Processing, inactive, time));
+
+        var wrongPhase = new MerchantOrderStatus(Guid.NewGuid(), storeId, "awaiting", "بانتظار التأكيد",
+            "Awaiting confirmation", OrderLifecyclePhase.Pending, 30, time);
+        Assert.Throws<InvalidOperationException>(() => order.TransitionTo(OrderStatus.Processing, wrongPhase, time));
+    }
+
+    [Fact]
+    public void OrderRejectsTimestampMovingBackwards()
+    {
+        var order = OrderRecord.Create(Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.Parse("2026-12-25T00:02:00Z"));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            order.TransitionTo(OrderStatus.Confirmed, null, DateTimeOffset.Parse("2026-12-25T00:01:00Z")));
+    }
+
+    [Fact]
+    public void HistoryFactoryNormalizesOptionalReason()
+    {
+        var history = OrderStatusHistoryRecord.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            OrderStatus.Pending, OrderStatus.Confirmed, null, Guid.NewGuid(),
+            DateTimeOffset.Parse("2026-12-25T00:01:00Z"), "  تم التأكيد  ");
+
+        Assert.Equal("تم التأكيد", history.Note);
+        Assert.Equal(OrderStatus.Pending, history.FromStatus);
+        Assert.Equal(OrderStatus.Confirmed, history.ToStatus);
+    }
+
     private static MerchantOrderStatus CreateStatus(
         string key = "preparing",
         Guid? storeId = null,

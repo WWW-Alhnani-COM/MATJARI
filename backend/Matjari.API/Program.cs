@@ -45,6 +45,16 @@ builder.Services.AddAuthorization(options =>
         policy.RequireAuthenticatedUser();
         policy.AddRequirements(new StorePermissionRequirement("store.manage"));
     });
+    options.AddPolicy("orders.read", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.AddRequirements(new StorePermissionRequirement("orders.read"));
+    });
+    options.AddPolicy("orders.manage", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.AddRequirements(new StorePermissionRequirement("orders.manage"));
+    });
 });
 if (hasDatabase) builder.Services.AddScoped<IAuthorizationHandler, StorePermissionAuthorizationHandler>();
 builder.Services.AddAntiforgery(options =>
@@ -121,5 +131,6 @@ app.MapGet("/api/v1/auth/csrf", (HttpContext context, IAntiforgery antiforgery) 
 app.MapAuthEndpoints();
 if (hasDatabase) app.MapActivityTaxonomyEndpoints();
 if (hasDatabase) app.MapMerchantStoreEndpoints();
+if (hasDatabase) app.MapMerchantOrderEndpoints();
 app.Run();
 public partial class Program { }

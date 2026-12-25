@@ -62,10 +62,14 @@ internal sealed class OrderStatusHistoryRecordConfiguration : IEntityTypeConfigu
         builder.Property(x => x.ToStatus).HasColumnName("to_status").HasConversion<string>().HasMaxLength(32);
         builder.Property(x => x.MerchantStatusId).HasColumnName("merchant_status_id");
         builder.Property(x => x.ActorUserId).HasColumnName("actor_user_id");
+        builder.Property(x => x.RequestKey).HasColumnName("request_key");
         builder.Property(x => x.OccurredAt).HasColumnName("occurred_at");
         builder.Property(x => x.Note).HasColumnName("note").HasMaxLength(500);
         builder.HasIndex(x => new { x.StoreId, x.OrderId, x.OccurredAt });
         builder.HasIndex(x => new { x.StoreId, x.OccurredAt });
+        builder.HasIndex(x => new { x.StoreId, x.OrderId, x.RequestKey })
+            .IsUnique()
+            .HasFilter("request_key IS NOT NULL");
         builder.HasOne<OrderRecord>().WithMany()
             .HasForeignKey(x => new { x.StoreId, x.OrderId })
             .HasPrincipalKey(x => new { x.StoreId, x.Id }).OnDelete(DeleteBehavior.Restrict);

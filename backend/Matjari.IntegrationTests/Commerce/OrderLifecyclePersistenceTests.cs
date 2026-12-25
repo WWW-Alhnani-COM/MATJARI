@@ -24,6 +24,7 @@ public sealed class OrderLifecyclePersistenceTests
         var orderA = Guid.NewGuid();
         var orderB = Guid.NewGuid();
         var historyA = Guid.NewGuid();
+        var requestKey = Guid.NewGuid();
 
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync();
@@ -48,9 +49,9 @@ public sealed class OrderLifecyclePersistenceTests
             await ExecuteAsync(connection, transaction,
                 """
                 INSERT INTO order_status_history
-                (id, store_id, order_id, from_status, to_status, merchant_status_id, occurred_at)
-                VALUES (@id, @store, @order, 'Confirmed', 'Processing', @status, now())
-                """, ("id", historyA), ("store", storeA), ("order", orderA), ("status", statusA));
+                (id, store_id, order_id, from_status, to_status, merchant_status_id, occurred_at, request_key)
+                VALUES (@id, @store, @order, 'Confirmed', 'Processing', @status, now(), @request)
+                """, ("id", historyA), ("store", storeA), ("order", orderA), ("status", statusA), ("request", requestKey));
 
             Assert.Equal(1L, await ScalarLongAsync(connection, transaction,
                 "SELECT count(*) FROM orders WHERE store_id = @store", ("store", storeA)));
@@ -58,6 +59,17 @@ public sealed class OrderLifecyclePersistenceTests
                 "SELECT count(*) FROM orders WHERE store_id = @store", ("store", storeB)));
             Assert.Equal(1L, await ScalarLongAsync(connection, transaction,
                 "SELECT count(*) FROM order_status_history WHERE store_id = @store", ("store", storeA)));
+
+            await ExecuteAsync(connection, transaction, "SAVEPOINT duplicate_order_request_key");
+            var duplicateRequest = await Assert.ThrowsAsync<PostgresException>(() =>
+                ExecuteAsync(connection, transaction,
+                    """
+                    INSERT INTO order_status_history
+                    (id, store_id, order_id, from_status, to_status, occurred_at, request_key)
+                    VALUES (@id, @store, @order, 'Confirmed', 'Processing', now(), @request)
+                    """, ("id", Guid.NewGuid()), ("store", storeA), ("order", orderA), ("request", requestKey)));
+            Assert.Equal("23505", duplicateRequest.SqlState);
+            await ExecuteAsync(connection, transaction, "ROLLBACK TO SAVEPOINT duplicate_order_request_key");
 
             await ExecuteAsync(connection, transaction, "SAVEPOINT cross_tenant_order_insert");
             var tenantWrite = await Assert.ThrowsAsync<PostgresException>(() =>

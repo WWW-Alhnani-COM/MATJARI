@@ -52,6 +52,7 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.Property<OrderStatus>("ToStatus").HasConversion<string>().IsRequired().HasMaxLength(32).HasColumnName("to_status").HasColumnType("character varying(32)");
             b.Property<Guid?>("MerchantStatusId").HasColumnName("merchant_status_id").HasColumnType("uuid");
             b.Property<Guid?>("ActorUserId").HasColumnName("actor_user_id").HasColumnType("uuid");
+            b.Property<Guid?>("RequestKey").HasColumnName("request_key").HasColumnType("uuid");
             b.Property<DateTimeOffset>("OccurredAt").HasColumnName("occurred_at").HasColumnType("timestamp with time zone");
             b.Property<string?>("Note").HasMaxLength(500).HasColumnName("note").HasColumnType("character varying(500)");
             b.HasKey("StoreId", "Id");
@@ -59,6 +60,7 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.HasIndex("StoreId", "OccurredAt");
             b.HasIndex("ActorUserId");
             b.HasIndex("StoreId", "MerchantStatusId");
+            b.HasIndex("StoreId", "OrderId", "RequestKey").IsUnique().HasFilter("request_key IS NOT NULL");
             b.ToTable("order_status_history");
         });
         modelBuilder.Entity<User>(b =>
