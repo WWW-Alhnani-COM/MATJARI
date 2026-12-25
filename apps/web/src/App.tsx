@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import MarketingSite from "./MarketingSite";
+import BrandLogo from "./BrandLogo";
 
 type AuthUser = { id: string; email: string; emailVerified: boolean; status: string };
 type OnboardingStep = { stepKey: string; sortOrder: number; status: "pending" | "in_progress" | "deferred" | "completed"; isRequired: boolean; updatedAt: string; completedAt: string | null };
@@ -265,9 +266,8 @@ export default function App() {
   return (
     <main dir="rtl" className="min-h-screen overflow-hidden bg-[#f5f5f6] text-[#111111]">
       <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 lg:px-10">
-        <a href="/" className="flex items-center gap-3" aria-label="متجري">
-          <span className="grid size-11 place-items-center rounded-xl bg-primary text-lg font-black text-white">م</span>
-          <span><strong className="block text-lg font-black">متجري</strong><span className="text-[10px] font-bold tracking-[.22em] text-muted">MATJARI</span></span>
+        <a href="/" className="flex w-[min(62vw,250px)] items-center" aria-label="MATJARI | متجري">
+          <BrandLogo tone="light" className="w-full" />
         </a>
         {user ? <div className="flex items-center gap-3"><span className="hidden text-sm text-muted sm:block">{user.email}</span><button disabled={busy} onClick={logout} className="rounded-xl border border-line px-4 py-2 text-sm font-bold hover:border-primary hover:text-primary disabled:opacity-50">تسجيل الخروج</button></div> : <span className="rounded-full bg-red-50 px-3 py-1.5 text-xs font-bold text-primary">الإطلاق الأولي المجاني</span>}
       </header>
@@ -392,7 +392,7 @@ export default function App() {
           </section>
         )}
       </div>
-      <footer className="border-t border-line"><div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-6 text-xs text-muted sm:flex-row sm:justify-between lg:px-10"><span>© {new Date().getFullYear()} متجري | MATJARI</span><span>منصة تجارة إلكترونية متعددة المتاجر</span></div></footer>
+      <footer className="border-t border-line bg-white"><div className="mx-auto flex max-w-7xl flex-col items-center gap-4 px-5 py-6 sm:flex-row sm:justify-between lg:px-10"><a href="/" className="flex w-[min(58vw,210px)] items-center" aria-label="MATJARI | متجري"><BrandLogo tone="light" className="w-full" /></a><span className="text-xs text-muted">© {new Date().getFullYear()} متجري | منصة تجارة إلكترونية متعددة المتاجر</span></div></footer>
     </main>
   );
 }
