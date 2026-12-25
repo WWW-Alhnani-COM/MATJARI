@@ -20,7 +20,7 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.Property<string>("Key").IsRequired().HasMaxLength(50).HasColumnName("key").HasColumnType("character varying(50)");
             b.Property<string>("ArabicLabel").IsRequired().HasMaxLength(80).HasColumnName("arabic_label").HasColumnType("character varying(80)");
             b.Property<string>("EnglishLabel").IsRequired().HasMaxLength(80).HasColumnName("english_label").HasColumnType("character varying(80)");
-            b.Property<short>("Phase").HasColumnName("phase").HasColumnType("smallint");
+            b.Property<OrderLifecyclePhase>("Phase").HasConversion<short>().HasColumnName("phase").HasColumnType("smallint");
             b.Property<int>("SortOrder").HasColumnName("sort_order").HasColumnType("integer");
             b.Property<bool>("IsActive").HasColumnName("is_active").HasColumnType("boolean");
             b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
@@ -33,7 +33,7 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
         {
             b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid");
             b.Property<Guid>("Id").HasColumnName("id").HasColumnType("uuid");
-            b.Property<string>("Status").IsRequired().HasMaxLength(32).HasColumnName("status").HasColumnType("character varying(32)");
+            b.Property<OrderStatus>("Status").HasConversion<string>().IsRequired().HasMaxLength(32).HasColumnName("status").HasColumnType("character varying(32)");
             b.Property<Guid?>("MerchantStatusId").HasColumnName("merchant_status_id").HasColumnType("uuid");
             b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
             b.Property<DateTimeOffset>("UpdatedAt").HasColumnName("updated_at").HasColumnType("timestamp with time zone");
@@ -48,8 +48,8 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid");
             b.Property<Guid>("Id").HasColumnName("id").HasColumnType("uuid");
             b.Property<Guid>("OrderId").HasColumnName("order_id").HasColumnType("uuid");
-            b.Property<string?>("FromStatus").HasMaxLength(32).HasColumnName("from_status").HasColumnType("character varying(32)");
-            b.Property<string>("ToStatus").IsRequired().HasMaxLength(32).HasColumnName("to_status").HasColumnType("character varying(32)");
+            b.Property<OrderStatus?>("FromStatus").HasConversion<string>().HasMaxLength(32).HasColumnName("from_status").HasColumnType("character varying(32)");
+            b.Property<OrderStatus>("ToStatus").HasConversion<string>().IsRequired().HasMaxLength(32).HasColumnName("to_status").HasColumnType("character varying(32)");
             b.Property<Guid?>("MerchantStatusId").HasColumnName("merchant_status_id").HasColumnType("uuid");
             b.Property<Guid?>("ActorUserId").HasColumnName("actor_user_id").HasColumnType("uuid");
             b.Property<DateTimeOffset>("OccurredAt").HasColumnName("occurred_at").HasColumnType("timestamp with time zone");
