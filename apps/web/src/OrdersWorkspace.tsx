@@ -5,6 +5,7 @@ type Order = { orderId: string; status: OrderStatus; merchantStatusId: string | 
 type OrderHistory = { historyId: string; fromStatus: OrderStatus | null; toStatus: OrderStatus; merchantStatusId: string | null; actorUserId: string | null; occurredAt: string; note: string | null };
 type MerchantStatus = { statusId: string; key: string; arabicLabel: string; englishLabel: string; phase: number; sortOrder: number; isActive: boolean; createdAt: string };
 type OrderPage = { page: number; pageSize: number; items: Order[] };
+const API = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 const statusLabels: Record<number, string> = { 1: "قيد الانتظار", 2: "تم التأكيد", 3: "قيد التجهيز", 4: "تم الشحن", 5: "تم التسليم" };
 const phaseLabels: Record<number, string> = statusLabels;
 const nextStatus: Partial<Record<OrderStatus, OrderStatus>> = { 1: 2, 2: 3, 3: 4, 4: 5 };
@@ -17,7 +18,7 @@ async function responseError(response: Response) {
   return data?.error ?? data?.title ?? "تعذر إكمال العملية. حاول مرة أخرى.";
 }
 async function csrfHeaders() {
-  const response = await fetch("/api/v1/auth/csrf", { credentials: "include" });
+  const response = await fetch(API + "/api/v1/auth/csrf", { credentials: "include" });
   if (!response.ok) throw new Error("تعذر الحصول على رمز حماية الطلب.");
   const data = await response.json();
   return { "Content-Type": "application/json", "X-CSRF-TOKEN": data.requestToken as string };
@@ -46,14 +47,14 @@ export default function OrdersWorkspace({ storeId }: { storeId: string }) {
   const [phase, setPhase] = useState("1");
   const [sortOrder, setSortOrder] = useState("0");
 
-  const base = "/api/v1/merchant/stores/" + storeId;
+  const base = API + "/api/v1/merchant/stores/" + storeId;
   const loadStatuses = useCallback(async () => {
     const response = await fetch(base + "/order-statuses/", { credentials: "include" });
     if (!response.ok) throw new Error(await responseError(response));
     setStatuses(await response.json());
   }, [base]);
 
-  const loadOrders = useCallback(async (targetPage = page, targetFilter = filter) => {
+  const loadOrders = useCallback(async (targetPage = 1, targetFilter = "") => {
     setLoading(true);
     setError("");
     try {
@@ -70,7 +71,7 @@ export default function OrdersWorkspace({ storeId }: { storeId: string }) {
     } finally {
       setLoading(false);
     }
-  }, [base, filter, page]);
+  }, [base]);
 
   useEffect(() => {
     void Promise.all([loadOrders(1, ""), loadStatuses()]).catch(cause => setError(cause instanceof Error ? cause.message : "تعذر تحميل بيانات الطلبات."));
