@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Matjari.Infrastructure.Persistence.Migrations.Generated;
 
-public sealed class OrderPermissions : Migration
+public sealed partial class OrderPermissions : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder) =>
         migrationBuilder.Sql(SqlMigrationResource.Read("Matjari.Infrastructure.Migrations.0013_order_permissions.sql"));
