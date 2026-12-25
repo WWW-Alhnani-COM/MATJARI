@@ -388,7 +388,7 @@ export default function App() {
                             </div>}
                           {selectedActivity && !selectedActivity.isSelectable && <p className="text-xs text-muted">اختر تصنيفاً فرعياً أو تخصصاً قابلاً للاختيار.</p>}
                           <button disabled={busy || activityLoading || !canSaveActivity} onClick={saveActivity} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy?"جارٍ الحفظ…":savedActivity?"تحديث النشاط":"حفظ النشاط والمتابعة"}</button>
-                        </div> : step.status!=="completed"&&step.stepKey!=="store_created"&&<div className="mt-3 matjari-balanced-actions"><button disabled={busy} onClick={()=>updateStep(step.stepKey,"in_progress")} className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-white disabled:opacity-50">متابعة الخطوة</button><button disabled={busy} onClick={()=>updateStep(step.stepKey,"deferred")} className="rounded-lg border border-line px-3 py-2 text-xs font-bold text-muted disabled:opacity-50">تأجيل</button></div>}
+                        </div> : step.status!=="completed"&&step.stepKey!=="store_created"&&<div className="mt-3 matjari-balanced-actions"><button disabled={busy} onClick={()=>updateStep(step.stepKey,"in_progress")} className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-white disabled:opacity-50">متابعة الخطوة</button>{!step.isRequired && <button disabled={busy} onClick={()=>updateStep(step.stepKey,"deferred")} className="rounded-lg border border-line px-3 py-2 text-xs font-bold text-muted disabled:opacity-50">تأجيل</button>}</div>}
                       </div>
                     </div>
                   </article>)}
