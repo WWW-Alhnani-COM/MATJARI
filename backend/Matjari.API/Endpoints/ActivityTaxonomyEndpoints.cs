@@ -35,13 +35,6 @@ public static class ActivityTaxonomyEndpoints
             .ToListAsync(cancellationToken);
 
         var active = all.Where(item => item.IsActive).ToDictionary(item => item.Id);
-        bool HasActiveAncestors(Guid? parentId)
-        {
-            if (parentId is null) return true;
-            if (!active.TryGetValue(parentId.Value, out var parent)) return false;
-            return HasActiveAncestors(parent.ParentId);
-        }
-
         var items = active.Values
             .Where(item => !mainOnly || item.ParentId is null)
             .OrderBy(item => item.Level)
