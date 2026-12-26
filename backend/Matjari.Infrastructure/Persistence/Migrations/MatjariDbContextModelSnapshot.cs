@@ -39,7 +39,7 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.Property<DateTimeOffset>("UpdatedAt").HasColumnName("updated_at").HasColumnType("timestamp with time zone");
             b.HasKey("StoreId", "Id");
             b.HasIndex("StoreId", "CreatedAt");
-            b.HasIndex("StoreId", "Status", "CreatedAt");
+            b.HasIndex("StoreId", "Status", "CreatedAt").IsDescending(false, false, true);
             b.HasIndex("StoreId", "MerchantStatusId").HasFilter("merchant_status_id IS NOT NULL");
             b.ToTable("orders");
         });
@@ -148,7 +148,7 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
             b.Property<DateTimeOffset>("ExpiresAt").HasColumnName("expires_at").HasColumnType("timestamp with time zone");
             b.HasKey("StoreId", "Id");
-            b.HasIndex("StoreId", "ConfigurationFingerprint", "ExpiresAt");
+            b.HasIndex("StoreId", "ConfigurationFingerprint", "ExpiresAt").IsDescending(false, false, true);
             b.ToTable("store_preview_sessions", t =>
             {
                 t.HasCheckConstraint("ck_store_preview_sessions_fingerprint", "configuration_fingerprint ~ '^[0-9a-f]{64}$'");
