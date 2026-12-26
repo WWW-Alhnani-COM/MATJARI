@@ -1,13 +1,15 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Matjari.Domain.Catalog;
 using Matjari.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Matjari.Infrastructure.Tenancy;
 
 /// <summary>
-/// Evaluates publication readiness from persisted store data. Onboarding checklist
-/// flags are intentionally not trusted as proof that a requirement has been met.
+/// Evaluates publication readiness from persisted store data. Merchant-controlled
+/// onboarding step flags are never treated as proof that a requirement is satisfied.
 /// </summary>
 public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExecutor)
 {
@@ -15,6 +17,58 @@ public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExec
         Guid userId, Guid storeId, CancellationToken cancellationToken = default) =>
         accessExecutor.ExecuteAsync(userId, storeId, "store.read",
             (db, ct) => BuildReadinessAsync(db, storeId, ct), cancellationToken);
+
+    public Task<StorePreviewResult?> GetPreviewAsync(
+        Guid userId, Guid storeId, CancellationToken cancellationToken = default) =>
+        accessExecutor.ExecuteAsync(userId, storeId, "store.read", async (db, ct) =>
+        {
+            var snapshot = await BuildPreviewSnapshotAsync(db, ct);
+            if (snapshot is null) return null;
+            var now = DateTimeOffset.UtcNow;
+            var session = await db.StorePreviewSessions.AsNoTracking()
+                .Where(item => item.ConfigurationFingerprint == snapshot.Fingerprint && item.ExpiresAt > now)
+                .OrderByDescending(item => item.CreatedAt)
+                .FirstOrDefaultAsync(ct);
+            return session is null ? null : ToPreviewResult(session, snapshot);
+        }, cancellationToken);
+
+    public Task<StorePreviewResult?> CreatePreviewAsync(
+        Guid userId, Guid storeId, string? correlationId, string? ipAddress,
+        string? userAgent, CancellationToken cancellationToken = default) =>
+        accessExecutor.ExecuteAsync(userId, storeId, "store.manage", async (db, ct) =>
+        {
+            var readiness = await BuildReadinessAsync(db, storeId, ct);
+            if (readiness is null) return null;
+            if (readiness.Checks.Any(check => check.Key != "preview" && !check.IsReady))
+                throw new StoreNotReadyException(readiness);
+
+            var snapshot = await BuildPreviewSnapshotAsync(db, ct);
+            if (snapshot is null) return null;
+
+            var now = DateTimeOffset.UtcNow;
+            var session = StorePreviewSession.Create(
+                Guid.NewGuid(), storeId, snapshot.Fingerprint, now, now.AddHours(24));
+            db.StorePreviewSessions.Add(session);
+
+            var step = await db.StoreOnboardingSteps.SingleOrDefaultAsync(
+                item => item.StepKey == "preview", ct);
+            if (step is null) throw new InvalidOperationException("The preview onboarding step is missing.");
+            step.MarkCompleted(now);
+
+            db.AuditEvents.Add(new AuditEvent(
+                Guid.NewGuid(), storeId, userId, "store.preview_created", "store_preview",
+                session.Id, now, correlationId, ipAddress, userAgent,
+                JsonSerializer.Serialize(new
+                {
+                    session.ConfigurationFingerprint,
+                    session.ExpiresAt,
+                    productCount = snapshot.Products.Count,
+                    contactMethodCount = snapshot.ContactMethods.Count,
+                    deliveryRegionCount = snapshot.DeliveryRegions.Count
+                })));
+            await db.SaveChangesAsync(ct);
+            return ToPreviewResult(session, snapshot);
+        }, cancellationToken);
 
     public Task<StorePublicationResult?> PublishAsync(
         Guid userId,
@@ -53,8 +107,7 @@ public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExec
         Guid storeId,
         CancellationToken cancellationToken)
     {
-        var store = await db.Stores.AsNoTracking()
-            .SingleOrDefaultAsync(cancellationToken);
+        var store = await db.Stores.AsNoTracking().SingleOrDefaultAsync(cancellationToken);
         if (store is null) return null;
 
         var activityReady = store.ActivityCategoryId is Guid activityId &&
@@ -102,6 +155,14 @@ public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExec
             }
         }
 
+        var previewSnapshot = await BuildPreviewSnapshotAsync(db, cancellationToken);
+        var now = DateTimeOffset.UtcNow;
+        var previewReady = previewSnapshot is not null &&
+            await db.StorePreviewSessions.AsNoTracking().AnyAsync(
+                session => session.ConfigurationFingerprint == previewSnapshot.Fingerprint &&
+                           session.ExpiresAt > now,
+                cancellationToken);
+
         var checks = new List<StorePublishReadinessCheck>
         {
             new("store_status", "Store status", store.Status == "draft",
@@ -119,8 +180,8 @@ public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExec
                 contactReady ? "At least one active customer contact method is saved." : "Add at least one active contact method."),
             new("delivery", "Delivery settings", deliveryReady,
                 deliveryReady ? "At least one active delivery region and fee is saved." : "Add at least one active delivery region and shipping fee."),
-            new("preview", "Store preview", false,
-                "A persisted preview validation workflow is not implemented yet.")
+            new("preview", "Store preview", previewReady,
+                previewReady ? "A current preview of the saved store configuration has been reviewed." : "Generate and review a preview after completing the other setup requirements.")
         };
 
         return new StorePublishReadiness(
@@ -130,6 +191,74 @@ public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExec
             store.Status == "draft" && checks.All(check => check.IsReady),
             checks);
     }
+
+    private static async Task<StorePreviewSnapshot?> BuildPreviewSnapshotAsync(
+        Matjari.Infrastructure.Persistence.MatjariDbContext db,
+        CancellationToken cancellationToken)
+    {
+        var store = await db.Stores.AsNoTracking().SingleOrDefaultAsync(cancellationToken);
+        if (store is null) return null;
+
+        var design = await db.StoreDesigns.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.StoreId == store.Id, cancellationToken);
+        var template = design is null ? null : await db.StoreTemplates.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.Id == design.TemplateId, cancellationToken);
+
+        var products = await db.Products.AsNoTracking()
+            .Where(item => item.Status == "active")
+            .OrderBy(item => item.Id)
+            .Select(item => new StorePreviewProduct(item.Id, item.Name, item.Price, item.Currency))
+            .ToListAsync(cancellationToken);
+        var contactMethods = await db.StoreContactMethods.AsNoTracking()
+            .Where(item => item.IsActive)
+            .OrderByDescending(item => item.IsPrimary).ThenBy(item => item.SortOrder).ThenBy(item => item.Id)
+            .Select(item => new StorePreviewContact(item.Id, item.MethodType, item.Label, item.Value, item.IsPrimary))
+            .ToListAsync(cancellationToken);
+        var deliveryRegions = await db.StoreDeliveryRegions.AsNoTracking()
+            .Where(item => item.IsActive)
+            .OrderBy(item => item.RegionKey)
+            .Select(item => new StorePreviewDelivery(item.Id, item.RegionKey, item.Name,
+                item.Fee, item.Currency, item.MinDays, item.MaxDays))
+            .ToListAsync(cancellationToken);
+
+        var fingerprintPayload = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            store.Id,
+            store.Slug,
+            store.Name,
+            store.Description,
+            store.DefaultCurrency,
+            store.DefaultLocale,
+            store.ActivityCategoryId,
+            template = template is null ? null : new
+            {
+                template.Id,
+                template.Key,
+                template.DefinitionJson,
+                template.UpdatedAt
+            },
+            design = design is null ? null : new
+            {
+                design.TemplateId,
+                design.ActivityProfileKey,
+                design.DesignConfigJson,
+                design.Version,
+                design.UpdatedAt
+            },
+            products,
+            contactMethods,
+            deliveryRegions
+        });
+        var fingerprint = Convert.ToHexString(SHA256.HashData(fingerprintPayload)).ToLowerInvariant();
+        return new StorePreviewSnapshot(fingerprint, store.Name, store.Slug, template?.Key,
+            products, contactMethods, deliveryRegions);
+    }
+
+    private static StorePreviewResult ToPreviewResult(
+        StorePreviewSession session, StorePreviewSnapshot snapshot) =>
+        new(session.Id, snapshot.StoreName, snapshot.StoreSlug, snapshot.TemplateKey,
+            session.ConfigurationFingerprint, session.CreatedAt, session.ExpiresAt,
+            snapshot.Products, snapshot.ContactMethods, snapshot.DeliveryRegions);
 }
 
 public sealed record StorePublishReadiness(
@@ -157,3 +286,20 @@ public sealed record StorePublicationResult(
     string Status,
     DateTimeOffset PublishedAt,
     IReadOnlyList<StorePublishReadinessCheck> Checks);
+
+public sealed record StorePreviewProduct(Guid ProductId, string Name, decimal Price, string Currency);
+public sealed record StorePreviewContact(Guid ContactMethodId, string MethodType, string Label, string Value, bool IsPrimary);
+public sealed record StorePreviewDelivery(Guid DeliveryRegionId, string RegionKey, string Name,
+    decimal Fee, string Currency, short MinDays, short MaxDays);
+public sealed record StorePreviewResult(
+    Guid PreviewId, string StoreName, string StoreSlug, string? TemplateKey,
+    string ConfigurationFingerprint, DateTimeOffset CreatedAt, DateTimeOffset ExpiresAt,
+    IReadOnlyList<StorePreviewProduct> Products,
+    IReadOnlyList<StorePreviewContact> ContactMethods,
+    IReadOnlyList<StorePreviewDelivery> DeliveryRegions);
+
+internal sealed record StorePreviewSnapshot(
+    string Fingerprint, string StoreName, string StoreSlug, string? TemplateKey,
+    IReadOnlyList<StorePreviewProduct> Products,
+    IReadOnlyList<StorePreviewContact> ContactMethods,
+    IReadOnlyList<StorePreviewDelivery> DeliveryRegions);
