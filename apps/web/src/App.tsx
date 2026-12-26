@@ -114,6 +114,10 @@ export default function App() {
     window.addEventListener("popstate", syncWorkspaceRoute);
     return () => window.removeEventListener("popstate", syncWorkspaceRoute);
   }, []);
+  useEffect(() => {
+    if (workspaceView !== "setup" || !workspaceActiveStep) return;
+    document.getElementById("workspace-step-" + workspaceActiveStep)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [workspaceView, workspaceActiveStep]);
 
   const loadProgress = useCallback(async (storeId: string) => {
     const response = await fetch(`${API}/api/v1/merchant/stores/${storeId}/onboarding`, { credentials: "include" });
