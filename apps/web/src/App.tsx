@@ -201,7 +201,7 @@ export default function App() {
     const requestId = ++activityRequestId.current;
     setActivityLoading(true); setActivityError("");
     try {
-      const response = await fetch(`${API}/api/v1/catalog/activities?locale=${locale}`);
+      const response = await fetch(`${API}/api/v1/catalog/activities?locale=${locale}&scope=main`);
       if (!response.ok) throw new Error(await readError(response));
       const catalog = await response.json() as { items: ActivityOption[] };
       if (requestId === activityRequestId.current) setActivities(catalog.items ?? []);
