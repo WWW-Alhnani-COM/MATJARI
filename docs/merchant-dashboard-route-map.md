@@ -85,3 +85,15 @@ The merchant store-design and template routes now open the dedicated UI workspac
 - Preview: a local responsive mockup that reflects the current editor state without reading or changing the published storefront.
 
 This workspace is intentionally local-first. The verified store setup flow already manages identity, template design configuration, preview generation, and publication readiness. The new workspace does not replace those flows or write to their endpoints. Save, upload, template activation, and publish actions remain unavailable until a single verified design contract is defined and tested. The saved onboarding design and the existing preview remain the source of truth.
+
+
+## Shipping and contact workspaces
+
+The routes `/merchant/shipping` and `/merchant/settings/contact` now render the dedicated `apps/web/src/MerchantShippingContactWorkspace.tsx` workspace.
+
+- Shipping reads the store's existing delivery-region collection and supports creating a region using the same verified POST contract already used by onboarding: `regionKey`, `name`, `fee`, `currency`, `minDays`, and `maxDays`.
+- Contact management reads the existing contact-method collection and supports adding a method using the verified POST contract: `methodType`, `label`, `value`, `sortOrder`, and `isPrimary`.
+- Both forms use the existing CSRF token endpoint and refresh the canonical store data after a successful API response.
+- Existing onboarding forms and publication-readiness checks remain unchanged.
+
+The UI does not claim support for editing, deleting, activating/deactivating existing records, assigning delivery coverage by city hierarchy, delivery-provider integrations, shipment tracking, or delivery pricing rules beyond the currently modeled flat regional fee and estimated day range. Those require verified API contracts before being exposed as working actions. The current delivery-region currency behavior follows the existing onboarding contract (YER).
