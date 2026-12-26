@@ -12,6 +12,7 @@ type ActivityOption = { id: string; parentId: string | null; key: string; level:
 type SelectedActivity = { activityCategoryId: string; key: string; level: number; nameAr: string; nameEn: string; isActive: boolean };
 type StoreIdentity = { storeId: string; name: string; description: string | null };
 type PublishReadiness = { storeId: string; storeStatus: string; storeSlug: string; canPublish: boolean; checks: { key: string; label: string; isReady: boolean; message: string }[] };
+type StoreProduct = { productId: string; slug: string; name: string; description: string | null; price: number; compareAtPrice: number | null; currency: string; sku: string | null; attributes: Record<string, unknown>; status: string };
 type TemplateDesign = { templateKey: string; nameAr: string; nameEn: string; activityProfileKey: string; version: number; templateDefinition: { baseSections: string[]; sections: { key: string; labelAr: string; labelEn: string }[]; activityProfiles: Record<string, { sections: string[] }> }; designConfig: Record<string, unknown> };
 const API = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 const labels: Record<string, string> = {
@@ -52,6 +53,10 @@ export default function App() {
   const [store, setStore] = useState<StoreCreated | null>(null);
   const [progress, setProgress] = useState<OnboardingProgress | null>(null);
   const [publishReadiness, setPublishReadiness] = useState<PublishReadiness | null>(null);
+  const [products, setProducts] = useState<StoreProduct[]>([]);
+  const [productName, setProductName] = useState("");
+  const [productSlug, setProductSlug] = useState("");
+  const [productPrice, setProductPrice] = useState("");
   const [activities, setActivities] = useState<ActivityOption[]>([]);
   const [selectedActivityId, setSelectedActivityId] = useState("");
   const [savedActivity, setSavedActivity] = useState<SelectedActivity | null>(null);
@@ -86,20 +91,23 @@ export default function App() {
   }, []);
 
   const restoreStore = useCallback(async (storeId: string) => {
-    const [overviewResponse, progressResponse, activityResponse, identityResponse, designResponse, readinessResponse] = await Promise.all([
+    const [overviewResponse, progressResponse, activityResponse, identityResponse, designResponse, readinessResponse, productsResponse] = await Promise.all([
       fetch(`${API}/api/v1/merchant/stores/${storeId}/overview`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/onboarding`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/activity`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/identity`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/design`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/publish-readiness`, { credentials: "include" }),
+      fetch(`${API}/api/v1/merchant/stores/${storeId}/products`, { credentials: "include" }),
     ]);
     if (!overviewResponse.ok) throw new Error(await readError(overviewResponse));
     if (!progressResponse.ok) throw new Error(await readError(progressResponse));
     if (!identityResponse.ok) throw new Error(await readError(identityResponse));
     if (!readinessResponse.ok) throw new Error(await readError(readinessResponse));
+    if (!productsResponse.ok) throw new Error(await readError(productsResponse));
     setStore(await overviewResponse.json());
     setPublishReadiness(await readinessResponse.json());
+    setProducts(await productsResponse.json());
     setProgress(await progressResponse.json());
     const identity: StoreIdentity = await identityResponse.json();
     setIdentityName(identity.name);
@@ -265,6 +273,29 @@ export default function App() {
     finally { setBusy(false); }
   };
 
+  const createFirstProduct = async () => {
+    if (!store) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`${API}/api/v1/merchant/stores/${store.storeId}/products`, {
+        method: "POST", credentials: "include", headers: await csrfHeaders(),
+        body: JSON.stringify({
+          slug: productSlug,
+          name: productName,
+          price: Number(productPrice),
+          currency: "YER",
+          status: "active",
+          attributes: {},
+        }),
+      });
+      if (!response.ok) throw new Error(await readError(response));
+      setProductName(""); setProductSlug(""); setProductPrice("");
+      await restoreStore(store.storeId);
+      setNotice("تم حفظ المنتج الأول وتفعيل خطوة المنتجات.");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ المنتج."); }
+    finally { setBusy(false); }
+  };
+
   const publishStore = async () => {
     if (!store) return;
     setBusy(true); setError(""); setNotice("");
@@ -293,7 +324,7 @@ export default function App() {
     try {
       const response = await fetch(`${API}/api/v1/auth/logout`, { method: "POST", credentials: "include", headers: await csrfHeaders() });
       if (!response.ok) throw new Error(await readError(response));
-      setUser(null); setStore(null); setProgress(null); setPublishReadiness(null); setNotice("تم تسجيل الخروج.");
+      setUser(null); setStore(null); setProgress(null); setPublishReadiness(null); setProducts([]); setNotice("تم تسجيل الخروج.");
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر تسجيل الخروج."); }
     finally { setBusy(false); }
   };
@@ -389,7 +420,21 @@ export default function App() {
                     <div className="flex items-start gap-3">
                       <span className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-black ${step.status==="completed"?"bg-green-50 text-green-700":"bg-surface text-muted"}`}>{step.status==="completed"?"✓":String(index+1).padStart(2,"0")}</span>
                       <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-extrabold">{labels[step.stepKey] ?? step.stepKey}</h3><span className="rounded-full bg-surface px-2.5 py-1 text-[11px] font-bold text-muted">{step.status==="completed"?"مكتملة":step.status==="in_progress"?"قيد التنفيذ":step.status==="deferred"?"مؤجلة":"لم تبدأ"}</span>{step.isRequired&&<span className="text-[11px] text-muted">مطلوبة</span>}</div><p className="mt-1 text-sm leading-6 text-muted">{descriptions[step.stepKey] ?? "أكمل هذه الخطوة لتجهيز متجرك."}</p>
-                        {step.stepKey==="store_identity" ? <div className="mt-4 space-y-3">
+                        {step.stepKey==="first_product" ? <div className="mt-4 space-y-3">
+                          <div className="grid gap-3 sm:grid-cols-3">
+                            <label className="block text-xs font-bold">اسم المنتج
+                              <input value={productName} onChange={e=>setProductName(e.target.value)} maxLength={160} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" placeholder="مثال: قميص قطني" />
+                            </label>
+                            <label className="block text-xs font-bold">رابط المنتج
+                              <input dir="ltr" value={productSlug} onChange={e=>setProductSlug(e.target.value)} maxLength={120} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" placeholder="cotton-shirt" />
+                            </label>
+                            <label className="block text-xs font-bold">السعر (YER)
+                              <input dir="ltr" type="number" min="0" step="0.01" value={productPrice} onChange={e=>setProductPrice(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" placeholder="1500" />
+                            </label>
+                          </div>
+                          <button type="button" disabled={busy || productName.trim().length<2 || productSlug.trim().length<2 || productPrice==="" || !Number.isFinite(Number(productPrice)) || Number(productPrice)<0} onClick={createFirstProduct} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy ? "جارٍ حفظ المنتج…" : "حفظ المنتج الأول"}</button>
+                          {products.length>0 && <div className="rounded-xl bg-surface p-3"><p className="text-xs font-bold">المنتجات المسجلة ({products.length})</p><div className="mt-2 space-y-2">{products.slice(0,5).map(product=><div key={product.productId} className="flex items-center justify-between gap-3 text-sm"><span className="font-semibold">{product.name}</span><span className="text-xs text-muted">{product.price} {product.currency} · {product.status==="active"?"نشط":"مسودة"}</span></div>)}</div></div>}
+                        </div> : step.stepKey==="store_identity" ? <div className="mt-4 space-y-3">
                           <label htmlFor="store-identity-name" className="block text-xs font-bold">اسم المتجر</label>
                           <input id="store-identity-name" required minLength={2} maxLength={160} value={identityName} onChange={e=>setIdentityName(e.target.value)} className="w-full rounded-xl border border-line px-3 py-3 text-sm outline-none focus:border-primary" />
                           <label htmlFor="store-identity-description" className="block text-xs font-bold">وصف المتجر (اختياري)</label>
