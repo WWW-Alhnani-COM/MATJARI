@@ -182,8 +182,8 @@ export default function StorefrontPreview(props: Props) {
         return (
           <section key={key} id="store-products" className="space-y-5">
             <div className="flex items-end justify-between gap-3">
-              <div><p className="text-xs font-bold" style={{ color: "var(--store-accent)" }}>تسوق الآن</p><h3 className="mt-1 text-2xl font-black">{sectionTitles[key]}</h3></div>
-              <span className="text-xs text-neutral-500">{products.length} منتجات</span>
+              <div><p className="text-xs font-bold" style={{ color: "var(--store-accent)" }}>تسوق الآن</p><h3 className="mt-1 text-2xl font-black">{["best-sellers", "new-arrivals", "fresh-products", "gift-collections", "sports-collections", "room-inspiration", "skincare-routine"].includes(key) ? "منتجات المتجر" : sectionTitles[key]}</h3></div>
+              <span className="text-xs text-neutral-500">{products.length} منتجات نشطة</span>
             </div>
             {products.length === 0 ? <p className="rounded-xl bg-neutral-50 p-6 text-center text-sm text-neutral-500">لا توجد منتجات منشورة حالياً.</p> :
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -269,7 +269,7 @@ export default function StorefrontPreview(props: Props) {
           <span className="truncate text-lg font-black">{storeName}</span>
         </div>
         <nav className="hidden items-center gap-5 text-xs font-semibold text-neutral-600 sm:flex" aria-label="روابط أقسام المتجر">
-          {sections.filter(key => ["products", "featured_products", "about", "contact", "delivery"].includes(key)).map(key => <a key={key} href={key === "featured_products" ? "#store-products" : `#store-${key}`}>{sectionTitles[key]}</a>)}
+          {sections.filter(key => ["products", "featured_products", "featured-products", "new-arrivals", "about", "contact", "delivery"].includes(key)).map(key => <a key={key} href={["featured_products", "featured-products", "new-arrivals"].includes(key) ? "#store-products" : `#store-${key}`}>{sectionTitles[key]}</a>)}
         </nav>
         {contacts[0] && <a href={contactHref(contacts[0])} target={contacts[0].methodType === "email" || contacts[0].methodType === "phone" ? undefined : "_blank"} rel="noreferrer" className="rounded-lg px-4 py-2 text-xs font-bold text-white" style={{ backgroundColor: "var(--store-accent)" }}>تواصل معنا</a>}
       </div>
