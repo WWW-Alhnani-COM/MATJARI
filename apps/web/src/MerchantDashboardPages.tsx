@@ -72,11 +72,11 @@ export function MerchantOverview({ storeId, storeName, storeStatus, progressPerc
   const refresh = useCallback(async () => {
     setLoading(true);
     setError("");
-    const [productsResponse, ordersResponse] = await Promise.all([
-      fetch(API + "/api/v1/merchant/stores/" + storeId + "/products", { credentials: "include" }),
-      fetch(API + "/api/v1/merchant/stores/" + storeId + "/orders/?page=1&pageSize=5", { credentials: "include" }),
-    ]);
     try {
+      const [productsResponse, ordersResponse] = await Promise.all([
+        fetch(API + "/api/v1/merchant/stores/" + storeId + "/products", { credentials: "include" }),
+        fetch(API + "/api/v1/merchant/stores/" + storeId + "/orders/?page=1&pageSize=5", { credentials: "include" }),
+      ]);
       if (!productsResponse.ok) throw new Error(await apiError(productsResponse));
       if (!ordersResponse.ok) throw new Error(await apiError(ordersResponse));
       const productItems: Product[] = await productsResponse.json();
@@ -242,13 +242,12 @@ export function MerchantProductsWorkspace({ storeId }: { storeId: string }) {
         currency: "YER",
         sku: sku.trim() || null,
         attributes: {},
-        status,
       };
       const response = await fetch(editingId ? base + "/" + editingId : base, {
         method: editingId ? "PUT" : "POST",
         credentials: "include",
         headers: await csrfHeaders(),
-        body: JSON.stringify(payload),
+        body: JSON.stringify(editingId ? payload : { ...payload, status }),
       });
       if (!response.ok) throw new Error(await apiError(response));
       await refresh();
