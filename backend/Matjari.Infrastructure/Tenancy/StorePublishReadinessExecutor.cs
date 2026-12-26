@@ -89,6 +89,11 @@ public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExec
 
             var now = DateTimeOffset.UtcNow;
             store.MarkPublished();
+            var publishStep = await db.StoreOnboardingSteps.SingleOrDefaultAsync(
+                item => item.StepKey == "publish", ct);
+            if (publishStep is null)
+                throw new InvalidOperationException("The publish onboarding step is missing.");
+            publishStep.MarkCompleted(now);
             db.AuditEvents.Add(new AuditEvent(
                 Guid.NewGuid(), storeId, userId, "store.published", "store", storeId,
                 now, correlationId, ipAddress, userAgent,
