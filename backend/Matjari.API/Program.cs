@@ -104,8 +104,33 @@ app.Use(async (context, next) =>
     {
         var antiforgery = context.RequestServices.GetRequiredService<IAntiforgery>();
         try { await antiforgery.ValidateRequestAsync(context); }
-        catch (AntiforgeryValidationException)
+        catch (AntiforgeryValidationException exception)
         {
+            // Log only presence/metadata. Never log request tokens, cookie values, or request bodies.
+            var logger = context.RequestServices.GetRequiredService<ILoggerFactory>()
+                .CreateLogger("Matjari.Antiforgery");
+            var antiforgeryCookieName = context.RequestServices
+                .GetRequiredService<Microsoft.Extensions.Options.IOptions<AntiforgeryOptions>>()
+                .Value.Cookie.Name;
+            var hasAntiforgeryCookie = !string.IsNullOrWhiteSpace(antiforgeryCookieName) &&
+                context.Request.Cookies.ContainsKey(antiforgeryCookieName);
+            var hasRequestTokenHeader = context.Request.Headers.TryGetValue(AuthCookieDefaults.CsrfHeaderName, out var requestTokenHeader) &&
+                !string.IsNullOrWhiteSpace(requestTokenHeader.ToString());
+            var origin = context.Request.Headers["Origin"].ToString();
+            var originHost = Uri.TryCreate(origin, UriKind.Absolute, out var parsedOrigin)
+                ? parsedOrigin.Host
+                : "(missing-or-invalid)";
+            logger.LogWarning(
+                "Antiforgery validation failed. TraceId={TraceId} Method={Method} Path={Path} OriginHost={OriginHost} RequestTokenHeaderPresent={RequestTokenHeaderPresent} AntiforgeryCookiePresent={AntiforgeryCookiePresent} ExceptionType={ExceptionType} FailureReason={FailureReason}",
+                context.TraceIdentifier,
+                context.Request.Method,
+                context.Request.Path,
+                originHost,
+                hasRequestTokenHeader,
+                hasAntiforgeryCookie,
+                exception.GetType().Name,
+                exception.Message);
+
             context.Response.StatusCode = StatusCodes.Status400BadRequest;
             await context.Response.WriteAsJsonAsync(new
             {
