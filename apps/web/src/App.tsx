@@ -222,7 +222,7 @@ export default function App() {
 
   const primaryActivities = activities.filter(item => item.level === 1 && item.parentId === null);
   const selectedActivity = activities.find(item => item.id === selectedActivityId);
-  const canSaveActivity = Boolean(selectedActivity?.isActive && selectedActivity.level === 1 && selectedActivity.parentId === null);
+  const canSaveActivity = Boolean(selectedActivity?.isSelectable && selectedActivity.level === 1 && selectedActivity.parentId === null);
 
   useEffect(() => {
     let active = true;
