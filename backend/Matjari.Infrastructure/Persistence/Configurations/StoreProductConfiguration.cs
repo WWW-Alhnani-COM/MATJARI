@@ -34,7 +34,7 @@ internal sealed class StoreProductConfiguration : IEntityTypeConfiguration<Store
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").IsRequired();
         builder.HasIndex(x => new { x.StoreId, x.Slug }).IsUnique();
         builder.HasIndex(x => new { x.StoreId, x.Sku }).IsUnique().HasFilter("sku IS NOT NULL");
-        builder.HasIndex(x => new { x.StoreId, x.Status, x.CreatedAt });
+        builder.HasIndex(x => new { x.StoreId, x.Status, x.CreatedAt }).IsDescending(false, false, true);
         builder.HasOne<Store>().WithMany().HasForeignKey(x => x.StoreId).OnDelete(DeleteBehavior.Restrict);
     }
 }
