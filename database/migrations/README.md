@@ -66,3 +66,11 @@ The application role is a non-login group role with no superuser, CREATEDB, CREA
 - Adds a tenant-scoped product catalogue with bounded pricing, optional SKU, currency, publication status, and JSONB attributes for activity-specific product data.
 - Product rows use a composite `(store_id, id)` key, tenant-scoped unique slug/SKU indexes, forced RLS, and no runtime hard-delete grant.
 - This migration is required before deploying the product API or using products as a publication-readiness signal.
+
+# Migration 0015 — Store contact and delivery settings
+- Up: `0015_store_contact_delivery.sql`
+- Down: `0015_store_contact_delivery.down.sql`
+- Applied by EF migration `20261226150000_StoreContactDelivery`.
+- Adds tenant-scoped contact channels (WhatsApp, phone, email and social profiles) and merchant-managed delivery regions with per-region fees and delivery estimates.
+- Both tables use composite tenant keys, forced RLS and runtime SELECT/INSERT/UPDATE grants only. Contact primary selection is protected by a partial unique index; delivery regions are unique by tenant and region key.
+- This migration is required before deploying the contact and delivery onboarding APIs.
