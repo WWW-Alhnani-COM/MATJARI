@@ -81,7 +81,7 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.HasKey("StoreId", "Id");
             b.HasIndex("StoreId", "Slug").IsUnique();
             b.HasIndex("StoreId", "Sku").IsUnique().HasFilter("sku IS NOT NULL");
-            b.HasIndex("StoreId", "Status", "CreatedAt");
+            b.HasIndex("StoreId", "Status", "CreatedAt").IsDescending(false, false, true);
             b.ToTable("products", t =>
             {
                 t.HasCheckConstraint("ck_products_slug_lowercase", "slug = lower(slug)");
