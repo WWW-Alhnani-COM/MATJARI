@@ -45,7 +45,7 @@ export default function MerchantSettingsNotificationsWorkspace(props: Props) {
     event.preventDefault();
     void onSaveIdentity();
   };
-  const submitVisual = (event: ChangeEvent<HTMLFormElement> | React.FormEvent<HTMLFormElement>) => {
+  const submitVisual = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     void onSaveVisualIdentity();
   };
