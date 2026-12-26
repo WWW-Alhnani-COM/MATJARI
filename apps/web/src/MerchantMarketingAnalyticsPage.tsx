@@ -65,8 +65,8 @@ function CampaignWorkspace({ route }: Props) {
 function AnalyticsWorkspace({ route }: Props) {
   const [period, setPeriod] = useState("30");
   const [compare, setCompare] = useState(false);
-  const [tab, setTab] = useState("sales");
-  const sections = [{id:"sales",label:"المبيعات"},{id:"orders",label:"الطلبات"},{id:"products",label:"المنتجات"},{id:"conversion",label:"التحويل"},{id:"channels",label:"القنوات"}];
+  const [tab, setTab] = useState<"sales" | "orders" | "products" | "conversion" | "channels">("sales");
+  const sections = [{id:"sales",label:"المبيعات"},{id:"orders",label:"الطلبات"},{id:"products",label:"المنتجات"},{id:"conversion",label:"التحويل"},{id:"channels",label:"القنوات"}] as const;
   const details = useMemo(() => ({
     sales: { title: "اتجاه المبيعات", description: "يتطلب احتساب المبيعات بيانات إجمالي الطلب والعملة والخصومات والمرتجعات وحالة التسوية." },
     orders: { title: "تحليل الطلبات", description: "يتطلب قياس الطلبات تعريف حالات الطلب النهائية وربطها بقيم الطلب وبنوده." },
