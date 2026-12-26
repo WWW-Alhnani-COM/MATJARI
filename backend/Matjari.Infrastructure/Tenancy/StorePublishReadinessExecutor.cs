@@ -203,7 +203,7 @@ public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExec
         var products = await db.Products.AsNoTracking()
             .Where(item => item.Status == "active")
             .OrderBy(item => item.Id)
-            .Select(item => new StorePreviewProduct(item.Id, item.Name, item.Price, item.Currency))
+            .Select(item => new StorePreviewProduct(item.Id, item.Slug, item.Name, item.Description, item.Price, item.Currency, item.AttributesJson))
             .ToListAsync(cancellationToken);
         var contactMethods = await db.StoreContactMethods.AsNoTracking()
             .Where(item => item.IsActive)
@@ -283,7 +283,7 @@ public sealed record StorePublicationResult(
     DateTimeOffset PublishedAt,
     IReadOnlyList<StorePublishReadinessCheck> Checks);
 
-public sealed record StorePreviewProduct(Guid ProductId, string Name, decimal Price, string Currency);
+public sealed record StorePreviewProduct(Guid ProductId, string Slug, string Name, string? Description, decimal Price, string Currency, string AttributesJson);
 public sealed record StorePreviewContact(Guid ContactMethodId, string MethodType, string Label, string Value, bool IsPrimary);
 public sealed record StorePreviewDelivery(Guid DeliveryRegionId, string RegionKey, string Name,
     decimal Fee, string Currency, short MinDays, short MaxDays);
