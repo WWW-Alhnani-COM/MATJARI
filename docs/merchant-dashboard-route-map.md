@@ -28,9 +28,9 @@ This document defines the first UI-first navigation contract for the MATJARI mer
 
 ## Route implementation status
 
-The canonical route definitions live in `apps/web/src/MerchantRoutes.ts`.
+The canonical route definitions live in `apps/web/src/MerchantRoutes.ts`. `apps/web/src/MerchantRoutePage.tsx` provides consistent UI-first page shells, and `App.tsx` resolves registered paths and builds grouped sidebar navigation from the registry.
 
-- `existing`: destination already has a working page or established flow in the current frontend.
+- `existing`: destination already has a working page or established flow in the current frontend. The setup page remains the canonical home for the current onboarding, identity, template, contact, delivery, and publication steps.
 - `ui-first`: destination is registered for the staged UI rollout; backend support must be checked before wiring actions or showing live data.
 
 ## Implementation sequence
