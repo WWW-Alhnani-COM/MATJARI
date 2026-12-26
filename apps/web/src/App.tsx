@@ -69,6 +69,11 @@ export default function App() {
   const [deliveryFee, setDeliveryFee] = useState("");
   const [deliveryMinDays, setDeliveryMinDays] = useState("1");
   const [deliveryMaxDays, setDeliveryMaxDays] = useState("3");
+  const [brandColor, setBrandColor] = useState("#111111");
+  const [accentColor, setAccentColor] = useState("#D11A32");
+  const [fontFamily, setFontFamily] = useState("Cairo");
+  const [logoUrl, setLogoUrl] = useState("");
+  const [coverImageUrl, setCoverImageUrl] = useState("");
   const [activities, setActivities] = useState<ActivityOption[]>([]);
   const [selectedActivityId, setSelectedActivityId] = useState("");
   const [savedActivity, setSavedActivity] = useState<SelectedActivity | null>(null);
@@ -133,7 +138,14 @@ export default function App() {
     if (designResponse.status === 204) setTemplateDesign(null);
     else {
       if (!designResponse.ok) throw new Error(await readError(designResponse));
-      setTemplateDesign(await designResponse.json());
+      const design: TemplateDesign = await designResponse.json();
+      setTemplateDesign(design);
+      const overrides = (design.designConfig?.overrides ?? {}) as Record<string, string | undefined>;
+      setBrandColor(overrides.brandColor ?? "#111111");
+      setAccentColor(overrides.accentColor ?? "#D11A32");
+      setFontFamily(overrides.fontFamily ?? "Cairo");
+      setLogoUrl(overrides.logoUrl ?? "");
+      setCoverImageUrl(overrides.coverImageUrl ?? "");
     }
     if (activityResponse.status === 204) {
       setSavedActivity(null);
@@ -288,6 +300,21 @@ export default function App() {
       await restoreStore(store.storeId);
       setNotice("تم حفظ النشاط التجاري وتجهيز القالب الذكي المناسب.");
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ النشاط التجاري."); }
+    finally { setBusy(false); }
+  };
+
+  const saveVisualIdentity = async () => {
+    if (!store) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`${API}/api/v1/merchant/stores/${store.storeId}/design/visual-identity`, {
+        method: "PUT", credentials: "include", headers: await csrfHeaders(),
+        body: JSON.stringify({ brandColor, accentColor, fontFamily, logoUrl: logoUrl || null, coverImageUrl: coverImageUrl || null }),
+      });
+      if (!response.ok) throw new Error(await readError(response));
+      await restoreStore(store.storeId);
+      setNotice("تم حفظ الهوية البصرية والتحقق من ألوان المتجر.");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ الهوية البصرية."); }
     finally { setBusy(false); }
   };
 
@@ -483,7 +510,29 @@ export default function App() {
                     <div className="flex items-start gap-3">
                       <span className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-black ${step.status==="completed"?"bg-green-50 text-green-700":"bg-surface text-muted"}`}>{step.status==="completed"?"✓":String(index+1).padStart(2,"0")}</span>
                       <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-extrabold">{labels[step.stepKey] ?? step.stepKey}</h3><span className="rounded-full bg-surface px-2.5 py-1 text-[11px] font-bold text-muted">{step.status==="completed"?"مكتملة":step.status==="in_progress"?"قيد التنفيذ":step.status==="deferred"?"مؤجلة":"لم تبدأ"}</span>{step.isRequired&&<span className="text-[11px] text-muted">مطلوبة</span>}</div><p className="mt-1 text-sm leading-6 text-muted">{descriptions[step.stepKey] ?? "أكمل هذه الخطوة لتجهيز متجرك."}</p>
-                        {step.stepKey==="contact" ? <div className="mt-4 space-y-3">
+                        {step.stepKey==="visual_identity" ? <div className="mt-4 space-y-3">
+                          <div className="grid gap-3 sm:grid-cols-2">
+                            <label className="flex items-center justify-between gap-3 rounded-xl border border-line p-3 text-xs font-bold">اللون الأساسي
+                              <input type="color" value={brandColor} onChange={e=>setBrandColor(e.target.value.toUpperCase())} className="h-10 w-14 cursor-pointer rounded-lg border-0 bg-transparent p-0" />
+                            </label>
+                            <label className="flex items-center justify-between gap-3 rounded-xl border border-line p-3 text-xs font-bold">اللون المساعد
+                              <input type="color" value={accentColor} onChange={e=>setAccentColor(e.target.value.toUpperCase())} className="h-10 w-14 cursor-pointer rounded-lg border-0 bg-transparent p-0" />
+                            </label>
+                            <label className="block text-xs font-bold">الخط
+                              <select value={fontFamily} onChange={e=>setFontFamily(e.target.value)} className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-3 text-sm font-normal">
+                                <option value="Cairo">Cairo</option><option value="Tajawal">Tajawal</option><option value="IBM Plex Sans Arabic">IBM Plex Sans Arabic</option><option value="Inter">Inter</option>
+                              </select>
+                            </label>
+                            <label className="block text-xs font-bold">رابط الشعار (اختياري)
+                              <input dir="ltr" type="url" value={logoUrl} onChange={e=>setLogoUrl(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" placeholder="https://…" />
+                            </label>
+                            <label className="block text-xs font-bold sm:col-span-2">رابط صورة الغلاف (اختياري)
+                              <input dir="ltr" type="url" value={coverImageUrl} onChange={e=>setCoverImageUrl(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" placeholder="https://…" />
+                            </label>
+                          </div>
+                          <div className="flex items-center gap-2 rounded-xl bg-surface p-3"><span className="h-8 w-8 rounded-lg" style={{backgroundColor:brandColor}}/><span className="h-8 w-8 rounded-lg" style={{backgroundColor:accentColor}}/><span className="text-xs text-muted">معاينة ألوان الهوية</span></div>
+                          <button type="button" disabled={busy} onClick={saveVisualIdentity} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy ? "جارٍ الحفظ…" : "حفظ الهوية البصرية"}</button>
+                        </div> : step.stepKey==="contact" ? <div className="mt-4 space-y-3">
                           <div className="grid gap-3 sm:grid-cols-3">
                             <label className="block text-xs font-bold">نوع التواصل
                               <select value={contactType} onChange={e=>{setContactType(e.target.value);setContactLabel(e.target.value==="whatsapp"?"واتساب":e.target.value==="phone"?"هاتف":e.target.value==="email"?"البريد الإلكتروني":"حساب اجتماعي");}} className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-3 text-sm font-normal">
