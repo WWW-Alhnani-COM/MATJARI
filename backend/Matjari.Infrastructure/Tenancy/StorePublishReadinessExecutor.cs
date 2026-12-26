@@ -15,7 +15,7 @@ public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExec
         accessExecutor.ExecuteAsync(userId, storeId, "store.read",
             (db, ct) => BuildReadinessAsync(db, storeId, ct), cancellationToken);
 
-    public Task<StorePublishReadiness?> PublishAsync(
+    public Task<StorePublicationResult?> PublishAsync(
         Guid userId,
         Guid storeId,
         string? correlationId,
@@ -24,6 +24,10 @@ public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExec
         CancellationToken cancellationToken = default) =>
         accessExecutor.ExecuteAsync(userId, storeId, "store.manage", async (db, ct) =>
         {
+            // Serialize publication attempts for the same store inside this transaction.
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT pg_advisory_xact_lock(hashtextextended({storeId.ToString()}, 0))", ct);
+
             var store = await db.Stores.SingleOrDefaultAsync(ct);
             if (store is null) return null;
 
@@ -39,7 +43,7 @@ public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExec
                 JsonSerializer.Serialize(new { previousStatus = "draft", status = "active" })));
             await db.SaveChangesAsync(ct);
 
-            return await BuildReadinessAsync(db, storeId, ct);
+            return new StorePublicationResult(storeId, store.Slug, store.Status, now, readiness.Checks);
         }, cancellationToken);
 
     private static async Task<StorePublishReadiness?> BuildReadinessAsync(
@@ -136,3 +140,10 @@ public sealed class StoreNotReadyException(StorePublishReadiness readiness)
 {
     public StorePublishReadiness Readiness { get; } = readiness;
 }
+
+public sealed record StorePublicationResult(
+    Guid StoreId,
+    string StoreSlug,
+    string Status,
+    DateTimeOffset PublishedAt,
+    IReadOnlyList<StorePublishReadinessCheck> Checks);
