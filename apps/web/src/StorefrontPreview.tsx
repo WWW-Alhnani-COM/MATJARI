@@ -132,12 +132,25 @@ export default function StorefrontPreview(props: Props) {
     "--store-brand": brandColor,
     "--store-accent": accentColor,
     "--store-font": fontFamily,
+    fontFamily,
   } as CSSProperties;
 
   const renderSection = (key: string) => {
     switch (key) {
+      case "announcement":
+        return <div key={key} className="rounded-lg px-4 py-2 text-center text-xs font-bold text-white" style={{ backgroundColor: "var(--store-brand)" }}>مرحباً بك في {storeName} · تسوق واكتشف منتجاتنا</div>;
+      case "header":
+        return null;
       case "hero":
       case "banner":
+      case "fashion-hero":
+      case "perfume-hero":
+      case "electronics-hero":
+      case "home-hero":
+      case "beauty-hero":
+      case "grocery-hero":
+      case "gifts-hero":
+      case "sports-hero":
         return (
           <section key={key} className="relative isolate overflow-hidden rounded-2xl bg-neutral-950 text-white">
             {coverImageUrl && <img src={coverImageUrl} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" />}
@@ -158,6 +171,14 @@ export default function StorefrontPreview(props: Props) {
       case "featured_products":
       case "new_arrivals":
       case "offers":
+      case "new-arrivals":
+      case "best-sellers":
+      case "featured-products":
+      case "fresh-products":
+      case "gift-collections":
+      case "sports-collections":
+      case "room-inspiration":
+      case "skincare-routine":
         return (
           <section key={key} id="store-products" className="space-y-5">
             <div className="flex items-end justify-between gap-3">
@@ -182,6 +203,9 @@ export default function StorefrontPreview(props: Props) {
             }
           </section>
         );
+      case "categories":
+      case "brands":
+        return <section key={key} className="space-y-3"><h3 className="text-xl font-black">{sectionTitles[key]}</h3><p className="rounded-xl bg-neutral-50 p-5 text-sm text-neutral-500">{key === "categories" ? "ستظهر تصنيفات المتجر هنا عند تفعيل وإضافة التصنيفات." : "ستظهر العلامات التجارية هنا عند إضافتها إلى المتجر."}</p></section>;
       case "about":
       case "features":
         return (
@@ -193,7 +217,7 @@ export default function StorefrontPreview(props: Props) {
         );
       case "contact":
         return (
-          <section key={key} className="space-y-4">
+          <section key={key} id="store-contact" className="space-y-4">
             <div><p className="text-xs font-bold" style={{ color: "var(--store-accent)" }}>نحن هنا لمساعدتك</p><h3 className="mt-1 text-2xl font-black">تواصل معنا</h3></div>
             {contacts.length === 0 ? <p className="text-sm text-neutral-500">لم تتم إضافة وسائل تواصل بعد.</p> :
               <div className="grid gap-3 sm:grid-cols-2">
@@ -206,7 +230,7 @@ export default function StorefrontPreview(props: Props) {
         );
       case "delivery":
         return (
-          <section key={key} className="space-y-4">
+          <section key={key} id="store-delivery" className="space-y-4">
             <div><p className="text-xs font-bold" style={{ color: "var(--store-accent)" }}>خدمة التوصيل</p><h3 className="mt-1 text-2xl font-black">مناطق ورسوم التوصيل</h3></div>
             <div className="grid gap-3 sm:grid-cols-2">
               {deliveryRegions.map(region => <div key={region.deliveryRegionId} className="rounded-xl border border-neutral-200 p-4">
@@ -226,8 +250,10 @@ export default function StorefrontPreview(props: Props) {
             </div>
           </footer>
         );
-      default:
-        return null;
+      default: {
+        const section = template?.templateDefinition.sections.find(item => item.key === key);
+        return <section key={key} className="rounded-xl border border-dashed border-neutral-200 p-5"><h3 className="font-bold">{section?.labelAr ?? sectionTitles[key] ?? key}</h3><p className="mt-2 text-xs text-neutral-500">هذا القسم مضاف في تعريف القالب، وسيظهر محتواه عند تفعيل بياناته.</p></section>;
+      }
     }
   };
 
