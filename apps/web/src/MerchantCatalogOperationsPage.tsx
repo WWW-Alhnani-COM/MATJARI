@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import type { ReactNode } from "react";
 import type { MerchantRouteDefinition } from "./MerchantRoutes";
 
 type Props = { route: MerchantRouteDefinition; storeId?: string };
@@ -7,7 +8,7 @@ const panel = "rounded-2xl border border-line bg-white";
 const field = "mt-2 w-full rounded-xl border border-line bg-white px-3 py-3 text-sm font-normal outline-none focus:border-primary";
 const muted = "text-sm leading-6 text-muted";
 
-function PageHeading({ route, description, action }: { route: MerchantRouteDefinition; description: string; action?: React.ReactNode }) {
+function PageHeading({ route, description, action }: { route: MerchantRouteDefinition; description: string; action?: ReactNode }) {
   return <header className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-sm font-bold text-primary">مساحة التاجر / {route.label}</p><h1 className="mt-1 text-3xl font-black">{route.label}</h1><p className={`mt-2 max-w-3xl ${muted}`}>{description}</p></div>{action}</header>;
 }
 
