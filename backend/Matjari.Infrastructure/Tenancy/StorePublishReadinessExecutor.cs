@@ -68,6 +68,9 @@ public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExec
                 item => item.Id == design.TemplateId && item.IsActive,
                 cancellationToken);
 
+        var firstProductReady = await db.Products.AsNoTracking()
+            .AnyAsync(product => product.Status == "active", cancellationToken);
+
         var visualIdentityReady = false;
         var visualIdentityReason = "The visual identity editor and validated save operation are not implemented yet.";
         if (design is not null)
@@ -104,8 +107,8 @@ public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExec
             new("template", "Store template", templateReady,
                 templateReady ? "An active store template is assigned." : "Choose an active store template."),
             new("visual_identity", "Visual identity", visualIdentityReady, visualIdentityReason),
-            new("first_product", "First product", false,
-                "The product catalogue and product publishing API are not implemented yet."),
+            new("first_product", "First product", firstProductReady,
+                firstProductReady ? "At least one active product is saved." : "Add and activate at least one product."),
             new("contact", "Contact methods", false,
                 "Store contact methods and their validation API are not implemented yet."),
             new("delivery", "Delivery settings", false,
