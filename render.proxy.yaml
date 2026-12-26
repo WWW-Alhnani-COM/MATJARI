@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: matjari-web-proxy
+    runtime: node
+    plan: free
+    region: frankfurt
+    repo: https://github.com/WWW-Alhnani-COM/MATJARI
+    branch: fix/same-origin-api-proxy
+    buildCommand: corepack pnpm install --no-frozen-lockfile && corepack pnpm --filter @matjari/web build
+    startCommand: node apps/web/server.mjs
+    healthCheckPath: /healthz
+    envVars:
+      - key: MATJARI_API_ORIGIN
+        value: https://matjari-api-qpo0.onrender.com
