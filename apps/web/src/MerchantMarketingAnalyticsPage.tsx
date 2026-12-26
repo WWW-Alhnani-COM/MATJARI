@@ -23,7 +23,6 @@ function CouponWorkspace({ route }: Props) {
   const [discountType, setDiscountType] = useState("percentage");
   const [scope, setScope] = useState("all");
   const [code, setCode] = useState("");
-  const [search, setSearch] = useState("");
   const [limitEnabled, setLimitEnabled] = useState(false);
   return <section className="space-y-5">
     <Heading route={route} description="تصميم وإدارة أكواد الخصم مع قواعد واضحة للقيمة، نطاق التطبيق، مدة الصلاحية وحدود الاستخدام." action={<button type="button" onClick={() => setOpen(v => !v)} className="rounded-xl bg-primary px-4 py-3 text-sm font-bold text-white">{open ? "إغلاق النموذج" : "إنشاء كوبون"}</button>} />
@@ -37,7 +36,7 @@ function CouponWorkspace({ route }: Props) {
       <Notice>لم يتم حفظ الرمز أو تطبيق خصم على أي طلب. يجب بناء قواعد الخصم والتحقق من تعارض الكوبونات وحدود الاستخدام في الخادم أولاً.</Notice>
       <button type="button" disabled className="rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white opacity-40">حفظ الكوبون — غير متاح</button>
     </section>}
-    <section className={`${panel} overflow-hidden`}><div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-5"><div><h2 className="font-black">قائمة الكوبونات</h2><p className="mt-1 text-xs text-muted">الأكواد والحالة وفترة الصلاحية وقواعد الاستخدام</p></div><input className="w-full max-w-xs rounded-xl border border-line px-3 py-2.5 text-sm" value={search} onChange={e => setSearch(e.target.value)} placeholder="البحث برمز الكوبون…" /></div><div className="p-10 text-center"><h3 className="font-black">{search ? "لا توجد نتائج مطابقة" : "لا توجد كوبونات محفوظة"}</h3><p className={`mx-auto mt-2 max-w-lg ${muted}`}>ستظهر هنا الكوبونات المحفوظة واستخداماتها الفعلية. لا توجد بيانات تجريبية معروضة.</p></div></section>
+    <section className={`${panel} overflow-hidden`}><div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-5"><div><h2 className="font-black">قائمة الكوبونات</h2><p className="mt-1 text-xs text-muted">الأكواد والحالة وفترة الصلاحية وقواعد الاستخدام</p></div><input disabled aria-label="البحث عن الكوبونات — غير متاح قبل ربط API" className="w-full max-w-xs cursor-not-allowed rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-muted" placeholder="البحث يتاح بعد ربط الكوبونات" /></div><div className="p-10 text-center"><h3 className="font-black">{"لا توجد كوبونات محفوظة"}</h3><p className={`mx-auto mt-2 max-w-lg ${muted}`}>ستظهر هنا الكوبونات المحفوظة واستخداماتها الفعلية. لا توجد بيانات تجريبية معروضة.</p></div></section>
   </section>;
 }
 
