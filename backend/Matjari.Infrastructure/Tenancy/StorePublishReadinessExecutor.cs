@@ -1,0 +1,138 @@
+using System.Text.Json;
+using Matjari.Domain.Identity;
+using Microsoft.EntityFrameworkCore;
+
+namespace Matjari.Infrastructure.Tenancy;
+
+/// <summary>
+/// Evaluates publication readiness from persisted store data. Onboarding checklist
+/// flags are intentionally not trusted as proof that a requirement has been met.
+/// </summary>
+public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExecutor)
+{
+    public Task<StorePublishReadiness?> GetReadinessAsync(
+        Guid userId, Guid storeId, CancellationToken cancellationToken = default) =>
+        accessExecutor.ExecuteAsync(userId, storeId, "store.read",
+            (db, ct) => BuildReadinessAsync(db, storeId, ct), cancellationToken);
+
+    public Task<StorePublishReadiness?> PublishAsync(
+        Guid userId,
+        Guid storeId,
+        string? correlationId,
+        string? ipAddress,
+        string? userAgent,
+        CancellationToken cancellationToken = default) =>
+        accessExecutor.ExecuteAsync(userId, storeId, "store.manage", async (db, ct) =>
+        {
+            var store = await db.Stores.SingleOrDefaultAsync(ct);
+            if (store is null) return null;
+
+            var readiness = await BuildReadinessAsync(db, storeId, ct);
+            if (!readiness.CanPublish)
+                throw new StoreNotReadyException(readiness);
+
+            var now = DateTimeOffset.UtcNow;
+            store.MarkPublished(now);
+            db.AuditEvents.Add(new AuditEvent(
+                Guid.NewGuid(), storeId, userId, "store.published", "store", storeId,
+                now, correlationId, ipAddress, userAgent,
+                JsonSerializer.Serialize(new { previousStatus = "draft", status = "active" })));
+            await db.SaveChangesAsync(ct);
+
+            return await BuildReadinessAsync(db, storeId, ct);
+        }, cancellationToken);
+
+    private static async Task<StorePublishReadiness?> BuildReadinessAsync(
+        Matjari.Infrastructure.Persistence.MatjariDbContext db,
+        Guid storeId,
+        CancellationToken cancellationToken)
+    {
+        var store = await db.Stores.AsNoTracking()
+            .SingleOrDefaultAsync(cancellationToken);
+        if (store is null) return null;
+
+        var activityReady = store.ActivityCategoryId is Guid activityId &&
+            await db.ActivityCategories.AsNoTracking().AnyAsync(
+                item => item.Id == activityId && item.IsActive && item.IsSelectable,
+                cancellationToken);
+
+        var design = await db.StoreDesigns.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.StoreId == storeId, cancellationToken);
+        var templateReady = design is not null &&
+            await db.StoreTemplates.AsNoTracking().AnyAsync(
+                item => item.Id == design.TemplateId && item.IsActive,
+                cancellationToken);
+
+        var visualIdentityReady = false;
+        var visualIdentityReason = "The visual identity editor and validated save operation are not implemented yet.";
+        if (design is not null)
+        {
+            try
+            {
+                using var document = JsonDocument.Parse(design.DesignConfigJson);
+                if (document.RootElement.TryGetProperty("overrides", out var overrides) &&
+                    overrides.ValueKind == JsonValueKind.Object &&
+                    overrides.EnumerateObject().Any())
+                {
+                    visualIdentityReady = true;
+                    visualIdentityReason = "A saved visual identity override is available.";
+                }
+                else
+                {
+                    visualIdentityReason = "Save at least one visual identity customization before publishing.";
+                }
+            }
+            catch (JsonException)
+            {
+                visualIdentityReason = "The saved visual identity configuration is invalid JSON.";
+            }
+        }
+
+        var checks = new List<StorePublishReadinessCheck>
+        {
+            new("store_status", "Store status", store.Status == "draft",
+                store.Status == "draft" ? "The store is still a draft and can be published." : "Only draft stores can be published."),
+            new("activity", "Business activity", activityReady,
+                activityReady ? "An active, selectable business activity is assigned." : "Select a valid active business activity."),
+            new("store_identity", "Store identity", store.Name.Trim().Length is >= 2 and <= 160,
+                store.Name.Trim().Length is >= 2 and <= 160 ? "The store name is valid." : "Provide a valid store name."),
+            new("template", "Store template", templateReady,
+                templateReady ? "An active store template is assigned." : "Choose an active store template."),
+            new("visual_identity", "Visual identity", visualIdentityReady, visualIdentityReason),
+            new("first_product", "First product", false,
+                "The product catalogue and product publishing API are not implemented yet."),
+            new("contact", "Contact methods", false,
+                "Store contact methods and their validation API are not implemented yet."),
+            new("delivery", "Delivery settings", false,
+                "Merchant delivery regions and shipping-fee settings are not implemented yet."),
+            new("preview", "Store preview", false,
+                "A persisted preview validation workflow is not implemented yet.")
+        };
+
+        return new StorePublishReadiness(
+            storeId,
+            store.Status,
+            store.Slug,
+            store.Status == "draft" && checks.All(check => check.IsReady),
+            checks);
+    }
+}
+
+public sealed record StorePublishReadiness(
+    Guid StoreId,
+    string StoreStatus,
+    string StoreSlug,
+    bool CanPublish,
+    IReadOnlyList<StorePublishReadinessCheck> Checks);
+
+public sealed record StorePublishReadinessCheck(
+    string Key,
+    string Label,
+    bool IsReady,
+    string Message);
+
+public sealed class StoreNotReadyException(StorePublishReadiness readiness)
+    : InvalidOperationException("The store does not meet all publication requirements.")
+{
+    public StorePublishReadiness Readiness { get; } = readiness;
+}
