@@ -475,8 +475,8 @@ export default function App() {
   // An empty API base uses the same-origin proxy provided by the Render preview service.
   const apiConfigured = true;
   return (
-    <main dir="rtl" className={`min-h-screen bg-[#f5f5f6] text-[#111111] ${store ? "matjari-dashboard-shell" : "overflow-hidden"}`}>
-      <header className={`sticky top-0 z-40 flex items-center justify-between border-b border-line/70 bg-white/95 px-4 py-3 backdrop-blur-xl sm:px-6 lg:px-8 ${store ? "matjari-dashboard-header" : "mx-auto max-w-7xl"}`}>
+    <main dir="rtl" className={`min-h-screen bg-[#f5f5f6] text-[#111111] ${user ? "matjari-dashboard-shell" : "overflow-hidden"}`}>
+      <header className={`sticky top-0 z-40 flex items-center justify-between border-b border-line/70 bg-white/95 px-4 py-3 backdrop-blur-xl sm:px-6 lg:px-8 ${user ? "matjari-dashboard-header" : "mx-auto max-w-7xl"}`}>
         <a href="/" className="inline-flex items-center gap-2.5" aria-label="MATJARI | متجري">
           <BrandLogo tone="light" />
           <span className="inline-flex items-center gap-2.5 whitespace-nowrap text-[#111111]">
@@ -488,7 +488,7 @@ export default function App() {
         {store ? <div className="flex min-w-0 items-center gap-2 sm:gap-3"><div className="hidden min-w-0 text-left sm:block"><p className="truncate text-xs font-bold text-[#111111]">{store.name}</p><p className="text-[11px] text-muted">مساحة إدارة المتجر</p></div><button type="button" onClick={()=>setWorkspaceNavCollapsed(value=>!value)} aria-expanded={!workspaceNavCollapsed} aria-controls="workspace-sidebar" className="hidden min-h-10 items-center gap-2 rounded-xl border border-line bg-white px-3 text-xs font-bold text-ink hover:border-primary lg:inline-flex"><span aria-hidden="true">{workspaceNavCollapsed?"⇤":"⇥"}</span><span>{workspaceNavCollapsed?"توسيع القائمة":"طي القائمة"}</span></button><button type="button" onClick={()=>setWorkspaceNavOpen(value=>!value)} aria-expanded={workspaceNavOpen} aria-controls="workspace-sidebar" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-white px-3 text-xs font-bold text-ink lg:hidden"><span aria-hidden="true">☰</span><span>القائمة</span></button><span className="hidden text-xs text-muted xl:block">{user?.email}</span><button type="button" disabled={busy} onClick={logout} className="rounded-xl border border-line px-3 py-2 text-xs font-bold hover:border-primary hover:text-primary disabled:opacity-50 sm:px-4 sm:text-sm">تسجيل الخروج</button></div> : user ? <div className="flex items-center gap-3"><span className="hidden text-sm text-muted sm:block">{user.email}</span><button type="button" disabled={busy} onClick={logout} className="rounded-xl border border-line px-4 py-2 text-sm font-bold hover:border-primary hover:text-primary disabled:opacity-50">تسجيل الخروج</button></div> : <span className="rounded-full bg-red-50 px-3 py-1.5 text-xs font-bold text-primary">الإطلاق الأولي المجاني</span>}
       </header>
 
-      <div className={store ? "matjari-dashboard-body" : "mx-auto max-w-7xl px-5 pb-16 lg:px-10"}>
+      <div className={user ? "matjari-dashboard-body" : "mx-auto max-w-7xl px-5 pb-16 lg:px-10"}>
         {error && <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
         {notice && <div role="status" className="mb-5 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{notice}</div>}
         {!apiConfigured && <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">لم يتم ضبط عنوان API. أضف VITE_API_BASE_URL إلى متغيرات بيئة الواجهة.</div>}
@@ -521,16 +521,36 @@ export default function App() {
             </form>
           </section>
         ) : !store ? (
-          <section className="mx-auto max-w-3xl py-12 sm:py-16">
-            <div className="mb-8"><span className="text-sm font-bold text-primary">الخطوة التالية</span><h1 className="mt-3 text-4xl font-black">أنشئ مساحة متجرك</h1><p className="mt-3 leading-7 text-muted">الحساب جاهز. أدخل البيانات الأساسية لإنشاء متجر مسودة، ثم أكمل الإعداد من لوحة التحكم.</p></div>
-            <form onSubmit={createStore} className="rounded-3xl border border-line bg-white p-6 sm:p-8">
-              <label htmlFor="storeName" className="block text-sm font-bold">اسم المتجر</label>
-              <input id="storeName" required minLength={2} maxLength={160} value={storeName} onChange={e=>setStoreName(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-4 py-3 outline-none focus:border-primary" placeholder="مثال: متجر الأناقة" />
-              <label htmlFor="slug" className="mt-5 block text-sm font-bold">رابط المتجر</label>
-              <div className="mt-2 flex items-center overflow-hidden rounded-xl border border-line focus-within:border-primary"><input id="slug" required minLength={3} maxLength={80} dir="ltr" value={slug} onChange={e=>setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,"-").replace(/--+/g,"-").replace(/^-+|-+$/g,""))} className="min-w-0 flex-1 px-4 py-3 text-left outline-none" placeholder="my-store" /><span className="border-s border-line bg-surface px-3 py-3 text-xs text-muted">.matjari</span></div>
-              <p className="mt-2 text-xs text-muted">استخدم أحرفاً إنجليزية صغيرة وأرقاماً وشرطة واحدة بين الكلمات.</p>
-              <button type="submit" disabled={busy} className="mt-7 rounded-xl bg-primary px-6 py-3.5 text-sm font-extrabold text-white disabled:opacity-50">{busy?"جارٍ إنشاء المتجر…":"إنشاء المتجر والمتابعة"}</button>
-            </form>
+          <section className="space-y-7 py-8 sm:py-10">
+            <header className="flex flex-wrap items-end justify-between gap-4">
+              <div><span className="text-sm font-bold text-primary">مساحة التاجر</span><h1 className="mt-2 text-3xl font-black">لوحة التحكم</h1><p className="mt-2 text-sm leading-7 text-muted">ابدأ بإنشاء مساحة متجرك، ثم ستظهر هنا أدوات إدارة المنتجات والطلبات والعملاء والإعدادات.</p></div>
+              <span className="rounded-xl border border-line bg-white px-4 py-3 text-sm font-bold text-muted">حالة المتجر: لم يتم الإنشاء</span>
+            </header>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {[
+                {label:"المنتجات",value:"تظهر بعد إنشاء المتجر"},
+                {label:"الطلبات",value:"تظهر بعد إنشاء المتجر"},
+                {label:"العملاء",value:"تظهر بعد إنشاء المتجر"},
+                {label:"إعداد المتجر",value:"الخطوة الحالية"}
+              ].map(item=><article key={item.label} className="rounded-2xl border border-line bg-white p-4"><p className="text-xs font-bold text-muted">{item.label}</p><p className="mt-3 text-sm font-extrabold">{item.value}</p></article>)}
+            </div>
+            <div className="grid items-start gap-5 lg:grid-cols-[250px_minmax(0,1fr)]">
+              <aside className="rounded-2xl border border-line bg-white p-3">
+                <p className="px-3 py-2 text-xs font-black text-muted">إدارة المتجر</p>
+                <div className="grid gap-1">
+                  <div className="flex min-h-11 items-center gap-3 rounded-xl bg-[#fff0f2] px-3 py-2 text-sm font-bold text-primary"><span className="grid size-8 place-items-center rounded-lg bg-white">▦</span>الرئيسية</div>
+                  {["المنتجات","الطلبات","العملاء","التسويق","التصميم","الشحن والتوصيل","الفريق والصلاحيات","الإعدادات"].map(item=><div key={item} aria-disabled="true" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-muted/60"><span className="grid size-8 place-items-center rounded-lg bg-surface">—</span>{item}<span className="ms-auto text-[10px]">بعد إنشاء المتجر</span></div>)}
+                </div>
+              </aside>
+              <div className="rounded-3xl border border-line bg-white p-5 sm:p-8">
+                <div className="mb-6"><p className="text-xs font-black text-primary">إعداد المتجر · الخطوة الأولى</p><h2 className="mt-2 text-2xl font-black">إنشاء مساحة متجرك</h2><p className="mt-2 max-w-2xl text-sm leading-7 text-muted">أنشئ مساحة المتجر كمسودة. بعد نجاح الحفظ ستنتقل مباشرة إلى لوحة التاجر وإعدادات المتجر المتدرجة.</p></div>
+                <form onSubmit={createStore} className="space-y-5">
+                  <div><label htmlFor="storeName" className="block text-sm font-bold">اسم المتجر</label><input id="storeName" required minLength={2} maxLength={160} value={storeName} onChange={e=>setStoreName(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-4 py-3 outline-none focus:border-primary" placeholder="مثال: متجر الأناقة" /></div>
+                  <div><label htmlFor="slug" className="block text-sm font-bold">رابط المتجر</label><div className="mt-2 flex items-center overflow-hidden rounded-xl border border-line focus-within:border-primary"><input id="slug" required minLength={3} maxLength={80} dir="ltr" value={slug} onChange={e=>setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,"-").replace(/--+/g,"-").replace(/^-+|-+$/g,""))} className="min-w-0 flex-1 px-4 py-3 text-left outline-none" placeholder="my-store" /><span className="border-s border-line bg-surface px-3 py-3 text-xs text-muted">.matjari</span></div><p className="mt-2 text-xs text-muted">استخدم أحرفاً إنجليزية صغيرة وأرقاماً وشرطة واحدة بين الكلمات.</p></div>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5"><p className="text-xs text-muted">سيتم حفظ المتجر في الخادم بحالة مسودة.</p><button type="submit" disabled={busy} className="rounded-xl bg-primary px-6 py-3.5 text-sm font-extrabold text-white disabled:opacity-50">{busy?"جارٍ إنشاء المتجر…":"إنشاء المتجر والمتابعة"}</button></div>
+                </form>
+              </div>
+            </div>
           </section>
         ) : (
           <section className="py-8 sm:py-10">
@@ -733,7 +753,7 @@ export default function App() {
           </section>
         )}
       </div>
-      {!store && <footer className="border-t border-line bg-white"><div className="mx-auto flex max-w-7xl flex-col items-center gap-4 px-5 py-6 sm:flex-row sm:justify-between lg:px-10"><a href="/" className="inline-flex items-center gap-2.5" aria-label="MATJARI | متجري"><BrandLogo tone="light" /><span className="inline-flex items-center gap-2.5 whitespace-nowrap text-[#111111]"><span className="text-[19px] font-black leading-none tracking-[.08em]">MATJARI</span><span aria-hidden="true" className="h-6 w-px bg-[#111111]/35" /><span dir="rtl" className="text-[19px] font-extrabold leading-none">متجري</span></span></a><span className="text-xs text-muted">© {new Date().getFullYear()} متجري | منصة تجارة إلكترونية متعددة المتاجر</span></div></footer>}
+      {!user && <footer className="border-t border-line bg-white"><div className="mx-auto flex max-w-7xl flex-col items-center gap-4 px-5 py-6 sm:flex-row sm:justify-between lg:px-10"><a href="/" className="inline-flex items-center gap-2.5" aria-label="MATJARI | متجري"><BrandLogo tone="light" /><span className="inline-flex items-center gap-2.5 whitespace-nowrap text-[#111111]"><span className="text-[19px] font-black leading-none tracking-[.08em]">MATJARI</span><span aria-hidden="true" className="h-6 w-px bg-[#111111]/35" /><span dir="rtl" className="text-[19px] font-extrabold leading-none">متجري</span></span></a><span className="text-xs text-muted">© {new Date().getFullYear()} متجري | منصة تجارة إلكترونية متعددة المتاجر</span></div></footer>}
     </main>
   );
 }
