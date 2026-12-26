@@ -23,6 +23,8 @@ public static class MerchantStoreEndpoints
         group.MapPut("/{storeId:guid}/identity", UpdateIdentityAsync).RequireAuthorization("store.manage");
         group.MapPut("/{storeId:guid}/activity", SetActivityAsync).RequireAuthorization("store.manage");
         group.MapGet("/{storeId:guid}/onboarding", GetOnboardingAsync).RequireAuthorization("store.read");
+        group.MapGet("/{storeId:guid}/publish-readiness", GetPublishReadinessAsync).RequireAuthorization("store.read");
+        group.MapPost("/{storeId:guid}/publish", PublishAsync).RequireAuthorization("store.manage");
         group.MapPatch("/{storeId:guid}/onboarding/steps/{stepKey}", UpdateOnboardingStepAsync).RequireAuthorization("store.manage");
         return endpoints;
     }
@@ -177,6 +179,45 @@ public static class MerchantStoreEndpoints
         }
         catch (StoreAccessDeniedException) { return Results.Forbid(); }
         catch (InvalidOperationException exception) { return Results.Conflict(new { error = exception.Message }); }
+    }
+
+    private static async Task<IResult> GetPublishReadinessAsync(
+        Guid storeId, ClaimsPrincipal principal, StorePublishReadinessExecutor readinessExecutor,
+        CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Results.Unauthorized();
+        try
+        {
+            var readiness = await readinessExecutor.GetReadinessAsync(userId, storeId, cancellationToken);
+            return readiness is null ? Results.NotFound() : Results.Ok(readiness);
+        }
+        catch (StoreAccessDeniedException) { return Results.Forbid(); }
+    }
+
+    private static async Task<IResult> PublishAsync(
+        Guid storeId, HttpContext context, ClaimsPrincipal principal,
+        StorePublishReadinessExecutor readinessExecutor, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Results.Unauthorized();
+        try
+        {
+            var result = await readinessExecutor.PublishAsync(
+                userId, storeId, context.TraceIdentifier,
+                context.Connection.RemoteIpAddress?.ToString(),
+                context.Request.Headers.UserAgent.ToString(), cancellationToken);
+            return result is null ? Results.NotFound() : Results.Ok(result);
+        }
+        catch (StoreAccessDeniedException) { return Results.Forbid(); }
+        catch (StoreNotReadyException exception)
+        {
+            return Results.Conflict(new
+            {
+                error = exception.Message,
+                readiness = exception.Readiness
+            });
+        }
     }
 
     private static async Task<IResult> GetOverviewAsync(
