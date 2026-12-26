@@ -96,6 +96,17 @@ export const MERCHANT_ROUTES: ReadonlyArray<MerchantRouteDefinition> = [
     navigation: false,
   },
   {
+    id: "product-detail",
+    path: "/merchant/products/:productId",
+    label: "تفاصيل المنتج",
+    description: "محرر تفصيلي للمعلومات والوسائط والمتغيرات والتنظيم وSEO.",
+    section: "catalog",
+    icon: "package",
+    status: "ui-first",
+    parentId: "products",
+    navigation: false,
+  },
+  {
     id: "categories",
     path: "/merchant/categories",
     label: "التصنيفات",
