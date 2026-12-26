@@ -531,7 +531,7 @@ export default function App() {
               <label className="mt-4 block text-sm font-bold" htmlFor="password">كلمة المرور</label>
               <input id="password" type="password" autoComplete={authMode==="register"?"new-password":"current-password"} minLength={authMode==="register"?12:1} required value={password} onChange={e=>setPassword(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-4 py-3 outline-none focus:border-primary" placeholder={authMode==="register"?"12 حرفاً على الأقل":"كلمة المرور"} />
               {authMode==="register" && <p className="mt-2 text-xs text-muted">يجب أن تتكون كلمة المرور من 12 حرفاً على الأقل.</p>}
-              <button disabled={busy || !apiConfigured} className="mt-6 w-full rounded-xl bg-primary px-5 py-3.5 text-sm font-extrabold text-white transition hover:brightness-95 disabled:opacity-50">{busy?"جارٍ التنفيذ…":authMode==="register"?"إنشاء الحساب":"تسجيل الدخول"}</button>
+              <button type="submit" disabled={busy || !apiConfigured} className="mt-6 w-full rounded-xl bg-primary px-5 py-3.5 text-sm font-extrabold text-white transition hover:brightness-95 disabled:opacity-50">{busy?"جارٍ التنفيذ…":authMode==="register"?"إنشاء الحساب":"تسجيل الدخول"}</button>
               <p className="mt-4 text-center text-xs text-muted">لا توجد باقات مدفوعة مفعلة في الإطلاق الأولي.</p>
             </form>
           </section>
@@ -544,7 +544,7 @@ export default function App() {
               <label htmlFor="slug" className="mt-5 block text-sm font-bold">رابط المتجر</label>
               <div className="mt-2 flex items-center overflow-hidden rounded-xl border border-line focus-within:border-primary"><input id="slug" required minLength={3} maxLength={80} dir="ltr" value={slug} onChange={e=>setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,"-").replace(/--+/g,"-").replace(/^-+|-+$/g,""))} className="min-w-0 flex-1 px-4 py-3 text-left outline-none" placeholder="my-store" /><span className="border-s border-line bg-surface px-3 py-3 text-xs text-muted">.matjari</span></div>
               <p className="mt-2 text-xs text-muted">استخدم أحرفاً إنجليزية صغيرة وأرقاماً وشرطة واحدة بين الكلمات.</p>
-              <button disabled={busy} className="mt-7 rounded-xl bg-primary px-6 py-3.5 text-sm font-extrabold text-white disabled:opacity-50">{busy?"جارٍ إنشاء المتجر…":"إنشاء المتجر والمتابعة"}</button>
+              <button type="submit" disabled={busy} className="mt-7 rounded-xl bg-primary px-6 py-3.5 text-sm font-extrabold text-white disabled:opacity-50">{busy?"جارٍ إنشاء المتجر…":"إنشاء المتجر والمتابعة"}</button>
             </form>
           </section>
         ) : (
