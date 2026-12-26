@@ -173,6 +173,29 @@ public sealed class PostgresRlsIntegrationTests
         Assert.Equal(1L, await ScalarLongAsync(connection, transaction,
             "SELECT count(*) FROM store_onboarding_steps WHERE store_id = @store", ("store", storeA)));
 
+        var productId = Guid.NewGuid();
+        await ExecuteAsync(connection, transaction,
+            "INSERT INTO products (store_id, id, slug, name, price, currency, attributes, status, created_at, updated_at) VALUES (@store, @id, 'rls-product', 'RLS Product', 10.00, 'YER', '{}'::jsonb, 'active', now(), now())",
+            ("store", storeA), ("id", productId));
+        await ExecuteAsync(connection, transaction,
+            "SELECT set_config('app.current_tenant_id', @tenant, true)",
+            ("tenant", storeB.ToString()));
+        Assert.Equal(0L, await ScalarLongAsync(connection, transaction,
+            "SELECT count(*) FROM products WHERE store_id = @store", ("store", storeA)));
+        await ExecuteAsync(connection, transaction,
+            "SELECT set_config('app.current_tenant_id', @tenant, true)",
+            ("tenant", storeA.ToString()));
+        Assert.Equal(1L, await ScalarLongAsync(connection, transaction,
+            "SELECT count(*) FROM products WHERE id = @id", ("id", productId)));
+
+        await ExecuteAsync(connection, transaction, "SAVEPOINT cross_tenant_product_write");
+        var productRlsException = await Assert.ThrowsAsync<PostgresException>(() =>
+            ExecuteAsync(connection, transaction,
+                "INSERT INTO products (store_id, id, slug, name, price, currency, attributes, status, created_at, updated_at) VALUES (@store, @id, 'foreign-product', 'Foreign Product', 10.00, 'YER', '{}'::jsonb, 'active', now(), now())",
+                ("store", storeB), ("id", Guid.NewGuid())));
+        Assert.Equal("42501", productRlsException.SqlState);
+        await ExecuteAsync(connection, transaction, "ROLLBACK TO SAVEPOINT cross_tenant_product_write");
+
         await ExecuteAsync(connection, transaction, "SAVEPOINT cross_tenant_write");
         var rlsException = await Assert.ThrowsAsync<PostgresException>(() =>
             ExecuteAsync(connection, transaction,
