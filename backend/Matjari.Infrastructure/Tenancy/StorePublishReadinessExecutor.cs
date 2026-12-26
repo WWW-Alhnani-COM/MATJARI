@@ -32,6 +32,7 @@ public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExec
             if (store is null) return null;
 
             var readiness = await BuildReadinessAsync(db, storeId, ct);
+            if (readiness is null) return null;
             if (!readiness.CanPublish)
                 throw new StoreNotReadyException(readiness);
 
