@@ -39,7 +39,7 @@ internal sealed class OrderRecordConfiguration : IEntityTypeConfiguration<OrderR
         builder.Property(x => x.CreatedAt).HasColumnName("created_at");
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at");
         builder.HasIndex(x => new { x.StoreId, x.CreatedAt });
-        builder.HasIndex(x => new { x.StoreId, x.Status, x.CreatedAt });
+        builder.HasIndex(x => new { x.StoreId, x.Status, x.CreatedAt }).IsDescending(false, false, true);
         builder.HasIndex(x => new { x.StoreId, x.MerchantStatusId })
             .HasFilter("merchant_status_id IS NOT NULL");
         builder.HasOne<Store>().WithMany().HasForeignKey(x => x.StoreId).OnDelete(DeleteBehavior.Restrict);
