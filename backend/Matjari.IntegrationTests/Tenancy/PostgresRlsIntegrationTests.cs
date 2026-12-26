@@ -311,12 +311,12 @@ public sealed class PostgresRlsIntegrationTests
                 onboardingExecutor.GetProgressAsync(userA, createdStore.Id));
 
             var activityExecutor = new StoreActivityExecutor(accessExecutor);
-            var mensClothingId = Guid.Parse("20000000-0000-4000-8000-000000000001");
+            var fashionActivityId = Guid.Parse("10000000-0000-4000-8000-000000000001");
             var selectedActivity = await activityExecutor.SetSelectionAsync(
-                userD, createdStore.Id, mensClothingId, "integration-test", "127.0.0.1", "MatjariIntegrationTest");
+                userD, createdStore.Id, fashionActivityId, "integration-test", "127.0.0.1", "MatjariIntegrationTest");
             Assert.NotNull(selectedActivity);
-            Assert.Equal(mensClothingId, selectedActivity!.ActivityCategoryId);
-            Assert.Equal("mens-clothing", selectedActivity.Key);
+            Assert.Equal(fashionActivityId, selectedActivity!.ActivityCategoryId);
+            Assert.Equal("fashion", selectedActivity.Key);
             var designExecutor = new StoreDesignExecutor(accessExecutor);
             var adaptiveDesign = await designExecutor.GetAsync(userD, createdStore.Id);
             Assert.NotNull(adaptiveDesign);
@@ -332,7 +332,7 @@ public sealed class PostgresRlsIntegrationTests
                 designExecutor.GetAsync(userA, createdStore.Id));
 
             var restoredActivity = await activityExecutor.GetSelectionAsync(userD, createdStore.Id);
-            Assert.Equal(mensClothingId, restoredActivity!.ActivityCategoryId);
+            Assert.Equal(fashionActivityId, restoredActivity!.ActivityCategoryId);
             var completedActivityProgress = await onboardingExecutor.GetProgressAsync(userD, createdStore.Id);
             Assert.Equal("completed", completedActivityProgress.Steps.Single(step => step.StepKey == "activity").Status);
             var activityAudit = await accessExecutor.ExecuteAsync(userD, createdStore.Id, "store.read",
