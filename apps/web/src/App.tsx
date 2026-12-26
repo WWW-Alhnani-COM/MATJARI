@@ -32,7 +32,7 @@ const MERCHANT_ICON_GLYPHS: Record<string, string> = {
   store: "▣", palette: "◉", "panels-top-left": "▦", eye: "◎", globe: "◉",
   truck: "▰", "messages-square": "▱", "user-round-plus": "⊕", "shield-check": "◇",
   "chart-no-axes-combined": "⌁", "chart-column": "▥", "chart-bar": "▤",
-  bell: "♢", history: "↶", settings: "⚙", search: "⌕", "shopping-cart": "🛒",
+  bell: "♢", history: "↶", settings: "⚙", search: "⌕", "shopping-cart": "⌑",
 };
 
 const API = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
