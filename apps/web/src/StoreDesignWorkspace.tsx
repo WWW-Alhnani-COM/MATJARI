@@ -19,12 +19,12 @@ const STARTER_SECTIONS: StoreSection[] = [
 ];
 
 const TEMPLATES = [
-  { id: "master", name: "القالب الرئيسي", category: "متعدد الأنشطة", description: "تصميم مرن وبسيط يصلح كبداية لمعظم المتاجر.", tone: "from-[#f6f1ec] to-white", accent: "#D11A32" },
-  { id: "boutique", name: "بوتيك", category: "الأزياء والجمال", description: "مساحات واسعة وصور بارزة وتركيز على الهوية.", tone: "from-[#f4e9e4] to-[#fffaf7]", accent: "#8B5148" },
-  { id: "market", name: "السوق", category: "المتاجر المتنوعة", description: "واجهة عملية تسهّل تصفح الأقسام والمنتجات.", tone: "from-[#e9eef2] to-white", accent: "#263B50" },
+  { id: "master", name: "القالب الرئيسي", category: "متعدد الأنشطة", description: "تصميم مرن وبسيط يصلح كبداية لمعظم المتاجر.", tone: "from-[#f5f5f6] to-white", accent: "#D11A32" },
+  { id: "boutique", name: "بوتيك", category: "الأزياء والجمال", description: "مساحات واسعة وصور بارزة وتركيز على الهوية.", tone: "from-[#f5f5f6] to-white", accent: "#D11A32" },
+  { id: "market", name: "السوق", category: "المتاجر المتنوعة", description: "واجهة عملية تسهّل تصفح الأقسام والمنتجات.", tone: "from-[#f5f5f6] to-white", accent: "#111111" },
 ];
 
-const COLOR_OPTIONS = ["#D11A32", "#111111", "#2563EB", "#0F766E", "#8B5CF6"];
+const COLOR_OPTIONS = ["#D11A32", "#111111", "#FFFFFF"];
 
 export default function StoreDesignWorkspace({ route }: Props) {
   const [activeTab, setActiveTab] = useState<"editor" | "sections" | "branding">("editor");
@@ -133,7 +133,7 @@ export default function StoreDesignWorkspace({ route }: Props) {
             <section className="space-y-5 rounded-2xl border border-line bg-white p-5 sm:p-6">
               <div><h2 className="text-lg font-black">هوية واجهة المتجر</h2><p className="mt-1 text-sm text-muted">هذه الإعدادات تحاكي أدوات الهوية دون الكتابة إلى إعدادات المتجر الحالية.</p></div>
               <label className="block text-sm font-bold">اسم المتجر الظاهر<input value={storeTitle} onChange={event => setStoreTitle(event.target.value)} maxLength={80} className="mt-2 w-full rounded-xl border border-line px-4 py-3 text-sm font-normal" /></label>
-              <div><p className="text-sm font-bold">اللون الرئيسي</p><div className="mt-3 flex flex-wrap gap-3">{COLOR_OPTIONS.map(color => <button key={color} type="button" onClick={() => setBrandColor(color)} aria-label={"اختيار اللون " + color} aria-pressed={brandColor === color} className={"size-10 rounded-full border-2 " + (brandColor === color ? "border-black ring-2 ring-offset-2 ring-primary" : "border-white")} style={{ backgroundColor: color }} />)}<label className="flex items-center gap-2 text-xs text-muted">لون مخصص<input type="color" value={brandColor} onChange={event => setBrandColor(event.target.value)} className="size-9 cursor-pointer rounded-lg border-0 bg-transparent" /></label></div></div>
+              <div><p className="text-sm font-bold">اللون الرئيسي</p><div className="mt-3 flex flex-wrap gap-3">{COLOR_OPTIONS.map(color => <button key={color} type="button" onClick={() => setBrandColor(color)} aria-label={"اختيار اللون " + color} aria-pressed={brandColor === color} className={"size-10 rounded-full border-2 " + (brandColor === color ? "border-black ring-2 ring-offset-2 ring-primary" : "border-white")} style={{ backgroundColor: color }} />)}</div></div>
               <label className="block text-sm font-bold">الخط العربي<select value={fontFamily} onChange={event => setFontFamily(event.target.value)} className="mt-2 w-full rounded-xl border border-line bg-white px-4 py-3 text-sm font-normal"><option value="Cairo">Cairo</option><option value="Tajawal">Tajawal</option><option value="IBM Plex Sans Arabic">IBM Plex Sans Arabic</option></select></label>
               <label className="block text-sm font-bold">عنوان واجهة الترحيب<input value={heroTitle} onChange={event => setHeroTitle(event.target.value)} maxLength={100} className="mt-2 w-full rounded-xl border border-line px-4 py-3 text-sm font-normal" /></label>
               <label className="block text-sm font-bold">وصف الواجهة<textarea value={heroDescription} onChange={event => setHeroDescription(event.target.value)} rows={3} maxLength={240} className="mt-2 w-full rounded-xl border border-line px-4 py-3 text-sm font-normal font-normal" /></label>
