@@ -41,15 +41,15 @@ public sealed class StoreAccessExecutor(
         {
             return await transactionExecutor.ExecuteAsync(async ct =>
             {
-                if (!await HasPermissionWithinTenantAsync(userId, permissionKey, ct))
-                    throw new StoreAccessDeniedException();
                 if (permissionKey == "store.manage")
                 {
-                    // Serialize store configuration writes with publication so the readiness
-                    // fingerprint cannot become stale between validation and status transition.
+                    // Serialize store configuration writes with publication and permission changes
+                    // before authorization is evaluated, preventing stale permission checks.
                     await dbContext.Database.ExecuteSqlInterpolatedAsync(
                         $"SELECT pg_advisory_xact_lock(hashtextextended({storeId.ToString()}, 0))", ct);
                 }
+                if (!await HasPermissionWithinTenantAsync(userId, permissionKey, ct))
+                    throw new StoreAccessDeniedException();
                 return await operation(dbContext, ct);
             }, cancellationToken);
         }
