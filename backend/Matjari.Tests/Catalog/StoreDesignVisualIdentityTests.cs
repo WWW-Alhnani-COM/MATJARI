@@ -35,6 +35,15 @@ public sealed class StoreDesignVisualIdentityTests
     }
 
     [Fact]
+    public void SetVisualIdentityRejectsUnsupportedFontFamily()
+    {
+        var design = CreateDesign();
+
+        Assert.Throws<ArgumentException>(() => design.SetVisualIdentity(
+            "#D11A32", "#FFFFFF", "Arial; color: red", null, null, Now.AddMinutes(1)));
+    }
+
+    [Fact]
     public void SetVisualIdentityRejectsNonHttpLogoUrl()
     {
         var design = CreateDesign();
