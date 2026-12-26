@@ -116,7 +116,7 @@ app.Use(async (context, next) =>
                 context.Request.Cookies.ContainsKey(antiforgeryCookieName);
             var hasRequestTokenHeader = context.Request.Headers.TryGetValue(AuthCookieDefaults.CsrfHeaderName, out var requestTokenHeader) &&
                 !string.IsNullOrWhiteSpace(requestTokenHeader.ToString());
-            var origin = context.Request.Headers.Origin.ToString();
+            var origin = context.Request.Headers["Origin"].ToString();
             var originHost = Uri.TryCreate(origin, UriKind.Absolute, out var parsedOrigin)
                 ? parsedOrigin.Host
                 : "(missing-or-invalid)";
