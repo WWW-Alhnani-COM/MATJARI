@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddScoped<StoreCreationExecutor>();
         services.AddScoped<StoreOnboardingExecutor>();
         services.AddScoped<StorePublishReadinessExecutor>();
+        services.AddScoped<StoreProductExecutor>();
         services.AddScoped<StoreActivityExecutor>();
         services.AddScoped<StoreIdentityExecutor>();
         services.AddScoped<StoreDesignExecutor>();
