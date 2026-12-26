@@ -47,3 +47,17 @@ The canonical route definitions live in `apps/web/src/MerchantRoutes.ts`. `apps/
 - No fabricated sales, customer, inventory, returns, campaign, or analytics data.
 - No enabling checkout/payment processing that is not already supported.
 - No removal or replacement of the current onboarding and publication-readiness workflow.
+
+## Detailed catalog and operations UI
+
+The catalog and operations page designs are implemented in `apps/web/src/MerchantCatalogOperationsPage.tsx` and routed through `MerchantRoutePage.tsx`.
+
+- Categories: hierarchical category workspace, parent selection, localized names, slug, display order, status, search, and empty state.
+- Brands: brand identity, description, logo URL, slug, status, and product-association overview.
+- Product editor: separate sections for core data/pricing, media, variants, organization, and SEO. Variant rows support local UI editing and removal/addition.
+- Inventory: stock-balance, movement, and alert views, plus a separate adjustment workspace with reason and audit context.
+- Returns/refunds: request filtering, review decision, receipt condition, resolution method, and review notes.
+
+These screens are intentionally UI-first. The currently verified product API supports only the existing product fields (name, slug, description, price, compare-at price, currency, SKU, JSON attributes, and status). There are no verified API contracts for categories, brands, product media/variants, inventory balances/movements, return requests, or refunds. Therefore all newly introduced form controls are local presentation only; save/approval/stock/refund mutations remain disabled and no demo records or inferred balances are shown.
+
+The existing product list and order workflows remain intact. The product detail route is registered as `/merchant/products/:productId`; the existing `/merchant/products/new` route remains the create-editor entry point.
