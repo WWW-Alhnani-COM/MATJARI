@@ -54,7 +54,7 @@ public sealed class Store
     }
 
     /// <summary>Moves a fully validated draft store into the published state.</summary>
-    public void MarkPublished(DateTimeOffset publishedAt)
+    public void MarkPublished()
     {
         if (Status != "draft")
             throw new InvalidOperationException("Only draft stores can be published.");
