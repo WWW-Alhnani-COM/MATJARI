@@ -79,10 +79,6 @@ public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExec
         CancellationToken cancellationToken = default) =>
         accessExecutor.ExecuteAsync(userId, storeId, "store.manage", async (db, ct) =>
         {
-            // Serialize publication attempts for the same store inside this transaction.
-            await db.Database.ExecuteSqlInterpolatedAsync(
-                $"SELECT pg_advisory_xact_lock(hashtextextended({storeId.ToString()}, 0))", ct);
-
             var store = await db.Stores.SingleOrDefaultAsync(ct);
             if (store is null) return null;
 
