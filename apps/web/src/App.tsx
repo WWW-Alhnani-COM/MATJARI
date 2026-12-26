@@ -322,26 +322,6 @@ export default function App() {
     finally { setBusy(false); }
   };
 
-  const saveIdentity = async () => {
-    if (!store) return;
-    setBusy(true); setError(""); setNotice("");
-    try {
-      const response = await fetch(`${API}/api/v1/merchant/stores/${store.storeId}/identity`, {
-        method: "PUT", credentials: "include", headers: await csrfHeaders(),
-        body: JSON.stringify({ name: identityName, description: identityDescription }),
-      });
-      if (!response.ok) throw new Error(await readError(response));
-      const identity: StoreIdentity = await response.json();
-      setIdentityName(identity.name);
-      setIdentityDescription(identity.description ?? "");
-      setStore(current => current ? { ...current, name: identity.name } : current);
-      await loadProgress(store.storeId);
-      await loadPublishReadiness(store.storeId);
-      setNotice("تم حفظ هوية المتجر وإكمال هذه الخطوة.");
-    } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ بيانات المتجر."); }
-    finally { setBusy(false); }
-  };
-
   const saveActivity = async () => {
     if (!store || !selectedActivityId) return;
     setBusy(true); setError(""); setNotice("");
@@ -379,21 +359,6 @@ export default function App() {
       await restoreStore(store.storeId);
       setNotice("تم إنشاء معاينة محفوظة للإعدادات الحالية. ستحتاج إلى معاينة جديدة عند تعديل البيانات.");
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر إنشاء معاينة المتجر."); }
-    finally { setBusy(false); }
-  };
-
-  const saveVisualIdentity = async () => {
-    if (!store) return;
-    setBusy(true); setError(""); setNotice("");
-    try {
-      const response = await fetch(`${API}/api/v1/merchant/stores/${store.storeId}/design/visual-identity`, {
-        method: "PUT", credentials: "include", headers: await csrfHeaders(),
-        body: JSON.stringify({ brandColor, accentColor, fontFamily, logoUrl: logoUrl || null, coverImageUrl: coverImageUrl || null }),
-      });
-      if (!response.ok) throw new Error(await readError(response));
-      await restoreStore(store.storeId);
-      setNotice("تم حفظ الهوية البصرية والتحقق من ألوان المتجر.");
-    } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ الهوية البصرية."); }
     finally { setBusy(false); }
   };
 
