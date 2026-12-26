@@ -467,6 +467,7 @@ export default function App() {
   };
 
   const orderedSteps = useMemo(() => progress?.steps.slice().sort((a,b) => a.sortOrder-b.sortOrder) ?? [], [progress]);
+  const activeSetupStep = orderedSteps.find(step => step.stepKey === workspaceActiveStep) ?? orderedSteps.find(step => step.status !== "completed") ?? orderedSteps[0];
   const rawPathname = window.location.pathname;
   const pathname = rawPathname.length > 1 && rawPathname.endsWith("/") ? rawPathname.slice(0, -1) : rawPathname;
   const activeMerchantRoute = resolveMerchantRoute(pathname);
@@ -554,8 +555,17 @@ export default function App() {
               <div className={workspaceView !== "setup" ? "hidden" : "rounded-3xl border border-line bg-white p-5 sm:p-7"}>
                 <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-black">قائمة إعداد المتجر</h2><p className="mt-1 text-sm text-muted">يمكنك التوقف والعودة لاحقاً؛ يتم حفظ تقدمك.</p></div><strong className="text-2xl text-primary">{progress?.completionPercent ?? 0}%</strong></div>
                 <div className="mt-5 h-2 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full bg-primary transition-all" style={{width:`${progress?.completionPercent ?? 0}%`}} /></div>
-                <div className="mt-6 space-y-3">
-                  {orderedSteps.map((step,index)=><article id={`workspace-step-${step.stepKey}`} key={step.stepKey} className="scroll-mt-28 rounded-2xl border border-line p-4">
+                <div className="mt-6 grid gap-5 lg:grid-cols-[250px_minmax(0,1fr)]">
+                  <nav aria-label="خطوات إعداد المتجر" className="h-fit rounded-2xl border border-line bg-[#fafafa] p-2">
+                    {orderedSteps.map((step,index)=><button key={step.stepKey} type="button" onClick={()=>setWorkspaceActiveStep(step.stepKey)}
+                      aria-current={activeSetupStep?.stepKey===step.stepKey?"step":undefined}
+                      className={`mb-1 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-right transition last:mb-0 ${activeSetupStep?.stepKey===step.stepKey?"bg-white text-primary shadow-sm ring-1 ring-primary/15":"text-muted hover:bg-white"}`}>
+                      <span className={`grid size-8 shrink-0 place-items-center rounded-full text-xs font-black ${step.status==="completed"?"bg-green-50 text-green-700":"bg-[#ededee] text-muted"}`}>{step.status==="completed"?"✓":String(index+1).padStart(2,"0")}</span>
+                      <span className="min-w-0 flex-1"><span className="block text-sm font-bold">{labels[step.stepKey] ?? step.stepKey}</span><span className="mt-1 block text-[11px] text-muted">{step.status==="completed"?"مكتملة":step.status==="in_progress"?"قيد التنفيذ":step.status==="deferred"?"مؤجلة":"لم تبدأ"}</span></span>
+                    </button>)}
+                  </nav>
+                  <div className="min-w-0">
+                  {orderedSteps.filter(step=>step.stepKey===activeSetupStep?.stepKey).map((step,index)=><article id={`workspace-step-${step.stepKey}`} key={step.stepKey} className="scroll-mt-28 rounded-2xl border border-line bg-white p-5 sm:p-6">
                     <div className="flex items-start gap-3">
                       <span className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-black ${step.status==="completed"?"bg-green-50 text-green-700":"bg-surface text-muted"}`}>{step.status==="completed"?"✓":String(index+1).padStart(2,"0")}</span>
                       <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-extrabold">{labels[step.stepKey] ?? step.stepKey}</h3><span className="rounded-full bg-surface px-2.5 py-1 text-[11px] font-bold text-muted">{step.status==="completed"?"مكتملة":step.status==="in_progress"?"قيد التنفيذ":step.status==="deferred"?"مؤجلة":"لم تبدأ"}</span>{step.isRequired&&<span className="text-[11px] text-muted">مطلوبة</span>}</div><p className="mt-1 text-sm leading-6 text-muted">{descriptions[step.stepKey] ?? "أكمل هذه الخطوة لتجهيز متجرك."}</p>
@@ -697,6 +707,7 @@ export default function App() {
                       </div>
                     </div>
                   </article>)}
+                  </div>
                 </div>
               </div>
               <div className={workspaceView === "overview" ? "block" : "hidden"}><MerchantOverview storeId={store.storeId} storeName={store.name} storeStatus={store.status} progressPercent={progress?.completionPercent ?? 0} onNavigate={navigateWorkspace} /></div>
