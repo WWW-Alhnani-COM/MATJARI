@@ -74,3 +74,11 @@ The application role is a non-login group role with no superuser, CREATEDB, CREA
 - Adds tenant-scoped contact channels (WhatsApp, phone, email and social profiles) and merchant-managed delivery regions with per-region fees and delivery estimates.
 - Both tables use composite tenant keys, forced RLS and runtime SELECT/INSERT/UPDATE grants only. Contact primary selection is protected by a partial unique index; delivery regions are unique by tenant and region key.
 - This migration is required before deploying the contact and delivery onboarding APIs.
+
+# Migration 0016 — Store preview sessions
+- Up: `0016_store_preview_sessions.sql`
+- Down: `0016_store_preview_sessions.down.sql`
+- Applied by EF migration `20261226160000_StorePreviewSessions`.
+- Persists a short-lived SHA-256 fingerprint of the store configuration reviewed by the merchant. A subsequent change to identity, design, products, contact methods, or delivery regions invalidates the previous preview.
+- Preview sessions are tenant-scoped, protected by forced RLS, and runtime role can only SELECT/INSERT them.
+- Required before enabling the final preview and publication gates.
