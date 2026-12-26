@@ -96,7 +96,7 @@ export default function TeamAccessWorkspace({ route }: Props) {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="font-black">أعضاء المتجر</h2>
-                <p className={muted}>ابحث في العضويات وصنّفها حسب حالتها.</p>
+                <p className={muted}>ستتاح أدوات البحث والتصفية بعد توفير واجهات قراءة العضويات من الخادم.</p>
               </div>
               <button
                 type="button"
@@ -109,11 +109,11 @@ export default function TeamAccessWorkspace({ route }: Props) {
             <div className="grid gap-3 sm:grid-cols-[1fr_220px]">
               <label className="text-xs font-bold">
                 البحث بالاسم أو البريد الإلكتروني
-                <input className={field} value={memberSearch} onChange={event => setMemberSearch(event.target.value)} placeholder="ابحث عن عضو..." />
+                <input disabled className={field + " cursor-not-allowed bg-surface"} value={memberSearch} onChange={event => setMemberSearch(event.target.value)} placeholder="ابحث عن عضو..." />
               </label>
               <label className="text-xs font-bold">
                 حالة العضوية
-                <select className={field} value={memberStatus} onChange={event => setMemberStatus(event.target.value)}>
+                <select disabled className={field + " cursor-not-allowed bg-surface"} value={memberStatus} onChange={event => setMemberStatus(event.target.value)}>
                   <option value="all">كل الحالات</option>
                   {membershipStates.map(state => <option key={state.key} value={state.key}>{state.label}</option>)}
                 </select>
