@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Matjari.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -76,7 +77,7 @@ public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExec
             .AnyAsync(region => region.IsActive, cancellationToken);
 
         var visualIdentityReady = false;
-        var visualIdentityReason = "The visual identity editor and validated save operation are not implemented yet.";
+        var visualIdentityReason = "Set valid brand and accent colors in the visual identity settings.";
         if (design is not null)
         {
             try
@@ -84,14 +85,15 @@ public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExec
                 using var document = JsonDocument.Parse(design.DesignConfigJson);
                 if (document.RootElement.TryGetProperty("overrides", out var overrides) &&
                     overrides.ValueKind == JsonValueKind.Object &&
-                    overrides.EnumerateObject().Any())
+                    overrides.TryGetProperty("brandColor", out var brandColor) &&
+                    overrides.TryGetProperty("accentColor", out var accentColor) &&
+                    brandColor.ValueKind == JsonValueKind.String &&
+                    accentColor.ValueKind == JsonValueKind.String &&
+                    Regex.IsMatch(brandColor.GetString() ?? string.Empty, "^#[0-9A-F]{6}$") &&
+                    Regex.IsMatch(accentColor.GetString() ?? string.Empty, "^#[0-9A-F]{6}$"))
                 {
                     visualIdentityReady = true;
-                    visualIdentityReason = "A saved visual identity override is available.";
-                }
-                else
-                {
-                    visualIdentityReason = "Save at least one visual identity customization before publishing.";
+                    visualIdentityReason = "Validated brand and accent colors are saved.";
                 }
             }
             catch (JsonException)
