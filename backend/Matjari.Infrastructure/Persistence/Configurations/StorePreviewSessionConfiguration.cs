@@ -20,7 +20,7 @@ internal sealed class StorePreviewSessionConfiguration : IEntityTypeConfiguratio
         builder.Property(x => x.ConfigurationFingerprint).HasColumnName("configuration_fingerprint").HasMaxLength(64).IsRequired();
         builder.Property(x => x.CreatedAt).HasColumnName("created_at").IsRequired();
         builder.Property(x => x.ExpiresAt).HasColumnName("expires_at").IsRequired();
-        builder.HasIndex(x => new { x.StoreId, x.ConfigurationFingerprint, x.ExpiresAt });
+        builder.HasIndex(x => new { x.StoreId, x.ConfigurationFingerprint, x.ExpiresAt }).IsDescending(false, false, true);
         builder.HasOne<Store>().WithMany().HasForeignKey(x => x.StoreId).OnDelete(DeleteBehavior.Restrict);
     }
 }
