@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import MarketingSite from "./MarketingSite";
 import BrandLogo from "./BrandLogo";
 import OrdersWorkspace from "./OrdersWorkspace";
+import StorefrontPreview from "./StorefrontPreview";
 
 type AuthUser = { id: string; email: string; emailVerified: boolean; status: string };
 type OnboardingStep = { stepKey: string; sortOrder: number; status: "pending" | "in_progress" | "deferred" | "completed"; isRequired: boolean; updatedAt: string; completedAt: string | null };
@@ -15,7 +16,7 @@ type PublishReadiness = { storeId: string; storeStatus: string; storeSlug: strin
 type StoreProduct = { productId: string; slug: string; name: string; description: string | null; price: number; compareAtPrice: number | null; currency: string; sku: string | null; attributes: Record<string, unknown>; status: string };
 type ContactMethod = { contactMethodId: string; methodType: string; label: string; value: string; isPrimary: boolean; isActive: boolean };
 type DeliveryRegion = { deliveryRegionId: string; regionKey: string; name: string; fee: number; currency: string; minDays: number; maxDays: number; isActive: boolean };
-type StorePreview = { previewId: string; storeName: string; storeSlug: string; templateKey: string | null; configurationFingerprint: string; createdAt: string; expiresAt: string; products: { productId: string; name: string; price: number; currency: string }[]; contactMethods: { contactMethodId: string; methodType: string; label: string; value: string; isPrimary: boolean }[]; deliveryRegions: { deliveryRegionId: string; name: string; fee: number; currency: string; minDays: number; maxDays: number }[] };
+type StorePreview = { previewId: string; storeName: string; storeSlug: string; templateKey: string | null; configurationFingerprint: string; createdAt: string; expiresAt: string; products: { productId: string; slug: string; name: string; description: string | null; price: number; currency: string; attributesJson: string }[]; contactMethods: { contactMethodId: string; methodType: string; label: string; value: string; isPrimary: boolean }[]; deliveryRegions: { deliveryRegionId: string; regionKey: string; name: string; fee: number; currency: string; minDays: number; maxDays: number }[] };
 type TemplateDesign = { templateKey: string; nameAr: string; nameEn: string; activityProfileKey: string; version: number; templateDefinition: { baseSections: string[]; sections: { key: string; labelAr: string; labelEn: string }[]; activityProfiles: Record<string, { sections: string[] }> }; designConfig: Record<string, unknown> };
 const API = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 const labels: Record<string, string> = {
@@ -542,16 +543,21 @@ export default function App() {
                         {step.stepKey==="preview" ? <div className="mt-4 space-y-3">
                           <p className="text-sm leading-6 text-muted">أنشئ معاينة من البيانات المحفوظة، ثم راجع المنتجات ووسائل التواصل ومناطق التوصيل قبل النشر. صلاحية المعاينة 24 ساعة، وأي تعديل لاحق على الإعدادات يتطلب معاينة جديدة.</p>
                           <button type="button" disabled={busy || !publishReadiness?.checks.filter(check=>check.key!=="preview").every(check=>check.isReady)} onClick={createStorePreview} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy ? "جارٍ إنشاء المعاينة…" : previewSummary ? "تحديث المعاينة" : "إنشاء معاينة المتجر"}</button>
-                          {previewSummary && <div className="overflow-hidden rounded-2xl border border-line">
-                            <div className="p-4" style={{backgroundColor:brandColor,color:accentColor}}><p className="text-xs opacity-80">معاينة المتجر</p><h3 className="mt-1 text-xl font-black">{previewSummary.storeName}</h3><p dir="ltr" className="mt-1 text-xs opacity-80">معرّف المتجر: {previewSummary.storeSlug}</p></div>
-                            <div className="space-y-3 p-4">
-                              <p className="text-xs text-muted">القالب: {previewSummary.templateKey ?? "غير محدد"} · المنتجات: {previewSummary.products.length}</p>
-                              <div><p className="text-xs font-bold">المنتجات</p>{previewSummary.products.map(item=><p key={item.productId} className="mt-1 text-xs text-muted">{item.name} — {item.price} {item.currency}</p>)}</div>
-                              <div><p className="text-xs font-bold">التواصل</p>{previewSummary.contactMethods.map(item=><p key={item.contactMethodId} className="mt-1 text-xs text-muted">{item.label}: {item.value}</p>)}</div>
-                              <div><p className="text-xs font-bold">التوصيل</p>{previewSummary.deliveryRegions.map(item=><p key={item.deliveryRegionId} className="mt-1 text-xs text-muted">{item.name}: {item.fee} {item.currency} · {item.minDays}–{item.maxDays} أيام</p>)}</div>
-                              <p className="text-[11px] text-muted">تنتهي المعاينة: {new Date(previewSummary.expiresAt).toLocaleString("ar-YE")}</p>
-                            </div>
-                          </div>}
+                          {previewSummary && <StorefrontPreview
+                            storeName={previewSummary.storeName}
+                            storeDescription={identityDescription}
+                            storeSlug={previewSummary.storeSlug}
+                            template={templateDesign}
+                            products={products.filter(item=>item.status==="active")}
+                            contacts={contactMethods.filter(item=>item.isActive)}
+                            deliveryRegions={deliveryRegions.filter(item=>item.isActive)}
+                            brandColor={brandColor}
+                            accentColor={accentColor}
+                            fontFamily={fontFamily}
+                            logoUrl={logoUrl}
+                            coverImageUrl={coverImageUrl}
+                            expiresAt={previewSummary.expiresAt}
+                          />}
                         </div> : step.stepKey==="visual_identity" ? <div className="mt-4 space-y-3">
                           <div className="grid gap-3 sm:grid-cols-2">
                             <label className="flex items-center justify-between gap-3 rounded-xl border border-line p-3 text-xs font-bold">اللون الأساسي
