@@ -15,6 +15,7 @@ type PublishReadiness = { storeId: string; storeStatus: string; storeSlug: strin
 type StoreProduct = { productId: string; slug: string; name: string; description: string | null; price: number; compareAtPrice: number | null; currency: string; sku: string | null; attributes: Record<string, unknown>; status: string };
 type ContactMethod = { contactMethodId: string; methodType: string; label: string; value: string; isPrimary: boolean; isActive: boolean };
 type DeliveryRegion = { deliveryRegionId: string; regionKey: string; name: string; fee: number; currency: string; minDays: number; maxDays: number; isActive: boolean };
+type StorePreview = { previewId: string; storeName: string; storeSlug: string; templateKey: string | null; configurationFingerprint: string; createdAt: string; expiresAt: string; products: { productId: string; name: string; price: number; currency: string }[]; contactMethods: { contactMethodId: string; methodType: string; label: string; value: string; isPrimary: boolean }[]; deliveryRegions: { deliveryRegionId: string; name: string; fee: number; currency: string; minDays: number; maxDays: number }[] };
 type TemplateDesign = { templateKey: string; nameAr: string; nameEn: string; activityProfileKey: string; version: number; templateDefinition: { baseSections: string[]; sections: { key: string; labelAr: string; labelEn: string }[]; activityProfiles: Record<string, { sections: string[] }> }; designConfig: Record<string, unknown> };
 const API = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 const labels: Record<string, string> = {
@@ -55,6 +56,7 @@ export default function App() {
   const [store, setStore] = useState<StoreCreated | null>(null);
   const [progress, setProgress] = useState<OnboardingProgress | null>(null);
   const [publishReadiness, setPublishReadiness] = useState<PublishReadiness | null>(null);
+  const [previewSummary, setPreviewSummary] = useState<StorePreview | null>(null);
   const [products, setProducts] = useState<StoreProduct[]>([]);
   const [productName, setProductName] = useState("");
   const [productSlug, setProductSlug] = useState("");
@@ -108,7 +110,7 @@ export default function App() {
   }, []);
 
   const restoreStore = useCallback(async (storeId: string) => {
-    const [overviewResponse, progressResponse, activityResponse, identityResponse, designResponse, readinessResponse, productsResponse, contactsResponse, deliveryResponse] = await Promise.all([
+    const [overviewResponse, progressResponse, activityResponse, identityResponse, designResponse, readinessResponse, productsResponse, contactsResponse, deliveryResponse, previewResponse] = await Promise.all([
       fetch(`${API}/api/v1/merchant/stores/${storeId}/overview`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/onboarding`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/activity`, { credentials: "include" }),
@@ -118,6 +120,7 @@ export default function App() {
       fetch(`${API}/api/v1/merchant/stores/${storeId}/products`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/contact-methods`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/delivery-regions`, { credentials: "include" }),
+      fetch(`${API}/api/v1/merchant/stores/${storeId}/preview`, { credentials: "include" }),
     ]);
     if (!overviewResponse.ok) throw new Error(await readError(overviewResponse));
     if (!progressResponse.ok) throw new Error(await readError(progressResponse));
@@ -126,11 +129,13 @@ export default function App() {
     if (!productsResponse.ok) throw new Error(await readError(productsResponse));
     if (!contactsResponse.ok) throw new Error(await readError(contactsResponse));
     if (!deliveryResponse.ok) throw new Error(await readError(deliveryResponse));
+    if (previewResponse.status !== 204 && !previewResponse.ok) throw new Error(await readError(previewResponse));
     setStore(await overviewResponse.json());
     setPublishReadiness(await readinessResponse.json());
     setProducts(await productsResponse.json());
     setContactMethods(await contactsResponse.json());
     setDeliveryRegions(await deliveryResponse.json());
+    setPreviewSummary(previewResponse.status === 204 ? null : await previewResponse.json());
     setProgress(await progressResponse.json());
     const identity: StoreIdentity = await identityResponse.json();
     setIdentityName(identity.name);
@@ -303,6 +308,29 @@ export default function App() {
     finally { setBusy(false); }
   };
 
+  const createStorePreview = async () => {
+    if (!store) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`${API}/api/v1/merchant/stores/${store.storeId}/preview`, {
+        method: "POST", credentials: "include", headers: await csrfHeaders(),
+      });
+      if (!response.ok) {
+        if (response.status === 409) {
+          const blocked = await response.json();
+          if (blocked.readiness) setPublishReadiness(blocked.readiness);
+          throw new Error("أكمل متطلبات المتجر أولاً، ثم أنشئ المعاينة.");
+        }
+        throw new Error(await readError(response));
+      }
+      const preview: StorePreview = await response.json();
+      setPreviewSummary(preview);
+      await restoreStore(store.storeId);
+      setNotice("تم إنشاء معاينة محفوظة للإعدادات الحالية. ستحتاج إلى معاينة جديدة عند تعديل البيانات.");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر إنشاء معاينة المتجر."); }
+    finally { setBusy(false); }
+  };
+
   const saveVisualIdentity = async () => {
     if (!store) return;
     setBusy(true); setError(""); setNotice("");
@@ -414,7 +442,7 @@ export default function App() {
     try {
       const response = await fetch(`${API}/api/v1/auth/logout`, { method: "POST", credentials: "include", headers: await csrfHeaders() });
       if (!response.ok) throw new Error(await readError(response));
-      setUser(null); setStore(null); setProgress(null); setPublishReadiness(null); setProducts([]); setContactMethods([]); setDeliveryRegions([]); setNotice("تم تسجيل الخروج.");
+      setUser(null); setStore(null); setProgress(null); setPublishReadiness(null); setPreviewSummary(null); setProducts([]); setContactMethods([]); setDeliveryRegions([]); setNotice("تم تسجيل الخروج.");
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر تسجيل الخروج."); }
     finally { setBusy(false); }
   };
@@ -510,7 +538,20 @@ export default function App() {
                     <div className="flex items-start gap-3">
                       <span className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-black ${step.status==="completed"?"bg-green-50 text-green-700":"bg-surface text-muted"}`}>{step.status==="completed"?"✓":String(index+1).padStart(2,"0")}</span>
                       <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-extrabold">{labels[step.stepKey] ?? step.stepKey}</h3><span className="rounded-full bg-surface px-2.5 py-1 text-[11px] font-bold text-muted">{step.status==="completed"?"مكتملة":step.status==="in_progress"?"قيد التنفيذ":step.status==="deferred"?"مؤجلة":"لم تبدأ"}</span>{step.isRequired&&<span className="text-[11px] text-muted">مطلوبة</span>}</div><p className="mt-1 text-sm leading-6 text-muted">{descriptions[step.stepKey] ?? "أكمل هذه الخطوة لتجهيز متجرك."}</p>
-                        {step.stepKey==="visual_identity" ? <div className="mt-4 space-y-3">
+                        {step.stepKey==="preview" ? <div className="mt-4 space-y-3">
+                          <p className="text-sm leading-6 text-muted">أنشئ معاينة من البيانات المحفوظة، ثم راجع المنتجات ووسائل التواصل ومناطق التوصيل قبل النشر. صلاحية المعاينة 24 ساعة، وأي تعديل لاحق على الإعدادات يتطلب معاينة جديدة.</p>
+                          <button type="button" disabled={busy || !publishReadiness?.checks.filter(check=>check.key!=="preview").every(check=>check.isReady)} onClick={createStorePreview} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy ? "جارٍ إنشاء المعاينة…" : previewSummary ? "تحديث المعاينة" : "إنشاء معاينة المتجر"}</button>
+                          {previewSummary && <div className="overflow-hidden rounded-2xl border border-line">
+                            <div className="p-4" style={{backgroundColor:brandColor,color:accentColor}}><p className="text-xs opacity-80">معاينة المتجر</p><h3 className="mt-1 text-xl font-black">{previewSummary.storeName}</h3><p dir="ltr" className="mt-1 text-xs opacity-80">{previewSummary.storeSlug}.matjari</p></div>
+                            <div className="space-y-3 p-4">
+                              <p className="text-xs text-muted">القالب: {previewSummary.templateKey ?? "غير محدد"} · المنتجات: {previewSummary.products.length}</p>
+                              <div><p className="text-xs font-bold">المنتجات</p>{previewSummary.products.map(item=><p key={item.productId} className="mt-1 text-xs text-muted">{item.name} — {item.price} {item.currency}</p>)}</div>
+                              <div><p className="text-xs font-bold">التواصل</p>{previewSummary.contactMethods.map(item=><p key={item.contactMethodId} className="mt-1 text-xs text-muted">{item.label}: {item.value}</p>)}</div>
+                              <div><p className="text-xs font-bold">التوصيل</p>{previewSummary.deliveryRegions.map(item=><p key={item.deliveryRegionId} className="mt-1 text-xs text-muted">{item.name}: {item.fee} {item.currency} · {item.minDays}–{item.maxDays} أيام</p>)}</div>
+                              <p className="text-[11px] text-muted">تنتهي المعاينة: {new Date(previewSummary.expiresAt).toLocaleString("ar-YE")}</p>
+                            </div>
+                          </div>}
+                        </div> : step.stepKey==="visual_identity" ? <div className="mt-4 space-y-3">
                           <div className="grid gap-3 sm:grid-cols-2">
                             <label className="flex items-center justify-between gap-3 rounded-xl border border-line p-3 text-xs font-bold">اللون الأساسي
                               <input type="color" value={brandColor} onChange={e=>setBrandColor(e.target.value.toUpperCase())} className="h-10 w-14 cursor-pointer rounded-lg border-0 bg-transparent p-0" />
