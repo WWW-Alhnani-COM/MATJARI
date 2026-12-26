@@ -339,11 +339,11 @@ public sealed class PostgresRlsIntegrationTests
                 (db, ct) => db.AuditEvents.AsNoTracking().SingleAsync(item => item.Action == "store.activity_selected", ct));
             Assert.Equal(userD, activityAudit.ActorUserId);
             Assert.Equal(createdStore.Id, activityAudit.StoreId);
-            var rootActivityId = Guid.Parse("10000000-0000-4000-8000-000000000001");
+            var nestedActivityId = Guid.Parse("20000000-0000-4000-8000-000000000001");
             await Assert.ThrowsAsync<InvalidActivitySelectionException>(() =>
-                activityExecutor.SetSelectionAsync(userD, createdStore.Id, rootActivityId, null, null, null));
+                activityExecutor.SetSelectionAsync(userD, createdStore.Id, nestedActivityId, null, null, null));
             await Assert.ThrowsAsync<StoreAccessDeniedException>(() =>
-                activityExecutor.SetSelectionAsync(userA, createdStore.Id, mensClothingId, null, null, null));
+                activityExecutor.SetSelectionAsync(userA, createdStore.Id, fashionActivityId, null, null, null));
 
             var identityExecutor = new StoreIdentityExecutor(accessExecutor);
             var initialIdentity = await identityExecutor.GetAsync(userD, createdStore.Id);
