@@ -5,6 +5,8 @@ import BrandLogo from "./BrandLogo";
 import OrdersWorkspace from "./OrdersWorkspace";
 import StorefrontPreview from "./StorefrontPreview";
 import { MerchantOverview, MerchantProductsWorkspace } from "./MerchantDashboardPages";
+import { getMerchantNavigation, getMerchantRoute, resolveMerchantRoute } from "./MerchantRoutes";
+import MerchantRoutePage from "./MerchantRoutePage";
 
 type AuthUser = { id: string; email: string; emailVerified: boolean; status: string };
 type OnboardingStep = { stepKey: string; sortOrder: number; status: "pending" | "in_progress" | "deferred" | "completed"; isRequired: boolean; updatedAt: string; completedAt: string | null };
@@ -97,19 +99,16 @@ export default function App() {
   const [workspaceNavOpen, setWorkspaceNavOpen] = useState(false);
   const [workspaceNavCollapsed, setWorkspaceNavCollapsed] = useState(false);
   const [workspaceActiveStep, setWorkspaceActiveStep] = useState("");
-  const [workspaceView, setWorkspaceView] = useState<"overview" | "orders" | "products" | "setup" | "preview">(() => {
-    const segment = window.location.pathname.split("/").filter(Boolean).at(-1);
-    return segment === "orders" || segment === "products" || segment === "setup" || segment === "preview" ? segment : "overview";
-  });
-  const navigateWorkspace = useCallback((view: "overview" | "orders" | "products" | "setup" | "preview") => {
-    setWorkspaceView(view);
-    const target = view === "overview" ? "/merchant" : "/merchant/" + view;
-    if (window.location.pathname !== target) window.history.pushState({}, "", target);
+  const [workspaceView, setWorkspaceView] = useState(() => resolveMerchantRoute(window.location.pathname)?.id ?? "overview");
+  const navigateWorkspace = useCallback((view: string) => {
+    const route = getMerchantRoute(view);
+    if (!route) return;
+    setWorkspaceView(route.id);
+    if (window.location.pathname !== route.path) window.history.pushState({}, "", route.path);
   }, []);
   useEffect(() => {
     const syncWorkspaceRoute = () => {
-      const segment = window.location.pathname.split("/").filter(Boolean).at(-1);
-      setWorkspaceView(segment === "orders" || segment === "products" || segment === "setup" || segment === "preview" ? segment : "overview");
+      setWorkspaceView(resolveMerchantRoute(window.location.pathname)?.id ?? "overview");
     };
     window.addEventListener("popstate", syncWorkspaceRoute);
     return () => window.removeEventListener("popstate", syncWorkspaceRoute);
@@ -473,7 +472,8 @@ export default function App() {
   const orderedSteps = useMemo(() => progress?.steps.slice().sort((a,b) => a.sortOrder-b.sortOrder) ?? [], [progress]);
   const rawPathname = window.location.pathname;
   const pathname = rawPathname.length > 1 && rawPathname.endsWith("/") ? rawPathname.slice(0, -1) : rawPathname;
-  if (pathname !== "/register" && pathname !== "/login" && pathname !== "/merchant" && !pathname.startsWith("/merchant/")) return <MarketingSite />;
+  const activeMerchantRoute = resolveMerchantRoute(pathname);
+  if (pathname !== "/register" && pathname !== "/login" && !activeMerchantRoute) return <MarketingSite />;
   const apiConfigured = Boolean(API);
   return (
     <main dir="rtl" className={`min-h-screen bg-[#f5f5f6] text-[#111111] ${store ? "matjari-dashboard-shell" : "overflow-hidden"}`}>
@@ -708,10 +708,11 @@ export default function App() {
               <div className={workspaceView === "products" ? "block" : "hidden"}><MerchantProductsWorkspace storeId={store.storeId} /></div>
               <div className={workspaceView === "orders" ? "block" : "hidden"}><OrdersWorkspace storeId={store.storeId} /></div>
               <div className={workspaceView === "preview" ? "block" : "hidden"}><section className="space-y-5"><div><p className="text-sm font-bold text-primary">واجهة المتجر</p><h2 className="mt-1 text-3xl font-black">معاينة متجرك</h2><p className="mt-2 text-sm text-muted">اعرض آخر معاينة محفوظة من بيانات متجرك.</p></div>{previewSummary ? <StorefrontPreview storeName={previewSummary.storeName} storeDescription={identityDescription} storeSlug={previewSummary.storeSlug} template={templateDesign} products={products.filter(item=>item.status==="active")} contacts={contactMethods.filter(item=>item.isActive)} deliveryRegions={deliveryRegions.filter(item=>item.isActive)} brandColor={brandColor} accentColor={accentColor} fontFamily={fontFamily} logoUrl={logoUrl} coverImageUrl={coverImageUrl} expiresAt={previewSummary.expiresAt} /> : <div className="rounded-2xl border border-dashed border-line bg-white p-10 text-center"><p className="font-black">لا توجد معاينة محفوظة</p><p className="mt-2 text-sm text-muted">أنشئ معاينة من صفحة إعداد المتجر بعد استكمال البيانات المطلوبة.</p><button type="button" onClick={()=>navigateWorkspace("setup")} className="mt-4 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white">الانتقال إلى إعداد المتجر</button></div>}</section></div>
+              <div className={activeMerchantRoute?.status === "ui-first" ? "block" : "hidden"}>{activeMerchantRoute && <MerchantRoutePage route={activeMerchantRoute} />}</div>
               {workspaceNavOpen && <button type="button" aria-label="إغلاق القائمة الجانبية" onClick={()=>setWorkspaceNavOpen(false)} className="matjari-sidebar-backdrop lg:hidden" />}<aside id="workspace-sidebar" className={`${workspaceNavOpen?"block":"hidden"} space-y-4 lg:block`}><nav aria-label="القائمة الرئيسية للمتجر" className="rounded-3xl border border-line bg-white p-3 shadow-sm">
                   <div className={`mb-3 flex items-center ${workspaceNavCollapsed?"justify-center":"justify-between"}`}><h2 className={workspaceNavCollapsed?"sr-only":"px-2 text-sm font-black"}>إدارة المتجر</h2><button type="button" onClick={()=>setWorkspaceNavCollapsed(value=>!value)} aria-label={workspaceNavCollapsed?"توسيع القائمة":"طي القائمة"} className="hidden size-9 place-items-center rounded-lg border border-line text-sm font-bold text-muted hover:border-primary hover:text-primary lg:grid">{workspaceNavCollapsed?"«":"»"}</button></div>
                   <div className="grid gap-1.5">
-                    {([{key:"overview",label:"الرئيسية",icon:"⌂"},{key:"orders",label:"الطلبات",icon:"▤"},{key:"products",label:"المنتجات",icon:"▦"},{key:"setup",label:"إعداد المتجر",icon:"⚙"},{key:"preview",label:"معاينة المتجر",icon:"◉"}] as const).map(item=><button key={item.key} type="button" title={item.label} onClick={()=>{navigateWorkspace(item.key);setWorkspaceNavOpen(false);}} aria-current={workspaceView===item.key?"page":undefined} className={`flex min-h-12 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition ${workspaceView===item.key?"bg-[#fff0f2] text-[#d11a32]":"text-[#55555f] hover:bg-[#f6f6f7] hover:text-[#d11a32]"} ${workspaceNavCollapsed?"justify-center":""}`}><span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#f5f5f6] text-lg text-[#d11a32]">{item.icon}</span>{!workspaceNavCollapsed&&<span className="min-w-0 flex-1 text-right">{item.label}</span>}{!workspaceNavCollapsed&&workspaceView===item.key&&<span className="size-1.5 rounded-full bg-primary" />}</button>)}
+                    {getMerchantNavigation().map(section=><div key={section.id} className="mb-4 last:mb-0"><p className="px-3 pb-2 text-[11px] font-black text-muted">{section.label}</p><div className="grid gap-1">{section.items.map(item=><button key={item.id} type="button" title={item.label} onClick={()=>{navigateWorkspace(item.id);setWorkspaceNavOpen(false);}} aria-current={workspaceView===item.id?"page":undefined} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-bold transition ${workspaceView===item.id?"bg-[#fff0f2] text-[#d11a32]":"text-[#55555f] hover:bg-[#f6f6f7] hover:text-[#d11a32]"} ${workspaceNavCollapsed?"justify-center":""}`}><span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#f5f5f6] text-lg text-[#d11a32]">◈</span>{!workspaceNavCollapsed&&<span className="min-w-0 flex-1 text-right">{item.label}</span>}{!workspaceNavCollapsed&&workspaceView===item.id&&<span className="size-1.5 rounded-full bg-primary" />}</button>)}</div></div>)}
                   </div>
                   {!workspaceNavCollapsed&&<><div className="my-4 border-t border-line" /><p className="px-3 text-[11px] font-bold text-muted">إعدادات المتجر</p><div className="mt-2 grid gap-1">{[{key:"store_identity",label:"بيانات المتجر"},{key:"visual_identity",label:"الهوية البصرية"},{key:"contact",label:"وسائل التواصل"},{key:"delivery",label:"التوصيل"}].map(item=><button key={item.key} type="button" onClick={()=>{navigateWorkspace("setup");setWorkspaceActiveStep(item.key);setWorkspaceNavOpen(false);}} className="rounded-lg px-3 py-2 text-right text-xs font-semibold text-muted hover:bg-surface hover:text-primary">{item.label}</button>)}</div></>}
                 </nav>
