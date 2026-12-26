@@ -69,8 +69,9 @@ public sealed class StoreDesign
         var normalizedBrandColor = NormalizeColor(brandColor, nameof(brandColor));
         var normalizedAccentColor = NormalizeColor(accentColor, nameof(accentColor));
         var normalizedFont = string.IsNullOrWhiteSpace(fontFamily) ? null : fontFamily.Trim();
-        if (normalizedFont?.Length > 80)
-            throw new ArgumentException("Font family cannot exceed 80 characters.", nameof(fontFamily));
+        if (normalizedFont is not null &&
+            normalizedFont is not ("Cairo" or "Tajawal" or "IBM Plex Sans Arabic" or "Inter"))
+            throw new ArgumentException("Choose a supported store font family.", nameof(fontFamily));
         var normalizedLogoUrl = NormalizeOptionalUrl(logoUrl, nameof(logoUrl));
         var normalizedCoverUrl = NormalizeOptionalUrl(coverImageUrl, nameof(coverImageUrl));
         var configuration = JsonSerializer.Serialize(new
