@@ -58,13 +58,31 @@ type Props = {
 };
 
 const sectionTitles: Record<string, string> = {
+  announcement: "إعلان المتجر",
+  header: "رأس المتجر",
   hero: "الرئيسية",
+  "fashion-hero": "واجهة الأزياء",
+  "perfume-hero": "واجهة العطور",
+  "electronics-hero": "واجهة الإلكترونيات",
+  "home-hero": "واجهة المنزل",
+  "beauty-hero": "واجهة الجمال",
+  "grocery-hero": "واجهة المنتجات الغذائية",
+  "gifts-hero": "واجهة الهدايا",
+  "sports-hero": "واجهة الرياضة",
   banner: "العرض الرئيسي",
   categories: "التصنيفات",
   featured_categories: "التصنيفات",
   products: "منتجاتنا",
   featured_products: "منتجات مميزة",
   new_arrivals: "وصل حديثاً",
+  "new-arrivals": "وصل حديثاً",
+  "best-sellers": "الأكثر مبيعاً",
+  "featured-products": "منتجات مميزة",
+  "fresh-products": "منتجات طازجة",
+  "gift-collections": "مجموعات الهدايا",
+  "sports-collections": "المجموعات الرياضية",
+  "room-inspiration": "إلهام المنزل",
+  "skincare-routine": "روتين العناية",
   offers: "العروض",
   about: "عن المتجر",
   features: "لماذا تختارنا؟",
@@ -167,7 +185,7 @@ export default function StorefrontPreview(props: Props) {
       case "about":
       case "features":
         return (
-          <section key={key} className="rounded-2xl bg-neutral-50 p-6 sm:p-8">
+          <section key={key} id="store-about" className="rounded-2xl bg-neutral-50 p-6 sm:p-8">
             <p className="text-xs font-bold" style={{ color: "var(--store-accent)" }}>قصتنا</p>
             <h3 className="mt-2 text-2xl font-black">{key === "features" ? "تجربة تسوق تستحقها" : "عن متجرنا"}</h3>
             <p className="mt-3 max-w-3xl text-sm leading-8 text-neutral-600">{storeDescription || `نحرص في ${storeName} على تقديم منتجات مختارة وخدمة موثوقة وتجربة تسوق سهلة.`}</p>
