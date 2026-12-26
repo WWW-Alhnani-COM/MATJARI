@@ -84,6 +84,7 @@ function SeoWorkspace() {
   const [robots, setRobots] = useState("index,follow");
   const titleLength = title.trim().length;
   const descriptionLength = description.trim().length;
+  const pageLabel = { home: "الصفحة الرئيسية", catalog: "صفحة المنتجات", product: "تفاصيل المنتج", category: "صفحة التصنيف" }[page] ?? "الصفحة";
 
   return (
     <section className="space-y-6" aria-labelledby="merchant-seo-title">
@@ -127,6 +128,7 @@ function SeoWorkspace() {
             <h2 className="font-black">معاينة نتيجة البحث</h2>
             <div className="mt-4 rounded-xl border border-line p-4">
               <p className="truncate text-sm text-emerald-800" dir="ltr">{slug || "مسار الصفحة غير محدد"}</p>
+              <p className="mt-1 text-xs text-muted">{pageLabel} · توجيه الفهرسة المقترح: <span dir="ltr">{robots}</span></p>
               <p className="mt-1 text-lg font-medium text-blue-800">{title || "عنوان الصفحة سيظهر هنا"}</p>
               <p className="mt-1 text-sm leading-6 text-muted">{description || "سيظهر الوصف التعريفي المقترح هنا عند إدخاله."}</p>
             </div>
