@@ -2,6 +2,7 @@ import type { MerchantRouteDefinition } from "./MerchantRoutes";
 import MerchantCatalogOperationsPage from "./MerchantCatalogOperationsPage";
 import MerchantMarketingAnalyticsPage from "./MerchantMarketingAnalyticsPage";
 import StoreDesignWorkspace from "./StoreDesignWorkspace";
+import TeamAccessWorkspace from "./TeamAccessWorkspace";
 
 type Props = {
   route: MerchantRouteDefinition;
@@ -180,6 +181,9 @@ const BLUEPRINTS: Record<string, PageBlueprint> = {
 };
 
 export default function MerchantRoutePage({ route }: Props) {
+  if (["team", "roles"].includes(route.id)) {
+    return <TeamAccessWorkspace route={route} />;
+  }
   if (["categories", "brands", "product-create", "product-detail", "inventory", "inventory-adjustments", "returns"].includes(route.id)) {
     return <MerchantCatalogOperationsPage route={route} />;
   }
