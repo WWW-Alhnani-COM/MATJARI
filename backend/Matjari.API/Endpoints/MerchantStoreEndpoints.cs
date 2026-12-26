@@ -25,6 +25,8 @@ public static class MerchantStoreEndpoints
         group.MapPut("/{storeId:guid}/activity", SetActivityAsync).RequireAuthorization("store.manage");
         group.MapGet("/{storeId:guid}/onboarding", GetOnboardingAsync).RequireAuthorization("store.read");
         group.MapGet("/{storeId:guid}/publish-readiness", GetPublishReadinessAsync).RequireAuthorization("store.read");
+        group.MapGet("/{storeId:guid}/preview", GetPreviewAsync).RequireAuthorization("store.read");
+        group.MapPost("/{storeId:guid}/preview", CreatePreviewAsync).RequireAuthorization("store.manage");
         group.MapPost("/{storeId:guid}/publish", PublishAsync).RequireAuthorization("store.manage");
         group.MapPatch("/{storeId:guid}/onboarding/steps/{stepKey}", UpdateOnboardingStepAsync).RequireAuthorization("store.manage");
         return endpoints;
@@ -216,6 +218,41 @@ public static class MerchantStoreEndpoints
             return readiness is null ? Results.NotFound() : Results.Ok(readiness);
         }
         catch (StoreAccessDeniedException) { return Results.Forbid(); }
+    }
+
+    private static async Task<IResult> GetPreviewAsync(
+        Guid storeId, ClaimsPrincipal principal, StorePublishReadinessExecutor readinessExecutor,
+        CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Results.Unauthorized();
+        try
+        {
+            var preview = await readinessExecutor.GetPreviewAsync(userId, storeId, cancellationToken);
+            return preview is null ? Results.NoContent() : Results.Ok(preview);
+        }
+        catch (StoreAccessDeniedException) { return Results.Forbid(); }
+    }
+
+    private static async Task<IResult> CreatePreviewAsync(
+        Guid storeId, HttpContext context, ClaimsPrincipal principal,
+        StorePublishReadinessExecutor readinessExecutor, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Results.Unauthorized();
+        try
+        {
+            var preview = await readinessExecutor.CreatePreviewAsync(
+                userId, storeId, context.TraceIdentifier,
+                context.Connection.RemoteIpAddress?.ToString(),
+                context.Request.Headers.UserAgent.ToString(), cancellationToken);
+            return preview is null ? Results.NotFound() : Results.Ok(preview);
+        }
+        catch (StoreAccessDeniedException) { return Results.Forbid(); }
+        catch (StoreNotReadyException exception)
+        {
+            return Results.Conflict(new { error = exception.Message, readiness = exception.Readiness });
+        }
     }
 
     private static async Task<IResult> PublishAsync(
