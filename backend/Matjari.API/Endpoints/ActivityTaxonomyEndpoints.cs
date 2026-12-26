@@ -39,7 +39,7 @@ public static class ActivityTaxonomyEndpoints
         }
 
         var items = active.Values
-            .Where(item => HasActiveAncestors(item.ParentId))
+            .Where(item => item.ParentId is null)
             .OrderBy(item => item.Level)
             .ThenBy(item => item.SortOrder)
             .ThenBy(item => item.NameAr)
@@ -48,7 +48,7 @@ public static class ActivityTaxonomyEndpoints
                 item.NameAr, item.NameEn,
                 language == "ar" ? item.NameAr : item.NameEn,
                 item.DescriptionAr, item.DescriptionEn,
-                item.IsSelectable, item.SortOrder))
+                true, item.SortOrder))
             .ToArray();
 
         return Results.Ok(new ActivityTaxonomyResponse(language, items));
