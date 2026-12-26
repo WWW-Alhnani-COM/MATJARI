@@ -219,6 +219,22 @@ public sealed class PostgresRlsIntegrationTests
         Assert.Equal(1L, await ScalarLongAsync(connection, transaction,
             "SELECT count(*) FROM store_delivery_regions WHERE id = @id", ("id", deliveryRegionId)));
 
+        var previewId = Guid.NewGuid();
+        var previewFingerprint = new string('a', 64);
+        await ExecuteAsync(connection, transaction,
+            "INSERT INTO store_preview_sessions (store_id, id, configuration_fingerprint, created_at, expires_at) VALUES (@store, @id, @fingerprint, now(), now() + interval '24 hours')",
+            ("store", storeA), ("id", previewId), ("fingerprint", previewFingerprint));
+        await ExecuteAsync(connection, transaction,
+            "SELECT set_config('app.current_tenant_id', @tenant, true)",
+            ("tenant", storeB.ToString()));
+        Assert.Equal(0L, await ScalarLongAsync(connection, transaction,
+            "SELECT count(*) FROM store_preview_sessions WHERE store_id = @store", ("store", storeA)));
+        await ExecuteAsync(connection, transaction,
+            "SELECT set_config('app.current_tenant_id', @tenant, true)",
+            ("tenant", storeA.ToString()));
+        Assert.Equal(1L, await ScalarLongAsync(connection, transaction,
+            "SELECT count(*) FROM store_preview_sessions WHERE id = @id", ("id", previewId)));
+
         await ExecuteAsync(connection, transaction, "SAVEPOINT cross_tenant_write");
         var rlsException = await Assert.ThrowsAsync<PostgresException>(() =>
             ExecuteAsync(connection, transaction,
