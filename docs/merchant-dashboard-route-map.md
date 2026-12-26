@@ -124,3 +124,12 @@ The routes `/merchant/settings` and `/merchant/notifications` now render `apps/w
 - Existing onboarding, identity, design, contact-method, and delivery-region flows remain intact. This phase adds no backend, database, or migration changes.
 
 The logical ERD/data dictionary includes future notification-related concepts, but those design references are not evidence of implemented runtime endpoints. Notification persistence, event generation, delivery, retries, and merchant preferences require a separately approved backend phase.
+
+
+## Activity log and SEO workspaces
+
+The routes `/merchant/activity` and `/merchant/settings/seo` now render the dedicated UI in `apps/web/src/MerchantActivitySeoWorkspace.tsx`.
+
+- Activity log: the database contains an append-only, tenant-scoped `audit_events` table with forced RLS. The API README documents event writes for `store.created`, `store.activity_selected`, and `store.identity_updated`. The current API does not expose a merchant audit-event read endpoint, so the workspace shows the documented event coverage only; it does not display fabricated audit records, actors, timestamps, or counts.
+- SEO: provides a local metadata editor and search-result preview for the home, catalog, product, and category page concepts. No SEO persistence, page metadata, sitemap, robots, canonical, Open Graph, or structured-data API contracts are documented; save remains disabled and edits are not persisted.
+- No backend, database, or migration changes are included. A future backend phase must define tenant-scoped audit pagination/filtering and per-page SEO metadata contracts before these controls become operational.
