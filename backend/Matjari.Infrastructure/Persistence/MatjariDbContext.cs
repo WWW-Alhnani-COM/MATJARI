@@ -28,6 +28,7 @@ public sealed class MatjariDbContext(DbContextOptions<MatjariDbContext> options,
     public DbSet<StoreProduct> Products => Set<StoreProduct>();
     public DbSet<StoreContactMethod> StoreContactMethods => Set<StoreContactMethod>();
     public DbSet<StoreDeliveryRegion> StoreDeliveryRegions => Set<StoreDeliveryRegion>();
+    public DbSet<StorePreviewSession> StorePreviewSessions => Set<StorePreviewSession>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(MatjariDbContext).Assembly);
@@ -49,6 +50,7 @@ public sealed class MatjariDbContext(DbContextOptions<MatjariDbContext> options,
         modelBuilder.Entity<StoreProduct>().HasQueryFilter(entity => entity.StoreId == CurrentTenantId);
         modelBuilder.Entity<StoreContactMethod>().HasQueryFilter(entity => entity.StoreId == CurrentTenantId);
         modelBuilder.Entity<StoreDeliveryRegion>().HasQueryFilter(entity => entity.StoreId == CurrentTenantId);
+        modelBuilder.Entity<StorePreviewSession>().HasQueryFilter(entity => entity.StoreId == CurrentTenantId);
         base.OnModelCreating(modelBuilder);
     }
 }
