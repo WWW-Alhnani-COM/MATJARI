@@ -63,6 +63,35 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.HasIndex("StoreId", "OrderId", "RequestKey").IsUnique().HasFilter("request_key IS NOT NULL");
             b.ToTable("order_status_history");
         });
+        modelBuilder.Entity<StoreProduct>(b =>
+        {
+            b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid");
+            b.Property<Guid>("Id").HasColumnName("id").HasColumnType("uuid");
+            b.Property<string>("Slug").IsRequired().HasMaxLength(120).HasColumnName("slug").HasColumnType("character varying(120)");
+            b.Property<string>("Name").IsRequired().HasMaxLength(160).HasColumnName("name").HasColumnType("character varying(160)");
+            b.Property<string?>("Description").HasMaxLength(4000).HasColumnName("description").HasColumnType("character varying(4000)");
+            b.Property<decimal>("Price").HasPrecision(18, 2).HasColumnName("price").HasColumnType("numeric(18,2)");
+            b.Property<decimal?>("CompareAtPrice").HasPrecision(18, 2).HasColumnName("compare_at_price").HasColumnType("numeric(18,2)");
+            b.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnName("currency").HasColumnType("character varying(3)");
+            b.Property<string?>("Sku").HasMaxLength(64).HasColumnName("sku").HasColumnType("character varying(64)");
+            b.Property<string>("AttributesJson").IsRequired().HasColumnName("attributes").HasColumnType("jsonb");
+            b.Property<string>("Status").IsRequired().HasMaxLength(16).HasColumnName("status").HasColumnType("character varying(16)");
+            b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
+            b.Property<DateTimeOffset>("UpdatedAt").HasColumnName("updated_at").HasColumnType("timestamp with time zone");
+            b.HasKey("StoreId", "Id");
+            b.HasIndex("StoreId", "Slug").IsUnique();
+            b.HasIndex("StoreId", "Sku").IsUnique().HasFilter("sku IS NOT NULL");
+            b.HasIndex("StoreId", "Status", "CreatedAt");
+            b.ToTable("products", t =>
+            {
+                t.HasCheckConstraint("ck_products_slug_lowercase", "slug = lower(slug)");
+                t.HasCheckConstraint("ck_products_price_nonnegative", "price >= 0");
+                t.HasCheckConstraint("ck_products_compare_at_price", "compare_at_price IS NULL OR compare_at_price >= price");
+                t.HasCheckConstraint("ck_products_currency_uppercase", "currency = upper(currency)");
+                t.HasCheckConstraint("ck_products_status", "status IN ('draft', 'active', 'archived')");
+                t.HasCheckConstraint("ck_products_attributes_object", "jsonb_typeof(attributes) = 'object'");
+            });
+        });
         modelBuilder.Entity<User>(b =>
         {
             b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnName("id").HasColumnType("uuid");
@@ -248,6 +277,7 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.HasKey("Id"); b.HasAlternateKey("StoreId", "Id"); b.HasIndex("Hostname").IsUnique();
             b.ToTable("store_domains", t => { t.HasCheckConstraint("ck_store_domains_hostname_lowercase", "\"hostname\" = lower(\"hostname\")"); t.HasCheckConstraint("ck_store_domains_ssl_status", "\"ssl_status\" IN ('pending', 'active', 'failed', 'not_configured')"); t.HasCheckConstraint("ck_store_domains_verification_status", "\"verification_status\" IN ('pending', 'verified', 'failed')"); });
         });
+        modelBuilder.Entity<StoreProduct>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<AuditEvent>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<AuditEvent>().HasOne<User>().WithMany().HasForeignKey("ActorUserId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<StoreOnboardingStep>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
