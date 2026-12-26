@@ -98,7 +98,6 @@ export default function App() {
   const [selectedActivityId, setSelectedActivityId] = useState("");
   const [savedActivity, setSavedActivity] = useState<SelectedActivity | null>(null);
   const [activityLocale, setActivityLocale] = useState<"ar" | "en">("ar");
-  const [primaryActivityId, setPrimaryActivityId] = useState("");
   const [activityLoading, setActivityLoading] = useState(false);
   const [activityError, setActivityError] = useState("");
   const activityRequestId = useRef(0);
@@ -188,7 +187,6 @@ export default function App() {
     if (activityResponse.status === 204) {
       setSavedActivity(null);
       setSelectedActivityId("");
-      setPrimaryActivityId("");
     } else {
       if (!activityResponse.ok) throw new Error(await readError(activityResponse));
       const selected: SelectedActivity = await activityResponse.json();
@@ -220,7 +218,6 @@ export default function App() {
     if (!selectedActivityId || activities.length === 0) return;
     const selected = activities.find(item => item.id === selectedActivityId);
     if (!selected) return;
-    if (selected.level === 1) setPrimaryActivityId(selected.id);
   }, [selectedActivityId, activities]);
 
   const primaryActivities = activities.filter(item => item.level === 1 && item.parentId === null);
@@ -684,7 +681,7 @@ export default function App() {
                               {primaryActivities.map(item => {
                                 const selected = selectedActivityId === item.id;
                                 return <button key={item.id} type="button" aria-pressed={selected}
-                                  onClick={() => { setPrimaryActivityId(item.id); setSelectedActivityId(item.id); }}
+                                  onClick={() => setSelectedActivityId(item.id)}
                                   className={`min-h-28 rounded-2xl border p-4 text-right transition ${selected ? "border-primary bg-[#fff0f2] ring-1 ring-primary" : "border-line bg-white hover:border-primary/50 hover:bg-surface"}`}>
                                   <span className="flex items-center justify-between gap-3">
                                     <span className="grid size-10 place-items-center rounded-xl bg-[#f5f5f6] text-lg font-black text-primary">{item.name.slice(0,1)}</span>
