@@ -111,3 +111,16 @@ The team routes now render the dedicated UI-first workspace in `apps/web/src/Tea
 The database migration contains tenant-scoped membership, role, membership-role, permission, and role-permission tables. However, the current API documentation explicitly states that membership authorization management is not implemented and does not document endpoints for listing/inviting members, creating/updating roles, or assigning permissions. Therefore the workspace does not call speculative endpoints, display invented members or roles, send invitations, or persist permission changes. The existing server-side authorization behavior for documented store/order endpoints remains authoritative.
 
 Backend implementation, email invitation delivery, role-management endpoints, permission-catalogue expansion, and audit events for membership/role changes require a separately approved backend phase with tenant-isolation and authorization tests.
+
+
+## Merchant settings and notifications workspace
+
+The routes `/merchant/settings` and `/merchant/notifications` now render `apps/web/src/MerchantSettingsNotificationsWorkspace.tsx` through the existing merchant shell.
+
+- Store identity settings reuse the existing `GET/PUT /api/v1/merchant/stores/{storeId}/identity` flow for store name and description. Successful saves continue to refresh the persisted onboarding progress and publication-readiness checks through the existing App callbacks.
+- Visual identity settings reuse the existing `PUT /api/v1/merchant/stores/{storeId}/design/visual-identity` operation for brand/accent colors, Arabic font family, and logo/cover image URLs. File upload remains unavailable; the current storage provider and secure upload workflow are not finalized.
+- General preferences (language, default currency changes, timezone, and date format) are shown as unavailable because no corresponding settings contracts are documented.
+- Notifications show a truthful empty state and disabled preference indicators. No notification feed, read/unread state, delivery preferences, or outbound notification service is exposed by the current API.
+- Existing onboarding, identity, design, contact-method, and delivery-region flows remain intact. This phase adds no backend, database, or migration changes.
+
+The logical ERD/data dictionary includes future notification-related concepts, but those design references are not evidence of implemented runtime endpoints. Notification persistence, event generation, delivery, retries, and merchant preferences require a separately approved backend phase.
