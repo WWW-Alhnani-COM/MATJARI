@@ -39,7 +39,7 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.Property<DateTimeOffset>("UpdatedAt").HasColumnName("updated_at").HasColumnType("timestamp with time zone");
             b.HasKey("StoreId", "Id");
             b.HasIndex("StoreId", "CreatedAt");
-            b.HasIndex("StoreId", "Status", "CreatedAt");
+            b.HasIndex("StoreId", "Status", "CreatedAt").IsDescending(false, false, true);
             b.HasIndex("StoreId", "MerchantStatusId").HasFilter("merchant_status_id IS NOT NULL");
             b.ToTable("orders");
         });
@@ -62,6 +62,98 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.HasIndex("StoreId", "MerchantStatusId");
             b.HasIndex("StoreId", "OrderId", "RequestKey").IsUnique().HasFilter("request_key IS NOT NULL");
             b.ToTable("order_status_history");
+        });
+        modelBuilder.Entity<StoreProduct>(b =>
+        {
+            b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid");
+            b.Property<Guid>("Id").HasColumnName("id").HasColumnType("uuid");
+            b.Property<string>("Slug").IsRequired().HasMaxLength(120).HasColumnName("slug").HasColumnType("character varying(120)");
+            b.Property<string>("Name").IsRequired().HasMaxLength(160).HasColumnName("name").HasColumnType("character varying(160)");
+            b.Property<string?>("Description").HasMaxLength(4000).HasColumnName("description").HasColumnType("character varying(4000)");
+            b.Property<decimal>("Price").HasPrecision(18, 2).HasColumnName("price").HasColumnType("numeric(18,2)");
+            b.Property<decimal?>("CompareAtPrice").HasPrecision(18, 2).HasColumnName("compare_at_price").HasColumnType("numeric(18,2)");
+            b.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnName("currency").HasColumnType("character varying(3)");
+            b.Property<string?>("Sku").HasMaxLength(64).HasColumnName("sku").HasColumnType("character varying(64)");
+            b.Property<string>("AttributesJson").IsRequired().HasColumnName("attributes").HasColumnType("jsonb");
+            b.Property<string>("Status").IsRequired().HasMaxLength(16).HasColumnName("status").HasColumnType("character varying(16)");
+            b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
+            b.Property<DateTimeOffset>("UpdatedAt").HasColumnName("updated_at").HasColumnType("timestamp with time zone");
+            b.HasKey("StoreId", "Id");
+            b.HasIndex("StoreId", "Slug").IsUnique();
+            b.HasIndex("StoreId", "Sku").IsUnique().HasFilter("sku IS NOT NULL");
+            b.HasIndex("StoreId", "Status", "CreatedAt").IsDescending(false, false, true);
+            b.ToTable("products", t =>
+            {
+                t.HasCheckConstraint("ck_products_slug_lowercase", "slug = lower(slug)");
+                t.HasCheckConstraint("ck_products_price_nonnegative", "price >= 0");
+                t.HasCheckConstraint("ck_products_compare_at_price", "compare_at_price IS NULL OR compare_at_price >= price");
+                t.HasCheckConstraint("ck_products_currency_uppercase", "currency = upper(currency)");
+                t.HasCheckConstraint("ck_products_status", "status IN ('draft', 'active', 'archived')");
+                t.HasCheckConstraint("ck_products_attributes_object", "jsonb_typeof(attributes) = 'object'");
+            });
+        });
+        modelBuilder.Entity<StoreContactMethod>(b =>
+        {
+            b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid");
+            b.Property<Guid>("Id").HasColumnName("id").HasColumnType("uuid");
+            b.Property<string>("MethodType").IsRequired().HasMaxLength(24).HasColumnName("method_type").HasColumnType("character varying(24)");
+            b.Property<string>("Label").IsRequired().HasMaxLength(80).HasColumnName("label").HasColumnType("character varying(80)");
+            b.Property<string>("Value").IsRequired().HasMaxLength(500).HasColumnName("value").HasColumnType("character varying(500)");
+            b.Property<int>("SortOrder").HasColumnName("sort_order").HasColumnType("integer");
+            b.Property<bool>("IsPrimary").HasColumnName("is_primary").HasColumnType("boolean");
+            b.Property<bool>("IsActive").HasColumnName("is_active").HasColumnType("boolean");
+            b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
+            b.Property<DateTimeOffset>("UpdatedAt").HasColumnName("updated_at").HasColumnType("timestamp with time zone");
+            b.HasKey("StoreId", "Id");
+            b.HasIndex("StoreId", "SortOrder");
+            b.HasIndex("StoreId").IsUnique().HasFilter("is_primary = true AND is_active = true");
+            b.ToTable("store_contact_methods", t =>
+            {
+                t.HasCheckConstraint("ck_store_contact_methods_type", "method_type IN ('whatsapp','phone','email','instagram','facebook','tiktok','snapchat','telegram','website','x')");
+                t.HasCheckConstraint("ck_store_contact_methods_label", "length(btrim(label)) BETWEEN 1 AND 80");
+                t.HasCheckConstraint("ck_store_contact_methods_value", "length(btrim(value)) BETWEEN 2 AND 500");
+                t.HasCheckConstraint("ck_store_contact_methods_sort_order", "sort_order BETWEEN 0 AND 10000");
+            });
+        });
+        modelBuilder.Entity<StoreDeliveryRegion>(b =>
+        {
+            b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid");
+            b.Property<Guid>("Id").HasColumnName("id").HasColumnType("uuid");
+            b.Property<string>("RegionKey").IsRequired().HasMaxLength(80).HasColumnName("region_key").HasColumnType("character varying(80)");
+            b.Property<string>("Name").IsRequired().HasMaxLength(120).HasColumnName("name").HasColumnType("character varying(120)");
+            b.Property<decimal>("Fee").HasPrecision(18, 2).HasColumnName("fee").HasColumnType("numeric(18,2)");
+            b.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnName("currency").HasColumnType("character varying(3)");
+            b.Property<short>("MinDays").HasColumnName("min_days").HasColumnType("smallint");
+            b.Property<short>("MaxDays").HasColumnName("max_days").HasColumnType("smallint");
+            b.Property<bool>("IsActive").HasColumnName("is_active").HasColumnType("boolean");
+            b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
+            b.Property<DateTimeOffset>("UpdatedAt").HasColumnName("updated_at").HasColumnType("timestamp with time zone");
+            b.HasKey("StoreId", "Id");
+            b.HasIndex("StoreId", "RegionKey").IsUnique();
+            b.HasIndex("StoreId", "IsActive");
+            b.ToTable("store_delivery_regions", t =>
+            {
+                t.HasCheckConstraint("ck_store_delivery_regions_key_lowercase", "region_key = lower(region_key)");
+                t.HasCheckConstraint("ck_store_delivery_regions_fee_nonnegative", "fee >= 0");
+                t.HasCheckConstraint("ck_store_delivery_regions_currency_uppercase", "currency = upper(currency)");
+                t.HasCheckConstraint("ck_store_delivery_regions_estimated_days", "min_days BETWEEN 0 AND 90 AND max_days BETWEEN min_days AND 90");
+                t.HasCheckConstraint("ck_store_delivery_regions_name", "length(btrim(name)) BETWEEN 2 AND 120");
+            });
+        });
+        modelBuilder.Entity<StorePreviewSession>(b =>
+        {
+            b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid");
+            b.Property<Guid>("Id").HasColumnName("id").HasColumnType("uuid");
+            b.Property<string>("ConfigurationFingerprint").IsRequired().HasMaxLength(64).HasColumnName("configuration_fingerprint").HasColumnType("character varying(64)");
+            b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
+            b.Property<DateTimeOffset>("ExpiresAt").HasColumnName("expires_at").HasColumnType("timestamp with time zone");
+            b.HasKey("StoreId", "Id");
+            b.HasIndex("StoreId", "ConfigurationFingerprint", "ExpiresAt").IsDescending(false, false, true);
+            b.ToTable("store_preview_sessions", t =>
+            {
+                t.HasCheckConstraint("ck_store_preview_sessions_fingerprint", "configuration_fingerprint ~ '^[0-9a-f]{64}$'");
+                t.HasCheckConstraint("ck_store_preview_sessions_expiry", "expires_at > created_at");
+            });
         });
         modelBuilder.Entity<User>(b =>
         {
@@ -248,6 +340,11 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.HasKey("Id"); b.HasAlternateKey("StoreId", "Id"); b.HasIndex("Hostname").IsUnique();
             b.ToTable("store_domains", t => { t.HasCheckConstraint("ck_store_domains_hostname_lowercase", "\"hostname\" = lower(\"hostname\")"); t.HasCheckConstraint("ck_store_domains_ssl_status", "\"ssl_status\" IN ('pending', 'active', 'failed', 'not_configured')"); t.HasCheckConstraint("ck_store_domains_verification_status", "\"verification_status\" IN ('pending', 'verified', 'failed')"); });
         });
+        modelBuilder.Entity<StoreProduct>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+        modelBuilder.Entity<StorePreviewSession>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+        
+        modelBuilder.Entity<StoreContactMethod>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+        modelBuilder.Entity<StoreDeliveryRegion>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<AuditEvent>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<AuditEvent>().HasOne<User>().WithMany().HasForeignKey("ActorUserId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<StoreOnboardingStep>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();

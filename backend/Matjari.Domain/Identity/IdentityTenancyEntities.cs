@@ -52,6 +52,14 @@ public sealed class Store
         Name = normalizedName;
         Description = normalizedDescription;
     }
+
+    /// <summary>Moves a fully validated draft store into the published state.</summary>
+    public void MarkPublished()
+    {
+        if (Status != "draft")
+            throw new InvalidOperationException("Only draft stores can be published.");
+        Status = "active";
+    }
 }
 public sealed class StoreOwnership
 {

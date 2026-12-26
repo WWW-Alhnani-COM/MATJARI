@@ -173,6 +173,68 @@ public sealed class PostgresRlsIntegrationTests
         Assert.Equal(1L, await ScalarLongAsync(connection, transaction,
             "SELECT count(*) FROM store_onboarding_steps WHERE store_id = @store", ("store", storeA)));
 
+        var productId = Guid.NewGuid();
+        await ExecuteAsync(connection, transaction,
+            "INSERT INTO products (store_id, id, slug, name, price, currency, attributes, status, created_at, updated_at) VALUES (@store, @id, 'rls-product', 'RLS Product', 10.00, 'YER', '{}'::jsonb, 'active', now(), now())",
+            ("store", storeA), ("id", productId));
+        await ExecuteAsync(connection, transaction,
+            "SELECT set_config('app.current_tenant_id', @tenant, true)",
+            ("tenant", storeB.ToString()));
+        Assert.Equal(0L, await ScalarLongAsync(connection, transaction,
+            "SELECT count(*) FROM products WHERE store_id = @store", ("store", storeA)));
+        await ExecuteAsync(connection, transaction,
+            "SELECT set_config('app.current_tenant_id', @tenant, true)",
+            ("tenant", storeA.ToString()));
+        Assert.Equal(1L, await ScalarLongAsync(connection, transaction,
+            "SELECT count(*) FROM products WHERE id = @id", ("id", productId)));
+
+        await ExecuteAsync(connection, transaction, "SAVEPOINT cross_tenant_product_write");
+        var productRlsException = await Assert.ThrowsAsync<PostgresException>(() =>
+            ExecuteAsync(connection, transaction,
+                "INSERT INTO products (store_id, id, slug, name, price, currency, attributes, status, created_at, updated_at) VALUES (@store, @id, 'foreign-product', 'Foreign Product', 10.00, 'YER', '{}'::jsonb, 'active', now(), now())",
+                ("store", storeB), ("id", Guid.NewGuid())));
+        Assert.Equal("42501", productRlsException.SqlState);
+        await ExecuteAsync(connection, transaction, "ROLLBACK TO SAVEPOINT cross_tenant_product_write");
+
+        var contactMethodId = Guid.NewGuid();
+        await ExecuteAsync(connection, transaction,
+            "INSERT INTO store_contact_methods (store_id, id, method_type, label, value, sort_order, is_primary, is_active, created_at, updated_at) VALUES (@store, @id, 'phone', 'Support', '+967777123456', 0, true, true, now(), now())",
+            ("store", storeA), ("id", contactMethodId));
+        var deliveryRegionId = Guid.NewGuid();
+        await ExecuteAsync(connection, transaction,
+            "INSERT INTO store_delivery_regions (store_id, id, region_key, name, fee, currency, min_days, max_days, is_active, created_at, updated_at) VALUES (@store, @id, 'taiz-city', 'Taiz City', 500.00, 'YER', 1, 3, true, now(), now())",
+            ("store", storeA), ("id", deliveryRegionId));
+        await ExecuteAsync(connection, transaction,
+            "SELECT set_config('app.current_tenant_id', @tenant, true)",
+            ("tenant", storeB.ToString()));
+        Assert.Equal(0L, await ScalarLongAsync(connection, transaction,
+            "SELECT count(*) FROM store_contact_methods WHERE store_id = @store", ("store", storeA)));
+        Assert.Equal(0L, await ScalarLongAsync(connection, transaction,
+            "SELECT count(*) FROM store_delivery_regions WHERE store_id = @store", ("store", storeA)));
+        await ExecuteAsync(connection, transaction,
+            "SELECT set_config('app.current_tenant_id', @tenant, true)",
+            ("tenant", storeA.ToString()));
+        Assert.Equal(1L, await ScalarLongAsync(connection, transaction,
+            "SELECT count(*) FROM store_contact_methods WHERE id = @id", ("id", contactMethodId)));
+        Assert.Equal(1L, await ScalarLongAsync(connection, transaction,
+            "SELECT count(*) FROM store_delivery_regions WHERE id = @id", ("id", deliveryRegionId)));
+
+        var previewId = Guid.NewGuid();
+        var previewFingerprint = new string('a', 64);
+        await ExecuteAsync(connection, transaction,
+            "INSERT INTO store_preview_sessions (store_id, id, configuration_fingerprint, created_at, expires_at) VALUES (@store, @id, @fingerprint, now(), now() + interval '24 hours')",
+            ("store", storeA), ("id", previewId), ("fingerprint", previewFingerprint));
+        await ExecuteAsync(connection, transaction,
+            "SELECT set_config('app.current_tenant_id', @tenant, true)",
+            ("tenant", storeB.ToString()));
+        Assert.Equal(0L, await ScalarLongAsync(connection, transaction,
+            "SELECT count(*) FROM store_preview_sessions WHERE store_id = @store", ("store", storeA)));
+        await ExecuteAsync(connection, transaction,
+            "SELECT set_config('app.current_tenant_id', @tenant, true)",
+            ("tenant", storeA.ToString()));
+        Assert.Equal(1L, await ScalarLongAsync(connection, transaction,
+            "SELECT count(*) FROM store_preview_sessions WHERE id = @id", ("id", previewId)));
+
         await ExecuteAsync(connection, transaction, "SAVEPOINT cross_tenant_write");
         var rlsException = await Assert.ThrowsAsync<PostgresException>(() =>
             ExecuteAsync(connection, transaction,

@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import MarketingSite from "./MarketingSite";
 import BrandLogo from "./BrandLogo";
 import OrdersWorkspace from "./OrdersWorkspace";
+import StorefrontPreview from "./StorefrontPreview";
 
 type AuthUser = { id: string; email: string; emailVerified: boolean; status: string };
 type OnboardingStep = { stepKey: string; sortOrder: number; status: "pending" | "in_progress" | "deferred" | "completed"; isRequired: boolean; updatedAt: string; completedAt: string | null };
@@ -11,6 +12,11 @@ type StoreCreated = { storeId: string; slug: string; name: string; status: strin
 type ActivityOption = { id: string; parentId: string | null; key: string; level: number; nameAr: string; nameEn: string; name: string; isSelectable: boolean; sortOrder: number };
 type SelectedActivity = { activityCategoryId: string; key: string; level: number; nameAr: string; nameEn: string; isActive: boolean };
 type StoreIdentity = { storeId: string; name: string; description: string | null };
+type PublishReadiness = { storeId: string; storeStatus: string; storeSlug: string; canPublish: boolean; checks: { key: string; label: string; isReady: boolean; message: string }[] };
+type StoreProduct = { productId: string; slug: string; name: string; description: string | null; price: number; compareAtPrice: number | null; currency: string; sku: string | null; attributes: Record<string, unknown>; status: string };
+type ContactMethod = { contactMethodId: string; methodType: string; label: string; value: string; isPrimary: boolean; isActive: boolean };
+type DeliveryRegion = { deliveryRegionId: string; regionKey: string; name: string; fee: number; currency: string; minDays: number; maxDays: number; isActive: boolean };
+type StorePreview = { previewId: string; storeName: string; storeSlug: string; templateKey: string | null; configurationFingerprint: string; createdAt: string; expiresAt: string; products: { productId: string; slug: string; name: string; description: string | null; price: number; currency: string; attributesJson: string }[]; contactMethods: { contactMethodId: string; methodType: string; label: string; value: string; isPrimary: boolean }[]; deliveryRegions: { deliveryRegionId: string; regionKey: string; name: string; fee: number; currency: string; minDays: number; maxDays: number }[] };
 type TemplateDesign = { templateKey: string; nameAr: string; nameEn: string; activityProfileKey: string; version: number; templateDefinition: { baseSections: string[]; sections: { key: string; labelAr: string; labelEn: string }[]; activityProfiles: Record<string, { sections: string[] }> }; designConfig: Record<string, unknown> };
 const API = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 const labels: Record<string, string> = {
@@ -50,6 +56,27 @@ export default function App() {
   const [slug, setSlug] = useState("");
   const [store, setStore] = useState<StoreCreated | null>(null);
   const [progress, setProgress] = useState<OnboardingProgress | null>(null);
+  const [publishReadiness, setPublishReadiness] = useState<PublishReadiness | null>(null);
+  const [previewSummary, setPreviewSummary] = useState<StorePreview | null>(null);
+  const [products, setProducts] = useState<StoreProduct[]>([]);
+  const [productName, setProductName] = useState("");
+  const [productSlug, setProductSlug] = useState("");
+  const [productPrice, setProductPrice] = useState("");
+  const [contactMethods, setContactMethods] = useState<ContactMethod[]>([]);
+  const [contactType, setContactType] = useState("whatsapp");
+  const [contactLabel, setContactLabel] = useState("واتساب");
+  const [contactValue, setContactValue] = useState("");
+  const [deliveryRegions, setDeliveryRegions] = useState<DeliveryRegion[]>([]);
+  const [deliveryRegionName, setDeliveryRegionName] = useState("");
+  const [deliveryRegionKey, setDeliveryRegionKey] = useState("");
+  const [deliveryFee, setDeliveryFee] = useState("");
+  const [deliveryMinDays, setDeliveryMinDays] = useState("1");
+  const [deliveryMaxDays, setDeliveryMaxDays] = useState("3");
+  const [brandColor, setBrandColor] = useState("#111111");
+  const [accentColor, setAccentColor] = useState("#D11A32");
+  const [fontFamily, setFontFamily] = useState("Cairo");
+  const [logoUrl, setLogoUrl] = useState("");
+  const [coverImageUrl, setCoverImageUrl] = useState("");
   const [activities, setActivities] = useState<ActivityOption[]>([]);
   const [selectedActivityId, setSelectedActivityId] = useState("");
   const [savedActivity, setSavedActivity] = useState<SelectedActivity | null>(null);
@@ -77,18 +104,39 @@ export default function App() {
     setProgress(await response.json());
   }, []);
 
+  const loadPublishReadiness = useCallback(async (storeId: string) => {
+    const response = await fetch(`${API}/api/v1/merchant/stores/${storeId}/publish-readiness`, { credentials: "include" });
+    if (!response.ok) throw new Error(await readError(response));
+    setPublishReadiness(await response.json());
+  }, []);
+
   const restoreStore = useCallback(async (storeId: string) => {
-    const [overviewResponse, progressResponse, activityResponse, identityResponse, designResponse] = await Promise.all([
+    const [overviewResponse, progressResponse, activityResponse, identityResponse, designResponse, readinessResponse, productsResponse, contactsResponse, deliveryResponse, previewResponse] = await Promise.all([
       fetch(`${API}/api/v1/merchant/stores/${storeId}/overview`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/onboarding`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/activity`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/identity`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/design`, { credentials: "include" }),
+      fetch(`${API}/api/v1/merchant/stores/${storeId}/publish-readiness`, { credentials: "include" }),
+      fetch(`${API}/api/v1/merchant/stores/${storeId}/products`, { credentials: "include" }),
+      fetch(`${API}/api/v1/merchant/stores/${storeId}/contact-methods`, { credentials: "include" }),
+      fetch(`${API}/api/v1/merchant/stores/${storeId}/delivery-regions`, { credentials: "include" }),
+      fetch(`${API}/api/v1/merchant/stores/${storeId}/preview`, { credentials: "include" }),
     ]);
     if (!overviewResponse.ok) throw new Error(await readError(overviewResponse));
     if (!progressResponse.ok) throw new Error(await readError(progressResponse));
     if (!identityResponse.ok) throw new Error(await readError(identityResponse));
+    if (!readinessResponse.ok) throw new Error(await readError(readinessResponse));
+    if (!productsResponse.ok) throw new Error(await readError(productsResponse));
+    if (!contactsResponse.ok) throw new Error(await readError(contactsResponse));
+    if (!deliveryResponse.ok) throw new Error(await readError(deliveryResponse));
+    if (previewResponse.status !== 204 && !previewResponse.ok) throw new Error(await readError(previewResponse));
     setStore(await overviewResponse.json());
+    setPublishReadiness(await readinessResponse.json());
+    setProducts(await productsResponse.json());
+    setContactMethods(await contactsResponse.json());
+    setDeliveryRegions(await deliveryResponse.json());
+    setPreviewSummary(previewResponse.status === 204 ? null : await previewResponse.json());
     setProgress(await progressResponse.json());
     const identity: StoreIdentity = await identityResponse.json();
     setIdentityName(identity.name);
@@ -96,7 +144,14 @@ export default function App() {
     if (designResponse.status === 204) setTemplateDesign(null);
     else {
       if (!designResponse.ok) throw new Error(await readError(designResponse));
-      setTemplateDesign(await designResponse.json());
+      const design: TemplateDesign = await designResponse.json();
+      setTemplateDesign(design);
+      const overrides = (design.designConfig?.overrides ?? {}) as Record<string, string | undefined>;
+      setBrandColor(overrides.brandColor ?? "#111111");
+      setAccentColor(overrides.accentColor ?? "#D11A32");
+      setFontFamily(overrides.fontFamily ?? "Cairo");
+      setLogoUrl(overrides.logoUrl ?? "");
+      setCoverImageUrl(overrides.coverImageUrl ?? "");
     }
     if (activityResponse.status === 204) {
       setSavedActivity(null);
@@ -231,6 +286,7 @@ export default function App() {
       setIdentityDescription(identity.description ?? "");
       setStore(current => current ? { ...current, name: identity.name } : current);
       await loadProgress(store.storeId);
+      await loadPublishReadiness(store.storeId);
       setNotice("تم حفظ هوية المتجر وإكمال هذه الخطوة.");
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ بيانات المتجر."); }
     finally { setBusy(false); }
@@ -253,12 +309,142 @@ export default function App() {
     finally { setBusy(false); }
   };
 
+  const createStorePreview = async () => {
+    if (!store) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`${API}/api/v1/merchant/stores/${store.storeId}/preview`, {
+        method: "POST", credentials: "include", headers: await csrfHeaders(),
+      });
+      if (!response.ok) {
+        if (response.status === 409) {
+          const blocked = await response.json();
+          if (blocked.readiness) setPublishReadiness(blocked.readiness);
+          throw new Error("أكمل متطلبات المتجر أولاً، ثم أنشئ المعاينة.");
+        }
+        throw new Error(await readError(response));
+      }
+      const preview: StorePreview = await response.json();
+      setPreviewSummary(preview);
+      await restoreStore(store.storeId);
+      setNotice("تم إنشاء معاينة محفوظة للإعدادات الحالية. ستحتاج إلى معاينة جديدة عند تعديل البيانات.");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر إنشاء معاينة المتجر."); }
+    finally { setBusy(false); }
+  };
+
+  const saveVisualIdentity = async () => {
+    if (!store) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`${API}/api/v1/merchant/stores/${store.storeId}/design/visual-identity`, {
+        method: "PUT", credentials: "include", headers: await csrfHeaders(),
+        body: JSON.stringify({ brandColor, accentColor, fontFamily, logoUrl: logoUrl || null, coverImageUrl: coverImageUrl || null }),
+      });
+      if (!response.ok) throw new Error(await readError(response));
+      await restoreStore(store.storeId);
+      setNotice("تم حفظ الهوية البصرية والتحقق من ألوان المتجر.");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ الهوية البصرية."); }
+    finally { setBusy(false); }
+  };
+
+  const createContactMethod = async () => {
+    if (!store) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`${API}/api/v1/merchant/stores/${store.storeId}/contact-methods`, {
+        method: "POST", credentials: "include", headers: await csrfHeaders(),
+        body: JSON.stringify({
+          methodType: contactType,
+          label: contactLabel,
+          value: contactValue,
+          sortOrder: contactMethods.length,
+          isPrimary: contactMethods.filter(item => item.isActive).length === 0,
+        }),
+      });
+      if (!response.ok) throw new Error(await readError(response));
+      setContactValue("");
+      await restoreStore(store.storeId);
+      setNotice("تم حفظ وسيلة التواصل وإكمال خطوة التواصل.");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ وسيلة التواصل."); }
+    finally { setBusy(false); }
+  };
+
+  const createDeliveryRegion = async () => {
+    if (!store) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`${API}/api/v1/merchant/stores/${store.storeId}/delivery-regions`, {
+        method: "POST", credentials: "include", headers: await csrfHeaders(),
+        body: JSON.stringify({
+          regionKey: deliveryRegionKey,
+          name: deliveryRegionName,
+          fee: Number(deliveryFee),
+          currency: "YER",
+          minDays: Number(deliveryMinDays),
+          maxDays: Number(deliveryMaxDays),
+        }),
+      });
+      if (!response.ok) throw new Error(await readError(response));
+      setDeliveryRegionName(""); setDeliveryRegionKey(""); setDeliveryFee("");
+      await restoreStore(store.storeId);
+      setNotice("تم حفظ منطقة التوصيل ورسومها وإكمال خطوة التوصيل.");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ منطقة التوصيل."); }
+    finally { setBusy(false); }
+  };
+
+  const createFirstProduct = async () => {
+    if (!store) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`${API}/api/v1/merchant/stores/${store.storeId}/products`, {
+        method: "POST", credentials: "include", headers: await csrfHeaders(),
+        body: JSON.stringify({
+          slug: productSlug,
+          name: productName,
+          price: Number(productPrice),
+          currency: "YER",
+          status: "active",
+          attributes: {},
+        }),
+      });
+      if (!response.ok) throw new Error(await readError(response));
+      setProductName(""); setProductSlug(""); setProductPrice("");
+      await restoreStore(store.storeId);
+      setNotice("تم حفظ المنتج الأول وتفعيل خطوة المنتجات.");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ المنتج."); }
+    finally { setBusy(false); }
+  };
+
+  const publishStore = async () => {
+    if (!store) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`${API}/api/v1/merchant/stores/${store.storeId}/publish`, {
+        method: "POST", credentials: "include", headers: await csrfHeaders(),
+      });
+      if (!response.ok) {
+        if (response.status === 409) {
+          const blocked = await response.json();
+          if (blocked.readiness) setPublishReadiness(blocked.readiness);
+          throw new Error("لا يمكن نشر المتجر قبل استكمال جميع متطلبات الجاهزية.");
+        }
+        throw new Error(await readError(response));
+      }
+      const published = await response.json();
+      setStore(current => current ? { ...current, status: published.status } : current);
+      await loadPublishReadiness(store.storeId);
+      await loadProgress(store.storeId);
+      setNotice("تم نشر المتجر بنجاح.");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر نشر المتجر."); }
+    finally { setBusy(false); }
+  };
+
   const logout = async () => {
     setBusy(true);
     try {
       const response = await fetch(`${API}/api/v1/auth/logout`, { method: "POST", credentials: "include", headers: await csrfHeaders() });
       if (!response.ok) throw new Error(await readError(response));
-      setUser(null); setStore(null); setProgress(null); setNotice("تم تسجيل الخروج.");
+      setUser(null); setStore(null); setProgress(null); setPublishReadiness(null); setPreviewSummary(null); setProducts([]); setContactMethods([]); setDeliveryRegions([]); setNotice("تم تسجيل الخروج.");
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر تسجيل الخروج."); }
     finally { setBusy(false); }
   };
@@ -330,9 +516,22 @@ export default function App() {
           <section className="py-8 sm:py-10">
             <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
               <div><span className="text-sm font-bold text-primary">مساحة التاجر</span><h1 className="mt-2 text-4xl font-black">مرحباً بك في لوحة متجرك</h1><p className="mt-3 text-muted">{store.name} · أكمل الخطوات التالية لتجهيز متجرك للنشر.</p></div>
-              <div className="rounded-2xl border border-line bg-white px-5 py-3"><p className="text-xs text-muted">حالة المتجر</p><p className="mt-1 font-extrabold">مسودة — غير منشور</p></div>
+              <div className="rounded-2xl border border-line bg-white px-5 py-3"><p className="text-xs text-muted">حالة المتجر</p><p className="mt-1 font-extrabold">{store.status === "active" ? "منشور" : "مسودة — غير منشور"}</p></div>
             </div>
             <div className={`matjari-workspace-grid mt-8 ${workspaceNavCollapsed?"is-collapsed":""}`}>
+              <div className={workspaceView === "orders" ? "hidden" : "mb-5 rounded-3xl border border-line bg-white p-5 sm:p-7"}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div><h2 className="text-xl font-black">جاهزية النشر</h2><p className="mt-1 text-sm text-muted">يتم التحقق من بيانات المتجر المحفوظة في الخادم، وليس من علامات إكمال الخطوات فقط.</p></div>
+                  <button type="button" disabled={busy || !publishReadiness?.canPublish} onClick={publishStore} className="rounded-xl bg-primary px-5 py-3 text-sm font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-40">{busy ? "جارٍ التحقق…" : store.status === "active" ? "تم النشر" : "نشر المتجر"}</button>
+                </div>
+                <div className="mt-5 grid gap-2 sm:grid-cols-2">
+                  {(publishReadiness?.checks ?? []).map(check => <div key={check.key} className="flex items-start gap-3 rounded-xl border border-line p-3">
+                    <span aria-hidden="true" className={check.isReady ? "mt-0.5 text-green-700" : "mt-0.5 text-primary"}>{check.isReady ? "✓" : "!"}</span>
+                    <div className="min-w-0"><p className="text-sm font-bold">{check.label}</p><p className="mt-1 text-xs leading-5 text-muted">{check.message}</p></div>
+                  </div>)}
+                </div>
+                {!publishReadiness?.canPublish && <p className="mt-4 rounded-xl bg-surface p-3 text-xs leading-6 text-muted">لن يتاح النشر حتى تصبح جميع المتطلبات جاهزة.</p>}
+              </div>
               <div className={workspaceView === "orders" ? "hidden" : "rounded-3xl border border-line bg-white p-5 sm:p-7"}>
                 <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-black">قائمة إعداد المتجر</h2><p className="mt-1 text-sm text-muted">يمكنك التوقف والعودة لاحقاً؛ يتم حفظ تقدمك.</p></div><strong className="text-2xl text-primary">{progress?.completionPercent ?? 0}%</strong></div>
                 <div className="mt-5 h-2 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full bg-primary transition-all" style={{width:`${progress?.completionPercent ?? 0}%`}} /></div>
@@ -341,7 +540,97 @@ export default function App() {
                     <div className="flex items-start gap-3">
                       <span className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-black ${step.status==="completed"?"bg-green-50 text-green-700":"bg-surface text-muted"}`}>{step.status==="completed"?"✓":String(index+1).padStart(2,"0")}</span>
                       <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-extrabold">{labels[step.stepKey] ?? step.stepKey}</h3><span className="rounded-full bg-surface px-2.5 py-1 text-[11px] font-bold text-muted">{step.status==="completed"?"مكتملة":step.status==="in_progress"?"قيد التنفيذ":step.status==="deferred"?"مؤجلة":"لم تبدأ"}</span>{step.isRequired&&<span className="text-[11px] text-muted">مطلوبة</span>}</div><p className="mt-1 text-sm leading-6 text-muted">{descriptions[step.stepKey] ?? "أكمل هذه الخطوة لتجهيز متجرك."}</p>
-                        {step.stepKey==="store_identity" ? <div className="mt-4 space-y-3">
+                        {step.stepKey==="preview" ? <div className="mt-4 space-y-3">
+                          <p className="text-sm leading-6 text-muted">أنشئ معاينة من البيانات المحفوظة، ثم راجع المنتجات ووسائل التواصل ومناطق التوصيل قبل النشر. صلاحية المعاينة 24 ساعة، وأي تعديل لاحق على الإعدادات يتطلب معاينة جديدة.</p>
+                          <button type="button" disabled={busy || !publishReadiness?.checks.filter(check=>check.key!=="preview").every(check=>check.isReady)} onClick={createStorePreview} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy ? "جارٍ إنشاء المعاينة…" : previewSummary ? "تحديث المعاينة" : "إنشاء معاينة المتجر"}</button>
+                          {previewSummary && <StorefrontPreview
+                            storeName={previewSummary.storeName}
+                            storeDescription={identityDescription}
+                            storeSlug={previewSummary.storeSlug}
+                            template={templateDesign}
+                            products={products.filter(item=>item.status==="active")}
+                            contacts={contactMethods.filter(item=>item.isActive)}
+                            deliveryRegions={deliveryRegions.filter(item=>item.isActive)}
+                            brandColor={brandColor}
+                            accentColor={accentColor}
+                            fontFamily={fontFamily}
+                            logoUrl={logoUrl}
+                            coverImageUrl={coverImageUrl}
+                            expiresAt={previewSummary.expiresAt}
+                          />}
+                        </div> : step.stepKey==="visual_identity" ? <div className="mt-4 space-y-3">
+                          <div className="grid gap-3 sm:grid-cols-2">
+                            <label className="flex items-center justify-between gap-3 rounded-xl border border-line p-3 text-xs font-bold">اللون الأساسي
+                              <input type="color" value={brandColor} onChange={e=>setBrandColor(e.target.value.toUpperCase())} className="h-10 w-14 cursor-pointer rounded-lg border-0 bg-transparent p-0" />
+                            </label>
+                            <label className="flex items-center justify-between gap-3 rounded-xl border border-line p-3 text-xs font-bold">اللون المساعد
+                              <input type="color" value={accentColor} onChange={e=>setAccentColor(e.target.value.toUpperCase())} className="h-10 w-14 cursor-pointer rounded-lg border-0 bg-transparent p-0" />
+                            </label>
+                            <label className="block text-xs font-bold">الخط
+                              <select value={fontFamily} onChange={e=>setFontFamily(e.target.value)} className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-3 text-sm font-normal">
+                                <option value="Cairo">Cairo</option><option value="Tajawal">Tajawal</option><option value="IBM Plex Sans Arabic">IBM Plex Sans Arabic</option><option value="Inter">Inter</option>
+                              </select>
+                            </label>
+                            <label className="block text-xs font-bold">رابط الشعار (اختياري)
+                              <input dir="ltr" type="url" value={logoUrl} onChange={e=>setLogoUrl(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" placeholder="https://…" />
+                            </label>
+                            <label className="block text-xs font-bold sm:col-span-2">رابط صورة الغلاف (اختياري)
+                              <input dir="ltr" type="url" value={coverImageUrl} onChange={e=>setCoverImageUrl(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" placeholder="https://…" />
+                            </label>
+                          </div>
+                          <div className="flex items-center gap-2 rounded-xl bg-surface p-3"><span className="h-8 w-8 rounded-lg" style={{backgroundColor:brandColor}}/><span className="h-8 w-8 rounded-lg" style={{backgroundColor:accentColor}}/><span className="text-xs text-muted">معاينة ألوان الهوية</span></div>
+                          <button type="button" disabled={busy} onClick={saveVisualIdentity} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy ? "جارٍ الحفظ…" : "حفظ الهوية البصرية"}</button>
+                        </div> : step.stepKey==="contact" ? <div className="mt-4 space-y-3">
+                          <div className="grid gap-3 sm:grid-cols-3">
+                            <label className="block text-xs font-bold">نوع التواصل
+                              <select value={contactType} onChange={e=>{setContactType(e.target.value);setContactLabel(e.target.value==="whatsapp"?"واتساب":e.target.value==="phone"?"هاتف":e.target.value==="email"?"البريد الإلكتروني":"حساب اجتماعي");}} className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-3 text-sm font-normal">
+                                <option value="whatsapp">واتساب</option><option value="phone">هاتف</option><option value="email">بريد إلكتروني</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="tiktok">TikTok</option><option value="snapchat">Snapchat</option><option value="telegram">Telegram</option><option value="website">موقع إلكتروني</option><option value="x">X</option>
+                              </select>
+                            </label>
+                            <label className="block text-xs font-bold">اسم الوسيلة
+                              <input value={contactLabel} onChange={e=>setContactLabel(e.target.value)} maxLength={80} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" />
+                            </label>
+                            <label className="block text-xs font-bold">الرقم أو الرابط
+                              <input dir="ltr" value={contactValue} onChange={e=>setContactValue(e.target.value)} maxLength={500} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" placeholder={contactType==="whatsapp"||contactType==="phone"?"+9677…":"https://…"} />
+                            </label>
+                          </div>
+                          <button type="button" disabled={busy || contactLabel.trim().length<1 || contactValue.trim().length<2} onClick={createContactMethod} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy ? "جارٍ الحفظ…" : "حفظ وسيلة التواصل"}</button>
+                          {contactMethods.length>0 && <div className="rounded-xl bg-surface p-3"><p className="text-xs font-bold">وسائل التواصل ({contactMethods.length})</p><div className="mt-2 space-y-2">{contactMethods.filter(item=>item.isActive).map(item=><div key={item.contactMethodId} className="flex items-center justify-between gap-3 text-sm"><span className="font-semibold">{item.label}</span><span dir="ltr" className="max-w-[60%] truncate text-xs text-muted">{item.value}</span></div>)}</div></div>}
+                        </div> : step.stepKey==="delivery" ? <div className="mt-4 space-y-3">
+                          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            <label className="block text-xs font-bold">اسم المنطقة
+                              <input value={deliveryRegionName} onChange={e=>setDeliveryRegionName(e.target.value)} maxLength={120} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" placeholder="مثال: مدينة تعز" />
+                            </label>
+                            <label className="block text-xs font-bold">مفتاح المنطقة
+                              <input dir="ltr" value={deliveryRegionKey} onChange={e=>setDeliveryRegionKey(e.target.value)} maxLength={80} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" placeholder="taiz-city" />
+                            </label>
+                            <label className="block text-xs font-bold">رسوم التوصيل (YER)
+                              <input dir="ltr" type="number" min="0" step="0.01" value={deliveryFee} onChange={e=>setDeliveryFee(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" placeholder="500" />
+                            </label>
+                            <label className="block text-xs font-bold">أقل مدة (أيام)
+                              <input dir="ltr" type="number" min="0" max="90" value={deliveryMinDays} onChange={e=>setDeliveryMinDays(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" />
+                            </label>
+                            <label className="block text-xs font-bold">أقصى مدة (أيام)
+                              <input dir="ltr" type="number" min="0" max="90" value={deliveryMaxDays} onChange={e=>setDeliveryMaxDays(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" />
+                            </label>
+                          </div>
+                          <button type="button" disabled={busy || deliveryRegionName.trim().length<2 || deliveryRegionKey.trim().length<2 || deliveryFee==="" || !Number.isFinite(Number(deliveryFee)) || Number(deliveryFee)<0 || Number(deliveryMaxDays)<Number(deliveryMinDays)} onClick={createDeliveryRegion} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy ? "جارٍ الحفظ…" : "حفظ منطقة التوصيل"}</button>
+                          {deliveryRegions.length>0 && <div className="rounded-xl bg-surface p-3"><p className="text-xs font-bold">مناطق التوصيل ({deliveryRegions.length})</p><div className="mt-2 space-y-2">{deliveryRegions.filter(item=>item.isActive).map(item=><div key={item.deliveryRegionId} className="flex items-center justify-between gap-3 text-sm"><span className="font-semibold">{item.name}</span><span className="text-xs text-muted">{item.fee} {item.currency} · {item.minDays}–{item.maxDays} أيام</span></div>)}</div></div>}
+                        </div> : step.stepKey==="first_product" ? <div className="mt-4 space-y-3">
+                          <div className="grid gap-3 sm:grid-cols-3">
+                            <label className="block text-xs font-bold">اسم المنتج
+                              <input value={productName} onChange={e=>setProductName(e.target.value)} maxLength={160} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" placeholder="مثال: قميص قطني" />
+                            </label>
+                            <label className="block text-xs font-bold">رابط المنتج
+                              <input dir="ltr" value={productSlug} onChange={e=>setProductSlug(e.target.value)} maxLength={120} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" placeholder="cotton-shirt" />
+                            </label>
+                            <label className="block text-xs font-bold">السعر (YER)
+                              <input dir="ltr" type="number" min="0" step="0.01" value={productPrice} onChange={e=>setProductPrice(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" placeholder="1500" />
+                            </label>
+                          </div>
+                          <button type="button" disabled={busy || productName.trim().length<2 || productSlug.trim().length<2 || productPrice==="" || !Number.isFinite(Number(productPrice)) || Number(productPrice)<0} onClick={createFirstProduct} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy ? "جارٍ حفظ المنتج…" : "حفظ المنتج الأول"}</button>
+                          {products.length>0 && <div className="rounded-xl bg-surface p-3"><p className="text-xs font-bold">المنتجات المسجلة ({products.length})</p><div className="mt-2 space-y-2">{products.slice(0,5).map(product=><div key={product.productId} className="flex items-center justify-between gap-3 text-sm"><span className="font-semibold">{product.name}</span><span className="text-xs text-muted">{product.price} {product.currency} · {product.status==="active"?"نشط":"مسودة"}</span></div>)}</div></div>}
+                        </div> : step.stepKey==="store_identity" ? <div className="mt-4 space-y-3">
                           <label htmlFor="store-identity-name" className="block text-xs font-bold">اسم المتجر</label>
                           <input id="store-identity-name" required minLength={2} maxLength={160} value={identityName} onChange={e=>setIdentityName(e.target.value)} className="w-full rounded-xl border border-line px-3 py-3 text-sm outline-none focus:border-primary" />
                           <label htmlFor="store-identity-description" className="block text-xs font-bold">وصف المتجر (اختياري)</label>

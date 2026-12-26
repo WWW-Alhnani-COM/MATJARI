@@ -37,5 +37,11 @@
     <EmbeddedResource Include="../../database/migrations/0012_order_transition_idempotency.down.sql"><LogicalName>Matjari.Infrastructure.Migrations.0012_order_transition_idempotency.down.sql</LogicalName></EmbeddedResource>
     <EmbeddedResource Include="../../database/migrations/0013_order_permissions.sql"><LogicalName>Matjari.Infrastructure.Migrations.0013_order_permissions.sql</LogicalName></EmbeddedResource>
     <EmbeddedResource Include="../../database/migrations/0013_order_permissions.down.sql"><LogicalName>Matjari.Infrastructure.Migrations.0013_order_permissions.down.sql</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="../../database/migrations/0014_store_products.sql"><LogicalName>Matjari.Infrastructure.Migrations.0014_store_products.sql</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="../../database/migrations/0014_store_products.down.sql"><LogicalName>Matjari.Infrastructure.Migrations.0014_store_products.down.sql</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="../../database/migrations/0015_store_contact_delivery.sql"><LogicalName>Matjari.Infrastructure.Migrations.0015_store_contact_delivery.sql</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="../../database/migrations/0015_store_contact_delivery.down.sql"><LogicalName>Matjari.Infrastructure.Migrations.0015_store_contact_delivery.down.sql</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="../../database/migrations/0016_store_preview_sessions.sql"><LogicalName>Matjari.Infrastructure.Migrations.0016_store_preview_sessions.sql</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="../../database/migrations/0016_store_preview_sessions.down.sql"><LogicalName>Matjari.Infrastructure.Migrations.0016_store_preview_sessions.down.sql</LogicalName></EmbeddedResource>
   </ItemGroup>
 </Project>

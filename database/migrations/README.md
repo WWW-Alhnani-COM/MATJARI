@@ -58,3 +58,27 @@ The application role is a non-login group role with no superuser, CREATEDB, CREA
 - All three tables use forced RLS based on `app.current_tenant_id`; order/history references include `store_id` in their foreign keys to prevent cross-store references.
 - Exception statuses are representable, but this migration does not define exception transition rules.
 - History rows are immutable to all runtime-role updates and deletes.
+
+# Migration 0014 — Store products
+- Up: `0014_store_products.sql`
+- Down: `0014_store_products.down.sql`
+- Applied by EF migration `20261226140000_StoreProducts`.
+- Adds a tenant-scoped product catalogue with bounded pricing, optional SKU, currency, publication status, and JSONB attributes for activity-specific product data.
+- Product rows use a composite `(store_id, id)` key, tenant-scoped unique slug/SKU indexes, forced RLS, and no runtime hard-delete grant.
+- This migration is required before deploying the product API or using products as a publication-readiness signal.
+
+# Migration 0015 — Store contact and delivery settings
+- Up: `0015_store_contact_delivery.sql`
+- Down: `0015_store_contact_delivery.down.sql`
+- Applied by EF migration `20261226150000_StoreContactDelivery`.
+- Adds tenant-scoped contact channels (WhatsApp, phone, email and social profiles) and merchant-managed delivery regions with per-region fees and delivery estimates.
+- Both tables use composite tenant keys, forced RLS and runtime SELECT/INSERT/UPDATE grants only. Contact primary selection is protected by a partial unique index; delivery regions are unique by tenant and region key.
+- This migration is required before deploying the contact and delivery onboarding APIs.
+
+# Migration 0016 — Store preview sessions
+- Up: `0016_store_preview_sessions.sql`
+- Down: `0016_store_preview_sessions.down.sql`
+- Applied by EF migration `20261226160000_StorePreviewSessions`.
+- Persists a short-lived SHA-256 fingerprint of the store configuration reviewed by the merchant. A subsequent change to identity, design, products, contact methods, or delivery regions invalidates the previous preview.
+- Preview sessions are tenant-scoped, protected by forced RLS, and runtime role can only SELECT/INSERT them.
+- Required before enabling the final preview and publication gates.

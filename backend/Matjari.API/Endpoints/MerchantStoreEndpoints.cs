@@ -20,9 +20,14 @@ public static class MerchantStoreEndpoints
         group.MapGet("/{storeId:guid}/activity", GetActivityAsync).RequireAuthorization("store.read");
         group.MapGet("/{storeId:guid}/identity", GetIdentityAsync).RequireAuthorization("store.read");
         group.MapGet("/{storeId:guid}/design", GetDesignAsync).RequireAuthorization("store.read");
+        group.MapPut("/{storeId:guid}/design/visual-identity", SetVisualIdentityAsync).RequireAuthorization("store.manage");
         group.MapPut("/{storeId:guid}/identity", UpdateIdentityAsync).RequireAuthorization("store.manage");
         group.MapPut("/{storeId:guid}/activity", SetActivityAsync).RequireAuthorization("store.manage");
         group.MapGet("/{storeId:guid}/onboarding", GetOnboardingAsync).RequireAuthorization("store.read");
+        group.MapGet("/{storeId:guid}/publish-readiness", GetPublishReadinessAsync).RequireAuthorization("store.read");
+        group.MapGet("/{storeId:guid}/preview", GetPreviewAsync).RequireAuthorization("store.read");
+        group.MapPost("/{storeId:guid}/preview", CreatePreviewAsync).RequireAuthorization("store.manage");
+        group.MapPost("/{storeId:guid}/publish", PublishAsync).RequireAuthorization("store.manage");
         group.MapPatch("/{storeId:guid}/onboarding/steps/{stepKey}", UpdateOnboardingStepAsync).RequireAuthorization("store.manage");
         return endpoints;
     }
@@ -67,6 +72,28 @@ public static class MerchantStoreEndpoints
             return design is null ? Results.NoContent() : Results.Ok(design);
         }
         catch (StoreAccessDeniedException) { return Results.Forbid(); }
+    }
+
+    private static async Task<IResult> SetVisualIdentityAsync(
+        Guid storeId, UpdateStoreVisualIdentityRequest request, HttpContext context,
+        ClaimsPrincipal principal, StoreDesignExecutor designExecutor, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Results.Unauthorized();
+        try
+        {
+            var design = await designExecutor.SetVisualIdentityAsync(
+                userId, storeId, request.BrandColor ?? string.Empty, request.AccentColor ?? string.Empty,
+                request.FontFamily, request.LogoUrl, request.CoverImageUrl, context.TraceIdentifier,
+                context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString(),
+                cancellationToken);
+            return design is null ? Results.NotFound() : Results.Ok(design);
+        }
+        catch (StoreAccessDeniedException) { return Results.Forbid(); }
+        catch (ArgumentException exception)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["visualIdentity"] = [exception.Message] });
+        }
     }
 
     private static async Task<IResult> GetIdentityAsync(
@@ -179,6 +206,80 @@ public static class MerchantStoreEndpoints
         catch (InvalidOperationException exception) { return Results.Conflict(new { error = exception.Message }); }
     }
 
+    private static async Task<IResult> GetPublishReadinessAsync(
+        Guid storeId, ClaimsPrincipal principal, StorePublishReadinessExecutor readinessExecutor,
+        CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Results.Unauthorized();
+        try
+        {
+            var readiness = await readinessExecutor.GetReadinessAsync(userId, storeId, cancellationToken);
+            return readiness is null ? Results.NotFound() : Results.Ok(readiness);
+        }
+        catch (StoreAccessDeniedException) { return Results.Forbid(); }
+    }
+
+    private static async Task<IResult> GetPreviewAsync(
+        Guid storeId, ClaimsPrincipal principal, StorePublishReadinessExecutor readinessExecutor,
+        CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Results.Unauthorized();
+        try
+        {
+            var preview = await readinessExecutor.GetPreviewAsync(userId, storeId, cancellationToken);
+            return preview is null ? Results.NoContent() : Results.Ok(preview);
+        }
+        catch (StoreAccessDeniedException) { return Results.Forbid(); }
+    }
+
+    private static async Task<IResult> CreatePreviewAsync(
+        Guid storeId, HttpContext context, ClaimsPrincipal principal,
+        StorePublishReadinessExecutor readinessExecutor, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Results.Unauthorized();
+        try
+        {
+            var preview = await readinessExecutor.CreatePreviewAsync(
+                userId, storeId, context.TraceIdentifier,
+                context.Connection.RemoteIpAddress?.ToString(),
+                context.Request.Headers.UserAgent.ToString(), cancellationToken);
+            return preview is null ? Results.NotFound() : Results.Ok(preview);
+        }
+        catch (StoreAccessDeniedException) { return Results.Forbid(); }
+        catch (StoreNotReadyException exception)
+        {
+            return Results.Conflict(new { error = exception.Message, readiness = exception.Readiness });
+        }
+    }
+
+    private static async Task<IResult> PublishAsync(
+        Guid storeId, HttpContext context, ClaimsPrincipal principal,
+        StorePublishReadinessExecutor readinessExecutor, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Results.Unauthorized();
+        try
+        {
+            var result = await readinessExecutor.PublishAsync(
+                userId, storeId, context.TraceIdentifier,
+                context.Connection.RemoteIpAddress?.ToString(),
+                context.Request.Headers.UserAgent.ToString(), cancellationToken);
+            return result is null ? Results.NotFound() : Results.Ok(result);
+        }
+        catch (StoreAccessDeniedException) { return Results.Forbid(); }
+        catch (StoreNotReadyException exception)
+        {
+            return Results.Conflict(new
+            {
+                error = exception.Message,
+                readiness = exception.Readiness
+            });
+        }
+    }
+
     private static async Task<IResult> GetOverviewAsync(
         Guid storeId, ClaimsPrincipal principal, StoreAccessExecutor accessExecutor, CancellationToken cancellationToken)
     {
@@ -203,4 +304,5 @@ public static class MerchantStoreEndpoints
     public sealed record UpdateOnboardingStepRequest(string Status);
     public sealed record UpdateStoreActivityRequest(Guid ActivityCategoryId);
     public sealed record UpdateStoreIdentityRequest(string? Name, string? Description);
+    public sealed record UpdateStoreVisualIdentityRequest(string? BrandColor, string? AccentColor, string? FontFamily, string? LogoUrl, string? CoverImageUrl);
 }
