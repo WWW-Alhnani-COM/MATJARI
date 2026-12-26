@@ -137,6 +137,7 @@ public sealed class StoreDeliveryRegion
     {
         if (id == Guid.Empty) throw new ArgumentException("Delivery region identifier is required.", nameof(id));
         if (storeId == Guid.Empty) throw new ArgumentException("Store identifier is required.", nameof(storeId));
+        ValidateDays(minDays, maxDays);
         return new StoreDeliveryRegion(id, storeId, NormalizeKey(regionKey), NormalizeName(name),
             NormalizeFee(fee), NormalizeCurrency(currency), minDays, maxDays, true, now, now);
     }
