@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
 namespace Matjari.Domain.Catalog;
 
 public sealed class StoreTemplate
@@ -57,5 +60,53 @@ public sealed class StoreDesign
             Version++;
             UpdatedAt = updatedAt;
         }
+    }
+
+    public void SetVisualIdentity(
+        string brandColor, string accentColor, string? fontFamily,
+        string? logoUrl, string? coverImageUrl, DateTimeOffset updatedAt)
+    {
+        var normalizedBrandColor = NormalizeColor(brandColor, nameof(brandColor));
+        var normalizedAccentColor = NormalizeColor(accentColor, nameof(accentColor));
+        var normalizedFont = string.IsNullOrWhiteSpace(fontFamily) ? null : fontFamily.Trim();
+        if (normalizedFont?.Length > 80)
+            throw new ArgumentException("Font family cannot exceed 80 characters.", nameof(fontFamily));
+        var normalizedLogoUrl = NormalizeOptionalUrl(logoUrl, nameof(logoUrl));
+        var normalizedCoverUrl = NormalizeOptionalUrl(coverImageUrl, nameof(coverImageUrl));
+        var configuration = JsonSerializer.Serialize(new
+        {
+            overrides = new
+            {
+                brandColor = normalizedBrandColor,
+                accentColor = normalizedAccentColor,
+                fontFamily = normalizedFont,
+                logoUrl = normalizedLogoUrl,
+                coverImageUrl = normalizedCoverUrl
+            }
+        });
+        if (DesignConfigJson != configuration)
+        {
+            DesignConfigJson = configuration;
+            Version++;
+            UpdatedAt = updatedAt;
+        }
+    }
+
+    private static string NormalizeColor(string value, string parameterName)
+    {
+        var color = (value ?? string.Empty).Trim().ToUpperInvariant();
+        if (!Regex.IsMatch(color, "^#[0-9A-F]{6}$"))
+            throw new ArgumentException("Colors must use the #RRGGBB hexadecimal format.", parameterName);
+        return color;
+    }
+
+    private static string? NormalizeOptionalUrl(string? value, string parameterName)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var normalized = value.Trim();
+        if (!Uri.TryCreate(normalized, UriKind.Absolute, out var uri) ||
+            uri.Scheme is not ("https" or "http") || string.IsNullOrWhiteSpace(uri.Host))
+            throw new ArgumentException("Logo and cover image must use a complete HTTP or HTTPS URL.", parameterName);
+        return normalized;
     }
 }
