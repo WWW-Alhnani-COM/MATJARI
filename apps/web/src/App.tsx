@@ -13,6 +13,8 @@ type SelectedActivity = { activityCategoryId: string; key: string; level: number
 type StoreIdentity = { storeId: string; name: string; description: string | null };
 type PublishReadiness = { storeId: string; storeStatus: string; storeSlug: string; canPublish: boolean; checks: { key: string; label: string; isReady: boolean; message: string }[] };
 type StoreProduct = { productId: string; slug: string; name: string; description: string | null; price: number; compareAtPrice: number | null; currency: string; sku: string | null; attributes: Record<string, unknown>; status: string };
+type ContactMethod = { contactMethodId: string; methodType: string; label: string; value: string; isPrimary: boolean; isActive: boolean };
+type DeliveryRegion = { deliveryRegionId: string; regionKey: string; name: string; fee: number; currency: string; minDays: number; maxDays: number; isActive: boolean };
 type TemplateDesign = { templateKey: string; nameAr: string; nameEn: string; activityProfileKey: string; version: number; templateDefinition: { baseSections: string[]; sections: { key: string; labelAr: string; labelEn: string }[]; activityProfiles: Record<string, { sections: string[] }> }; designConfig: Record<string, unknown> };
 const API = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 const labels: Record<string, string> = {
@@ -57,6 +59,16 @@ export default function App() {
   const [productName, setProductName] = useState("");
   const [productSlug, setProductSlug] = useState("");
   const [productPrice, setProductPrice] = useState("");
+  const [contactMethods, setContactMethods] = useState<ContactMethod[]>([]);
+  const [contactType, setContactType] = useState("whatsapp");
+  const [contactLabel, setContactLabel] = useState("واتساب");
+  const [contactValue, setContactValue] = useState("");
+  const [deliveryRegions, setDeliveryRegions] = useState<DeliveryRegion[]>([]);
+  const [deliveryRegionName, setDeliveryRegionName] = useState("");
+  const [deliveryRegionKey, setDeliveryRegionKey] = useState("");
+  const [deliveryFee, setDeliveryFee] = useState("");
+  const [deliveryMinDays, setDeliveryMinDays] = useState("1");
+  const [deliveryMaxDays, setDeliveryMaxDays] = useState("3");
   const [activities, setActivities] = useState<ActivityOption[]>([]);
   const [selectedActivityId, setSelectedActivityId] = useState("");
   const [savedActivity, setSavedActivity] = useState<SelectedActivity | null>(null);
@@ -91,7 +103,7 @@ export default function App() {
   }, []);
 
   const restoreStore = useCallback(async (storeId: string) => {
-    const [overviewResponse, progressResponse, activityResponse, identityResponse, designResponse, readinessResponse, productsResponse] = await Promise.all([
+    const [overviewResponse, progressResponse, activityResponse, identityResponse, designResponse, readinessResponse, productsResponse, contactsResponse, deliveryResponse] = await Promise.all([
       fetch(`${API}/api/v1/merchant/stores/${storeId}/overview`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/onboarding`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/activity`, { credentials: "include" }),
@@ -99,15 +111,21 @@ export default function App() {
       fetch(`${API}/api/v1/merchant/stores/${storeId}/design`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/publish-readiness`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/products`, { credentials: "include" }),
+      fetch(`${API}/api/v1/merchant/stores/${storeId}/contact-methods`, { credentials: "include" }),
+      fetch(`${API}/api/v1/merchant/stores/${storeId}/delivery-regions`, { credentials: "include" }),
     ]);
     if (!overviewResponse.ok) throw new Error(await readError(overviewResponse));
     if (!progressResponse.ok) throw new Error(await readError(progressResponse));
     if (!identityResponse.ok) throw new Error(await readError(identityResponse));
     if (!readinessResponse.ok) throw new Error(await readError(readinessResponse));
     if (!productsResponse.ok) throw new Error(await readError(productsResponse));
+    if (!contactsResponse.ok) throw new Error(await readError(contactsResponse));
+    if (!deliveryResponse.ok) throw new Error(await readError(deliveryResponse));
     setStore(await overviewResponse.json());
     setPublishReadiness(await readinessResponse.json());
     setProducts(await productsResponse.json());
+    setContactMethods(await contactsResponse.json());
+    setDeliveryRegions(await deliveryResponse.json());
     setProgress(await progressResponse.json());
     const identity: StoreIdentity = await identityResponse.json();
     setIdentityName(identity.name);
@@ -273,6 +291,51 @@ export default function App() {
     finally { setBusy(false); }
   };
 
+  const createContactMethod = async () => {
+    if (!store) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`${API}/api/v1/merchant/stores/${store.storeId}/contact-methods`, {
+        method: "POST", credentials: "include", headers: await csrfHeaders(),
+        body: JSON.stringify({
+          methodType: contactType,
+          label: contactLabel,
+          value: contactValue,
+          sortOrder: contactMethods.length,
+          isPrimary: contactMethods.filter(item => item.isActive).length === 0,
+        }),
+      });
+      if (!response.ok) throw new Error(await readError(response));
+      setContactValue("");
+      await restoreStore(store.storeId);
+      setNotice("تم حفظ وسيلة التواصل وإكمال خطوة التواصل.");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ وسيلة التواصل."); }
+    finally { setBusy(false); }
+  };
+
+  const createDeliveryRegion = async () => {
+    if (!store) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`${API}/api/v1/merchant/stores/${store.storeId}/delivery-regions`, {
+        method: "POST", credentials: "include", headers: await csrfHeaders(),
+        body: JSON.stringify({
+          regionKey: deliveryRegionKey,
+          name: deliveryRegionName,
+          fee: Number(deliveryFee),
+          currency: "YER",
+          minDays: Number(deliveryMinDays),
+          maxDays: Number(deliveryMaxDays),
+        }),
+      });
+      if (!response.ok) throw new Error(await readError(response));
+      setDeliveryRegionName(""); setDeliveryRegionKey(""); setDeliveryFee("");
+      await restoreStore(store.storeId);
+      setNotice("تم حفظ منطقة التوصيل ورسومها وإكمال خطوة التوصيل.");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ منطقة التوصيل."); }
+    finally { setBusy(false); }
+  };
+
   const createFirstProduct = async () => {
     if (!store) return;
     setBusy(true); setError(""); setNotice("");
@@ -324,7 +387,7 @@ export default function App() {
     try {
       const response = await fetch(`${API}/api/v1/auth/logout`, { method: "POST", credentials: "include", headers: await csrfHeaders() });
       if (!response.ok) throw new Error(await readError(response));
-      setUser(null); setStore(null); setProgress(null); setPublishReadiness(null); setProducts([]); setNotice("تم تسجيل الخروج.");
+      setUser(null); setStore(null); setProgress(null); setPublishReadiness(null); setProducts([]); setContactMethods([]); setDeliveryRegions([]); setNotice("تم تسجيل الخروج.");
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر تسجيل الخروج."); }
     finally { setBusy(false); }
   };
@@ -420,7 +483,43 @@ export default function App() {
                     <div className="flex items-start gap-3">
                       <span className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-black ${step.status==="completed"?"bg-green-50 text-green-700":"bg-surface text-muted"}`}>{step.status==="completed"?"✓":String(index+1).padStart(2,"0")}</span>
                       <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-extrabold">{labels[step.stepKey] ?? step.stepKey}</h3><span className="rounded-full bg-surface px-2.5 py-1 text-[11px] font-bold text-muted">{step.status==="completed"?"مكتملة":step.status==="in_progress"?"قيد التنفيذ":step.status==="deferred"?"مؤجلة":"لم تبدأ"}</span>{step.isRequired&&<span className="text-[11px] text-muted">مطلوبة</span>}</div><p className="mt-1 text-sm leading-6 text-muted">{descriptions[step.stepKey] ?? "أكمل هذه الخطوة لتجهيز متجرك."}</p>
-                        {step.stepKey==="first_product" ? <div className="mt-4 space-y-3">
+                        {step.stepKey==="contact" ? <div className="mt-4 space-y-3">
+                          <div className="grid gap-3 sm:grid-cols-3">
+                            <label className="block text-xs font-bold">نوع التواصل
+                              <select value={contactType} onChange={e=>{setContactType(e.target.value);setContactLabel(e.target.value==="whatsapp"?"واتساب":e.target.value==="phone"?"هاتف":e.target.value==="email"?"البريد الإلكتروني":"حساب اجتماعي");}} className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-3 text-sm font-normal">
+                                <option value="whatsapp">واتساب</option><option value="phone">هاتف</option><option value="email">بريد إلكتروني</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="tiktok">TikTok</option><option value="snapchat">Snapchat</option><option value="telegram">Telegram</option><option value="website">موقع إلكتروني</option><option value="x">X</option>
+                              </select>
+                            </label>
+                            <label className="block text-xs font-bold">اسم الوسيلة
+                              <input value={contactLabel} onChange={e=>setContactLabel(e.target.value)} maxLength={80} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" />
+                            </label>
+                            <label className="block text-xs font-bold">الرقم أو الرابط
+                              <input dir="ltr" value={contactValue} onChange={e=>setContactValue(e.target.value)} maxLength={500} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" placeholder={contactType==="whatsapp"||contactType==="phone"?"+9677…":"https://…"} />
+                            </label>
+                          </div>
+                          <button type="button" disabled={busy || contactLabel.trim().length<1 || contactValue.trim().length<2} onClick={createContactMethod} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy ? "جارٍ الحفظ…" : "حفظ وسيلة التواصل"}</button>
+                          {contactMethods.length>0 && <div className="rounded-xl bg-surface p-3"><p className="text-xs font-bold">وسائل التواصل ({contactMethods.length})</p><div className="mt-2 space-y-2">{contactMethods.filter(item=>item.isActive).map(item=><div key={item.contactMethodId} className="flex items-center justify-between gap-3 text-sm"><span className="font-semibold">{item.label}</span><span dir="ltr" className="max-w-[60%] truncate text-xs text-muted">{item.value}</span></div>)}</div></div>}
+                        </div> : step.stepKey==="delivery" ? <div className="mt-4 space-y-3">
+                          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            <label className="block text-xs font-bold">اسم المنطقة
+                              <input value={deliveryRegionName} onChange={e=>setDeliveryRegionName(e.target.value)} maxLength={120} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" placeholder="مثال: مدينة تعز" />
+                            </label>
+                            <label className="block text-xs font-bold">مفتاح المنطقة
+                              <input dir="ltr" value={deliveryRegionKey} onChange={e=>setDeliveryRegionKey(e.target.value)} maxLength={80} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" placeholder="taiz-city" />
+                            </label>
+                            <label className="block text-xs font-bold">رسوم التوصيل (YER)
+                              <input dir="ltr" type="number" min="0" step="0.01" value={deliveryFee} onChange={e=>setDeliveryFee(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" placeholder="500" />
+                            </label>
+                            <label className="block text-xs font-bold">أقل مدة (أيام)
+                              <input dir="ltr" type="number" min="0" max="90" value={deliveryMinDays} onChange={e=>setDeliveryMinDays(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" />
+                            </label>
+                            <label className="block text-xs font-bold">أقصى مدة (أيام)
+                              <input dir="ltr" type="number" min="0" max="90" value={deliveryMaxDays} onChange={e=>setDeliveryMaxDays(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" />
+                            </label>
+                          </div>
+                          <button type="button" disabled={busy || deliveryRegionName.trim().length<2 || deliveryRegionKey.trim().length<2 || deliveryFee==="" || !Number.isFinite(Number(deliveryFee)) || Number(deliveryFee)<0 || Number(deliveryMaxDays)<Number(deliveryMinDays)} onClick={createDeliveryRegion} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy ? "جارٍ الحفظ…" : "حفظ منطقة التوصيل"}</button>
+                          {deliveryRegions.length>0 && <div className="rounded-xl bg-surface p-3"><p className="text-xs font-bold">مناطق التوصيل ({deliveryRegions.length})</p><div className="mt-2 space-y-2">{deliveryRegions.filter(item=>item.isActive).map(item=><div key={item.deliveryRegionId} className="flex items-center justify-between gap-3 text-sm"><span className="font-semibold">{item.name}</span><span className="text-xs text-muted">{item.fee} {item.currency} · {item.minDays}–{item.maxDays} أيام</span></div>)}</div></div>}
+                        </div> : step.stepKey==="first_product" ? <div className="mt-4 space-y-3">
                           <div className="grid gap-3 sm:grid-cols-3">
                             <label className="block text-xs font-bold">اسم المنتج
                               <input value={productName} onChange={e=>setProductName(e.target.value)} maxLength={160} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" placeholder="مثال: قميص قطني" />
