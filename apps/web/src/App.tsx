@@ -432,6 +432,7 @@ export default function App() {
       const published = await response.json();
       setStore(current => current ? { ...current, status: published.status } : current);
       await loadPublishReadiness(store.storeId);
+      await loadProgress(store.storeId);
       setNotice("تم نشر المتجر بنجاح.");
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر نشر المتجر."); }
     finally { setBusy(false); }
