@@ -84,7 +84,8 @@ function SeoWorkspace() {
   const [robots, setRobots] = useState("index,follow");
   const titleLength = title.trim().length;
   const descriptionLength = description.trim().length;
-  const pageLabel = { home: "الصفحة الرئيسية", catalog: "صفحة المنتجات", product: "تفاصيل المنتج", category: "صفحة التصنيف" }[page] ?? "الصفحة";
+  const pageLabels: Record<string, string> = { home: "الصفحة الرئيسية", catalog: "صفحة المنتجات", product: "تفاصيل المنتج", category: "صفحة التصنيف" };
+  const pageLabel = pageLabels[page] ?? "الصفحة";
 
   return (
     <section className="space-y-6" aria-labelledby="merchant-seo-title">
