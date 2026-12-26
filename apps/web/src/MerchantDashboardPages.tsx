@@ -161,7 +161,7 @@ export function MerchantOverview({ storeId, storeName, storeStatus, progressPerc
   );
 }
 
-export function MerchantProductsWorkspace({ storeId }: { storeId: string }) {
+export function MerchantProductsWorkspace({ storeId, onNavigate, onOpenProduct }: { storeId: string; onNavigate?: (view: string) => void; onOpenProduct?: (productId: string) => void }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
@@ -320,7 +320,7 @@ export function MerchantProductsWorkspace({ storeId }: { storeId: string }) {
         <div><p className="text-sm font-bold text-primary">كتالوج المتجر</p><h2 id="merchant-products-title" className="mt-1 text-3xl font-black">المنتجات</h2><p className="mt-2 text-sm text-muted">إضافة المنتجات وتحديثها وإدارة حالتها.</p></div>
         <div className="flex gap-2">
           <button type="button" onClick={() => void refresh()} disabled={loading || saving} className="rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-bold disabled:opacity-50">تحديث</button>
-          <button type="button" onClick={() => { resetForm(); setShowForm(true); }} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white">إضافة منتج</button>
+          <button type="button" onClick={() => onNavigate?.("product-create")} className="rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-bold">المحرر التفصيلي</button><button type="button" onClick={() => { resetForm(); setShowForm(true); }} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white">إضافة سريعة</button>
         </div>
       </div>
 
@@ -356,7 +356,7 @@ export function MerchantProductsWorkspace({ storeId }: { storeId: string }) {
           filtered.length === 0 ? <div className="p-12 text-center"><p className="font-black">لا توجد منتجات في هذا التصنيف</p><p className="mt-2 text-sm text-muted">يمكنك إضافة منتج جديد ليظهر هنا.</p></div> :
           <div className="divide-y divide-line">{filtered.map(product => <article key={product.productId} className="flex flex-wrap items-center justify-between gap-4 p-5">
             <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h4 className="font-black">{product.name}</h4><span className="rounded-full bg-surface px-2.5 py-1 text-[11px] font-bold">{productStatusLabels[product.status] ?? product.status}</span></div><p dir="ltr" className="mt-1 text-right text-xs text-muted">{product.slug}{product.sku ? " · SKU: " + product.sku : ""}</p><p className="mt-2 text-sm font-black text-primary">{formatPrice(product.price, product.currency)}</p></div>
-            <div className="flex flex-wrap gap-2"><button type="button" onClick={() => editProduct(product)} disabled={saving || product.status === "archived"} className="rounded-lg border border-line px-3 py-2 text-xs font-bold disabled:opacity-40">تعديل</button>{product.status === "draft" && <button type="button" onClick={() => void changeStatus(product, "activate")} disabled={saving} className="rounded-lg border border-green-200 px-3 py-2 text-xs font-bold text-green-700 disabled:opacity-40">تفعيل</button>}{product.status === "active" && <button type="button" onClick={() => void changeStatus(product, "archive")} disabled={saving} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-40">أرشفة</button>}</div>
+            <div className="flex flex-wrap gap-2"><button type="button" onClick={() => onOpenProduct?.(product.productId)} className="rounded-lg border border-primary px-3 py-2 text-xs font-bold text-primary">التفاصيل</button><button type="button" onClick={() => editProduct(product)} disabled={saving || product.status === "archived"} className="rounded-lg border border-line px-3 py-2 text-xs font-bold disabled:opacity-40">تعديل سريع</button>{product.status === "draft" && <button type="button" onClick={() => void changeStatus(product, "activate")} disabled={saving} className="rounded-lg border border-green-200 px-3 py-2 text-xs font-bold text-green-700 disabled:opacity-40">تفعيل</button>}{product.status === "active" && <button type="button" onClick={() => void changeStatus(product, "archive")} disabled={saving} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-40">أرشفة</button>}</div>
           </article>)}</div>}
       </div>
     </section>
