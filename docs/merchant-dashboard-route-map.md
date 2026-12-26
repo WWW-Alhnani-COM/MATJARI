@@ -61,3 +61,15 @@ The catalog and operations page designs are implemented in `apps/web/src/Merchan
 These screens are intentionally UI-first. The currently verified product API supports only the existing product fields (name, slug, description, price, compare-at price, currency, SKU, JSON attributes, and status). There are no verified API contracts for categories, brands, product media/variants, inventory balances/movements, return requests, or refunds. Therefore all newly introduced form controls are local presentation only; save/approval/stock/refund mutations remain disabled and no demo records or inferred balances are shown.
 
 The existing product list and order workflows remain intact. The product detail route is registered as `/merchant/products/:productId`; the existing `/merchant/products/new` route remains the create-editor entry point.
+
+## Detailed marketing and analytics UI
+
+The detailed marketing and analytics workspaces are implemented in `apps/web/src/MerchantMarketingAnalyticsPage.tsx` and routed through `MerchantRoutePage.tsx`.
+
+- Coupons: code, discount type/value, minimum order, scope, usage limits, validity window, and internal notes.
+- Campaigns: objective, channel, audience, optional budget, schedule, destination/content link, and separate campaign/channel/audience/measurement views.
+- Analytics overview: period selection, optional previous-period comparison, and dedicated sales, orders, products, conversion, and acquisition-channel views.
+- Sales reports: sales, net sales, and order indicators with explicit financial-data prerequisites.
+- Product reports: sold units, product sales, and product-performance views with explicit order-line prerequisites.
+
+All new screens remain UI-first. Coupon creation, campaign saving/sending, budget spending, and analytics figures are not active because no verified coupon, campaign, attribution, or analytics API contracts were found in the existing scope. The interfaces do not fabricate campaign outcomes, discount usage, revenue, conversion rates, or product rankings. Analytics indicators remain unavailable until order totals, currencies, line items, refunds, and event/attribution sources are modeled and verified.
