@@ -488,7 +488,8 @@ export default function App() {
   const pathname = rawPathname.length > 1 && rawPathname.endsWith("/") ? rawPathname.slice(0, -1) : rawPathname;
   const activeMerchantRoute = resolveMerchantRoute(pathname);
   if (pathname !== "/register" && pathname !== "/login" && !activeMerchantRoute) return <MarketingSite />;
-  const apiConfigured = Boolean(API);
+  // An empty API base uses the same-origin proxy provided by the Render preview service.
+  const apiConfigured = true;
   return (
     <main dir="rtl" className={`min-h-screen bg-[#f5f5f6] text-[#111111] ${store ? "matjari-dashboard-shell" : "overflow-hidden"}`}>
       <header className={`sticky top-0 z-40 flex items-center justify-between border-b border-line/70 bg-white/95 px-4 py-3 backdrop-blur-xl sm:px-6 lg:px-8 ${store ? "matjari-dashboard-header" : "mx-auto max-w-7xl"}`}>
