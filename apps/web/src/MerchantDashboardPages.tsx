@@ -164,6 +164,9 @@ export function MerchantOverview({ storeId, storeName, storeStatus, progressPerc
 export function MerchantProductsWorkspace({ storeId }: { storeId: string }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const [attributesText, setAttributesText] = useState("{}");
+  const [attributesError, setAttributesError] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -197,8 +200,17 @@ export function MerchantProductsWorkspace({ storeId }: { storeId: string }) {
   useEffect(() => { void refresh(); }, [refresh]);
 
   const filtered = useMemo(
-    () => filter === "all" ? products : products.filter(item => item.status === filter),
-    [filter, products]
+    () => {
+      const byStatus = filter === "all" ? products : products.filter(item => item.status === filter);
+      const term = search.trim().toLocaleLowerCase("ar");
+      if (!term) return byStatus;
+      return byStatus.filter(item =>
+        item.name.toLocaleLowerCase("ar").includes(term) ||
+        item.slug.toLocaleLowerCase("en").includes(term) ||
+        (item.sku ?? "").toLocaleLowerCase("en").includes(term)
+      );
+    },
+    [filter, products, search]
   );
 
   const resetForm = () => {
@@ -210,6 +222,8 @@ export function MerchantProductsWorkspace({ storeId }: { storeId: string }) {
     setCompareAtPrice("");
     setSku("");
     setStatus("draft");
+    setAttributesText("{}");
+    setAttributesError("");
     setShowForm(false);
   };
 
@@ -222,6 +236,8 @@ export function MerchantProductsWorkspace({ storeId }: { storeId: string }) {
     setCompareAtPrice(product.compareAtPrice == null ? "" : String(product.compareAtPrice));
     setSku(product.sku ?? "");
     setStatus(product.status === "active" ? "active" : "draft");
+    setAttributesText(JSON.stringify(product.attributes ?? {}, null, 2));
+    setAttributesError("");
     setShowForm(true);
     setError("");
     setNotice("");
@@ -229,6 +245,16 @@ export function MerchantProductsWorkspace({ storeId }: { storeId: string }) {
 
   const saveProduct = async (event: React.FormEvent) => {
     event.preventDefault();
+    let parsedAttributes: Record<string, unknown>;
+    try {
+      const parsed: unknown = JSON.parse(attributesText);
+      if (!parsed || Array.isArray(parsed) || typeof parsed !== "object") throw new Error("invalid attributes");
+      parsedAttributes = parsed as Record<string, unknown>;
+    } catch {
+      setAttributesError('صيغة الخصائص غير صحيحة. أدخل كائن JSON صالحاً مثل { "color": "black" }.');
+      return;
+    }
+    setAttributesError("");
     setSaving(true);
     setError("");
     setNotice("");
@@ -241,7 +267,7 @@ export function MerchantProductsWorkspace({ storeId }: { storeId: string }) {
         compareAtPrice: compareAtPrice === "" ? null : Number(compareAtPrice),
         currency: "YER",
         sku: sku.trim() || null,
-        attributes: {},
+        attributes: parsedAttributes,
       };
       const response = await fetch(editingId ? base + "/" + editingId : base, {
         method: editingId ? "PUT" : "POST",
@@ -318,12 +344,14 @@ export function MerchantProductsWorkspace({ storeId }: { storeId: string }) {
           <label className="text-xs font-bold">رمز SKU (اختياري)<input maxLength={80} dir="ltr" value={sku} onChange={event => setSku(event.target.value)} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" /></label>
           {!editingId && <label className="text-xs font-bold">حالة المنتج<select value={status} onChange={event => setStatus(event.target.value as "draft" | "active")} className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-3 text-sm font-normal"><option value="draft">مسودة</option><option value="active">نشط</option></select></label>}
           <label className="text-xs font-bold sm:col-span-2 xl:col-span-3">وصف المنتج<textarea rows={3} maxLength={2000} value={description} onChange={event => setDescription(event.target.value)} className="mt-2 w-full rounded-xl border border-line px-3 py-3 text-sm font-normal" /></label>
+          <label className="text-xs font-bold sm:col-span-2 xl:col-span-3">خصائص المنتج (JSON)<textarea dir="ltr" rows={5} spellCheck={false} value={attributesText} onChange={event => { setAttributesText(event.target.value); setAttributesError(""); }} className="mt-2 w-full rounded-xl border border-line px-3 py-3 font-mono text-xs font-normal" placeholder={'{\n  "color": "black",\n  "size": "large"\n}'} /><span className="mt-1 block text-[11px] font-normal text-muted">تُحفظ ضمن حقل الخصائص الحالي. لا تتوفر بعد واجهة مرئية للمتغيرات أو المخزون.</span>{attributesError && <span role="alert" className="mt-1 block text-xs text-red-700">{attributesError}</span>}</label>
         </div>
         <div className="flex flex-wrap gap-2"><button disabled={saving || name.trim().length < 2 || slug.trim().length < 2 || price === "" || !Number.isFinite(Number(price)) || Number(price) < 0} className="rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white disabled:opacity-50">{saving ? "جارٍ الحفظ…" : editingId ? "حفظ التعديلات" : "حفظ المنتج"}</button><button type="button" onClick={resetForm} className="rounded-xl border border-line px-5 py-3 text-sm font-bold">إلغاء</button></div>
       </form>}
 
       <div className="overflow-hidden rounded-2xl border border-line bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-5"><div><h3 className="font-black">قائمة المنتجات</h3><p className="mt-1 text-xs text-muted">{filtered.length} منتج في العرض الحالي</p></div><span className="text-xs text-muted">العملة الافتراضية: YER</span></div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-5"><div><h3 className="font-black">قائمة المنتجات</h3><p className="mt-1 text-xs text-muted">{filtered.length} نتيجة في العرض الحالي</p></div><span className="text-xs text-muted">العملة المعروضة من سجل كل منتج</span></div>
+        <div className="border-b border-line p-4"><label className="block max-w-xl text-xs font-bold">البحث في المنتجات<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="ابحث بالاسم أو الرابط أو SKU…" className="mt-2 w-full rounded-xl border border-line bg-white px-4 py-3 text-sm font-normal" /></label></div>
         {loading ? <p role="status" className="p-10 text-center text-sm text-muted">جارٍ تحميل المنتجات…</p> :
           filtered.length === 0 ? <div className="p-12 text-center"><p className="font-black">لا توجد منتجات في هذا التصنيف</p><p className="mt-2 text-sm text-muted">يمكنك إضافة منتج جديد ليظهر هنا.</p></div> :
           <div className="divide-y divide-line">{filtered.map(product => <article key={product.productId} className="flex flex-wrap items-center justify-between gap-4 p-5">
