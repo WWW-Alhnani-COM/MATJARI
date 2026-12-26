@@ -67,7 +67,7 @@ export default function StoreDesignWorkspace({ route }: Props) {
           <p className="mt-2 max-w-3xl text-sm leading-7 text-muted">خصص شكل واجهة المتجر ورتّب أقسام الصفحة الرئيسية، ثم راجع النتيجة في معاينة محلية.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => setNotice("المعاينة المعروضة محلية داخل هذه الصفحة، ولم يتم حفظ التغييرات على المتجر.")} className="rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-bold">معاينة التغييرات</button>
+          <button type="button" onClick={() => { setNotice("تم الانتقال إلى المعاينة المحلية؛ لم يتم حفظ التغييرات على المتجر."); document.getElementById("store-design-preview")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-bold">معاينة التغييرات</button>
           <button type="button" disabled className="cursor-not-allowed rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-white opacity-50" title="يتطلب ربط إعدادات التصميم بعقد API موثوق">حفظ التصميم</button>
         </div>
       </header>
@@ -145,7 +145,7 @@ export default function StoreDesignWorkspace({ route }: Props) {
           </div>
         </div>
 
-        <aside className="space-y-3">
+        <aside id="store-design-preview" className="space-y-3 scroll-mt-24">
           <div className="flex items-center justify-between gap-3"><h2 className="font-black">معاينة مباشرة محلية</h2><div className="flex rounded-xl border border-line bg-white p-1"><button type="button" onClick={() => setDevice("desktop")} className={"rounded-lg px-3 py-1.5 text-xs font-bold " + (device === "desktop" ? "bg-surface text-ink" : "text-muted")}>سطح المكتب</button><button type="button" onClick={() => setDevice("mobile")} className={"rounded-lg px-3 py-1.5 text-xs font-bold " + (device === "mobile" ? "bg-surface text-ink" : "text-muted")}>الهاتف</button></div></div>
           <div className="overflow-hidden rounded-2xl border border-line bg-[#e9e9eb] p-3">
             <div dir="rtl" className={"mx-auto overflow-hidden rounded-xl bg-white shadow-sm transition-all " + (device === "mobile" ? "max-w-[290px]" : "w-full")} style={{ fontFamily }}>
