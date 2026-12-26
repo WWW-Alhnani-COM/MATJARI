@@ -28,6 +28,16 @@ public sealed class StorePreviewSessionTests
     }
 
     [Fact]
+    public void ChangedStoreConfigurationFingerprintInvalidatesPreview()
+    {
+        var session = StorePreviewSession.Create(
+            Guid.NewGuid(), Guid.NewGuid(), Fingerprint,
+            CreatedAt, CreatedAt.AddHours(24));
+
+        Assert.False(session.Matches(new string('b', 64), CreatedAt.AddHours(1)));
+    }
+
+    [Fact]
     public void PreviewExpiresAtItsExpiryTime()
     {
         var session = StorePreviewSession.Create(
