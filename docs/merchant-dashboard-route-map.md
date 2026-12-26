@@ -73,3 +73,15 @@ The detailed marketing and analytics workspaces are implemented in `apps/web/src
 - Product reports: sold units, product sales, and product-performance views with explicit order-line prerequisites.
 
 All new screens remain UI-first. Coupon creation, campaign saving/sending, budget spending, and analytics figures are not active because no verified coupon, campaign, attribution, or analytics API contracts were found in the existing scope. The interfaces do not fabricate campaign outcomes, discount usage, revenue, conversion rates, or product rankings. Analytics indicators remain unavailable until order totals, currencies, line items, refunds, and event/attribution sources are modeled and verified.
+
+
+## Store design and template workspace
+
+The merchant store-design and template routes now open the dedicated UI workspace in `apps/web/src/StoreDesignWorkspace.tsx`.
+
+- Template gallery: selectable visual cards for the master, boutique, and market concepts. These are presentation examples, not a claim that all templates exist in the backend catalog.
+- Design controls: local brand color, Arabic font selection, store title, hero copy, and responsive preview mode.
+- Homepage sections: show/hide controls and local ordering for the hero, categories, featured products, benefits, and contact sections.
+- Preview: a local responsive mockup that reflects the current editor state without reading or changing the published storefront.
+
+This workspace is intentionally local-first. The verified store setup flow already manages identity, template design configuration, preview generation, and publication readiness. The new workspace does not replace those flows or write to their endpoints. Save, upload, template activation, and publish actions remain unavailable until a single verified design contract is defined and tested. The saved onboarding design and the existing preview remain the source of truth.
