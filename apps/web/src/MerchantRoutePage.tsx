@@ -1,5 +1,6 @@
 import type { MerchantRouteDefinition } from "./MerchantRoutes";
 import MerchantCatalogOperationsPage from "./MerchantCatalogOperationsPage";
+import MerchantMarketingAnalyticsPage from "./MerchantMarketingAnalyticsPage";
 
 type Props = {
   route: MerchantRouteDefinition;
@@ -180,6 +181,9 @@ const BLUEPRINTS: Record<string, PageBlueprint> = {
 export default function MerchantRoutePage({ route }: Props) {
   if (["categories", "brands", "product-create", "product-detail", "inventory", "inventory-adjustments", "returns"].includes(route.id)) {
     return <MerchantCatalogOperationsPage route={route} />;
+  }
+  if (["coupons", "campaigns", "analytics", "sales-reports", "product-reports"].includes(route.id)) {
+    return <MerchantMarketingAnalyticsPage route={route} />;
   }
   const blueprint = BLUEPRINTS[route.id] ?? {
     summary: route.description,
