@@ -140,54 +140,6 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
                 t.HasCheckConstraint("ck_store_delivery_regions_name", "length(btrim(name)) BETWEEN 2 AND 120");
             });
         });
-        modelBuilder.Entity<StoreContactMethod>(b =>
-        {
-            b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid");
-            b.Property<Guid>("Id").HasColumnName("id").HasColumnType("uuid");
-            b.Property<string>("MethodType").IsRequired().HasMaxLength(24).HasColumnName("method_type").HasColumnType("character varying(24)");
-            b.Property<string>("Label").IsRequired().HasMaxLength(80).HasColumnName("label").HasColumnType("character varying(80)");
-            b.Property<string>("Value").IsRequired().HasMaxLength(500).HasColumnName("value").HasColumnType("character varying(500)");
-            b.Property<int>("SortOrder").HasColumnName("sort_order").HasColumnType("integer");
-            b.Property<bool>("IsPrimary").HasColumnName("is_primary").HasColumnType("boolean");
-            b.Property<bool>("IsActive").HasColumnName("is_active").HasColumnType("boolean");
-            b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
-            b.Property<DateTimeOffset>("UpdatedAt").HasColumnName("updated_at").HasColumnType("timestamp with time zone");
-            b.HasKey("StoreId", "Id");
-            b.HasIndex("StoreId", "SortOrder");
-            b.HasIndex("StoreId").IsUnique().HasFilter("is_primary = true AND is_active = true");
-            b.ToTable("store_contact_methods", t =>
-            {
-                t.HasCheckConstraint("ck_store_contact_methods_type", "method_type IN ('whatsapp','phone','email','instagram','facebook','tiktok','snapchat','telegram','website','x')");
-                t.HasCheckConstraint("ck_store_contact_methods_label", "length(btrim(label)) BETWEEN 1 AND 80");
-                t.HasCheckConstraint("ck_store_contact_methods_value", "length(btrim(value)) BETWEEN 2 AND 500");
-                t.HasCheckConstraint("ck_store_contact_methods_sort_order", "sort_order BETWEEN 0 AND 10000");
-            });
-        });
-        modelBuilder.Entity<StoreDeliveryRegion>(b =>
-        {
-            b.Property<Guid>("StoreId").HasColumnName("store_id").HasColumnType("uuid");
-            b.Property<Guid>("Id").HasColumnName("id").HasColumnType("uuid");
-            b.Property<string>("RegionKey").IsRequired().HasMaxLength(80).HasColumnName("region_key").HasColumnType("character varying(80)");
-            b.Property<string>("Name").IsRequired().HasMaxLength(120).HasColumnName("name").HasColumnType("character varying(120)");
-            b.Property<decimal>("Fee").HasPrecision(18, 2).HasColumnName("fee").HasColumnType("numeric(18,2)");
-            b.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnName("currency").HasColumnType("character varying(3)");
-            b.Property<short>("MinDays").HasColumnName("min_days").HasColumnType("smallint");
-            b.Property<short>("MaxDays").HasColumnName("max_days").HasColumnType("smallint");
-            b.Property<bool>("IsActive").HasColumnName("is_active").HasColumnType("boolean");
-            b.Property<DateTimeOffset>("CreatedAt").HasColumnName("created_at").HasColumnType("timestamp with time zone");
-            b.Property<DateTimeOffset>("UpdatedAt").HasColumnName("updated_at").HasColumnType("timestamp with time zone");
-            b.HasKey("StoreId", "Id");
-            b.HasIndex("StoreId", "RegionKey").IsUnique();
-            b.HasIndex("StoreId", "IsActive");
-            b.ToTable("store_delivery_regions", t =>
-            {
-                t.HasCheckConstraint("ck_store_delivery_regions_key_lowercase", "region_key = lower(region_key)");
-                t.HasCheckConstraint("ck_store_delivery_regions_fee_nonnegative", "fee >= 0");
-                t.HasCheckConstraint("ck_store_delivery_regions_currency_uppercase", "currency = upper(currency)");
-                t.HasCheckConstraint("ck_store_delivery_regions_estimated_days", "min_days BETWEEN 0 AND 90 AND max_days BETWEEN min_days AND 90");
-                t.HasCheckConstraint("ck_store_delivery_regions_name", "length(btrim(name)) BETWEEN 2 AND 120");
-            });
-        });
         modelBuilder.Entity<User>(b =>
         {
             b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnName("id").HasColumnType("uuid");
@@ -374,8 +326,7 @@ public sealed class MatjariDbContextModelSnapshot : ModelSnapshot
             b.ToTable("store_domains", t => { t.HasCheckConstraint("ck_store_domains_hostname_lowercase", "\"hostname\" = lower(\"hostname\")"); t.HasCheckConstraint("ck_store_domains_ssl_status", "\"ssl_status\" IN ('pending', 'active', 'failed', 'not_configured')"); t.HasCheckConstraint("ck_store_domains_verification_status", "\"verification_status\" IN ('pending', 'verified', 'failed')"); });
         });
         modelBuilder.Entity<StoreProduct>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
-                modelBuilder.Entity<StoreContactMethod>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
-        modelBuilder.Entity<StoreDeliveryRegion>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+        
         modelBuilder.Entity<StoreContactMethod>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<StoreDeliveryRegion>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
         modelBuilder.Entity<AuditEvent>().HasOne<Store>().WithMany().HasForeignKey("StoreId").OnDelete(DeleteBehavior.Restrict).IsRequired();
