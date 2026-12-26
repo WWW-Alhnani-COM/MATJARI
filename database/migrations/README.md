@@ -58,3 +58,11 @@ The application role is a non-login group role with no superuser, CREATEDB, CREA
 - All three tables use forced RLS based on `app.current_tenant_id`; order/history references include `store_id` in their foreign keys to prevent cross-store references.
 - Exception statuses are representable, but this migration does not define exception transition rules.
 - History rows are immutable to all runtime-role updates and deletes.
+
+# Migration 0014 — Store products
+- Up: `0014_store_products.sql`
+- Down: `0014_store_products.down.sql`
+- Applied by EF migration `20261226140000_StoreProducts`.
+- Adds a tenant-scoped product catalogue with bounded pricing, optional SKU, currency, publication status, and JSONB attributes for activity-specific product data.
+- Product rows use a composite `(store_id, id)` key, tenant-scoped unique slug/SKU indexes, forced RLS, and no runtime hard-delete grant.
+- This migration is required before deploying the product API or using products as a publication-readiness signal.
