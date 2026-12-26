@@ -5,7 +5,7 @@ services:
     plan: free
     region: frankfurt
     repo: https://github.com/WWW-Alhnani-COM/MATJARI
-    branch: fix/same-origin-api-proxy
+    branch: main
     buildCommand: corepack pnpm install --no-frozen-lockfile && corepack pnpm --filter @matjari/web build
     startCommand: node apps/web/server.mjs
     healthCheckPath: /healthz
