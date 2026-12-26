@@ -160,13 +160,22 @@ export const MERCHANT_ROUTES: ReadonlyArray<MerchantRouteDefinition> = [
     status: "ui-first",
   },
   {
+    id: "setup",
+    path: "/merchant/setup",
+    label: "إعداد المتجر",
+    description: "إكمال بيانات المتجر ونشاطه وهويته وقالب العرض ووسائل التواصل والتوصيل والنشر.",
+    section: "store",
+    icon: "store",
+    status: "existing",
+  },
+  {
     id: "store-design",
     path: "/merchant/store/design",
     label: "تصميم المتجر",
-    description: "تخصيص الهوية والأقسام ومظهر واجهة المتجر.",
+    description: "واجهة مستقلة لتخصيص مظهر المتجر بعد فصلها عن خطوات الإعداد الحالية.",
     section: "store",
     icon: "palette",
-    status: "existing",
+    status: "ui-first",
   },
   {
     id: "store-templates",
@@ -178,7 +187,7 @@ export const MERCHANT_ROUTES: ReadonlyArray<MerchantRouteDefinition> = [
     status: "ui-first",
   },
   {
-    id: "store-preview",
+    id: "preview",
     path: "/merchant/preview",
     label: "معاينة المتجر",
     description: "معاينة المتجر باستخدام آخر إعدادات محفوظة.",
@@ -202,7 +211,7 @@ export const MERCHANT_ROUTES: ReadonlyArray<MerchantRouteDefinition> = [
     description: "إدارة مناطق التوصيل ورسومها ومددها.",
     section: "operations",
     icon: "truck",
-    status: "existing",
+    status: "ui-first",
   },
   {
     id: "contact-methods",
@@ -211,7 +220,7 @@ export const MERCHANT_ROUTES: ReadonlyArray<MerchantRouteDefinition> = [
     description: "إدارة قنوات التواصل وروابط التواصل مع العملاء.",
     section: "settings",
     icon: "messages-square",
-    status: "existing",
+    status: "ui-first",
   },
   {
     id: "team",
