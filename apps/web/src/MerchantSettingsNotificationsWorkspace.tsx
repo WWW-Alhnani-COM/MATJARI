@@ -1,4 +1,4 @@
-import type { ChangeEvent } from "react";
+import type { FormEvent } from "react";
 import { useState } from "react";
 import type { MerchantRouteDefinition } from "./MerchantRoutes";
 
@@ -41,7 +41,7 @@ export default function MerchantSettingsNotificationsWorkspace(props: Props) {
   const [activeSection, setActiveSection] = useState<"profile" | "visual" | "preferences">("profile");
   const isNotifications = route.id === "notifications";
 
-  const submitIdentity = (event: ChangeEvent<HTMLFormElement> | React.FormEvent<HTMLFormElement>) => {
+  const submitIdentity = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     void onSaveIdentity();
   };
