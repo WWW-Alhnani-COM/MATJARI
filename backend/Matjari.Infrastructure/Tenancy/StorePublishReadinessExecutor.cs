@@ -32,7 +32,7 @@ public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExec
                 throw new StoreNotReadyException(readiness);
 
             var now = DateTimeOffset.UtcNow;
-            store.MarkPublished(now);
+            store.MarkPublished();
             db.AuditEvents.Add(new AuditEvent(
                 Guid.NewGuid(), storeId, userId, "store.published", "store", storeId,
                 now, correlationId, ipAddress, userAgent,
