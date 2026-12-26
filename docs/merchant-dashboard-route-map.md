@@ -97,3 +97,17 @@ The routes `/merchant/shipping` and `/merchant/settings/contact` now render the 
 - Existing onboarding forms and publication-readiness checks remain unchanged.
 
 The UI does not claim support for editing, deleting, activating/deactivating existing records, assigning delivery coverage by city hierarchy, delivery-provider integrations, shipment tracking, or delivery pricing rules beyond the currently modeled flat regional fee and estimated day range. Those require verified API contracts before being exposed as working actions. The current delivery-region currency behavior follows the existing onboarding contract (YER).
+
+
+## Team, roles, and permissions workspace
+
+The team routes now render the dedicated UI-first workspace in `apps/web/src/TeamAccessWorkspace.tsx`.
+
+- Team members: local search and membership-status filters, an empty state, and a disabled invitation action with a preview-only form.
+- Roles: a local role-editor preview with a limited permission selection. It does not create or persist roles.
+- Permissions: displays only the permission keys explicitly documented by the current API README (`store.read`, `orders.read`, and `orders.manage`), and labels this list as incomplete.
+- Membership states shown in the UI match the database constraint values: `invited`, `active`, `suspended`, and `removed`.
+
+The database migration contains tenant-scoped membership, role, membership-role, permission, and role-permission tables. However, the current API documentation explicitly states that membership authorization management is not implemented and does not document endpoints for listing/inviting members, creating/updating roles, or assigning permissions. Therefore the workspace does not call speculative endpoints, display invented members or roles, send invitations, or persist permission changes. The existing server-side authorization behavior for documented store/order endpoints remains authoritative.
+
+Backend implementation, email invitation delivery, role-management endpoints, permission-catalogue expansion, and audit events for membership/role changes require a separately approved backend phase with tenant-isolation and authorization tests.
