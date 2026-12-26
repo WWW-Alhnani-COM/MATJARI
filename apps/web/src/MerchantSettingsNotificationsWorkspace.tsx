@@ -29,7 +29,7 @@ const panel = "rounded-2xl border border-line bg-white p-5 sm:p-6";
 const field = "mt-2 w-full rounded-xl border border-line bg-white px-3 py-3 text-sm font-normal outline-none focus:border-primary";
 const muted = "text-sm leading-6 text-muted";
 
-const brandColors = ["#111111", "#D11A32", "#FFFFFF", "#1D3557", "#315C45", "#6B4E71"];
+const brandColors = ["#111111", "#D11A32", "#FFFFFF"];
 
 export default function MerchantSettingsNotificationsWorkspace(props: Props) {
   const {
@@ -155,7 +155,6 @@ export default function MerchantSettingsNotificationsWorkspace(props: Props) {
                   <div className="mt-3 flex flex-wrap gap-2">
                     {brandColors.map(color => <button key={color} type="button" onClick={() => setBrandColor(color)} aria-label={`اختيار اللون ${color}`} aria-pressed={brandColor === color}
                       className={`size-9 rounded-full border-2 ${brandColor === color ? "border-primary ring-2 ring-primary/20" : "border-line"}`} style={{ backgroundColor: color }} />)}
-                    <input type="color" aria-label="لون أساسي مخصص" value={brandColor} onChange={event => setBrandColor(event.target.value)} className="size-9 rounded-lg border border-line bg-white p-1" />
                   </div>
                 </div>
                 <div>
@@ -163,7 +162,6 @@ export default function MerchantSettingsNotificationsWorkspace(props: Props) {
                   <div className="mt-3 flex flex-wrap gap-2">
                     {brandColors.map(color => <button key={color} type="button" onClick={() => setAccentColor(color)} aria-label={`اختيار اللون المميز ${color}`} aria-pressed={accentColor === color}
                       className={`size-9 rounded-full border-2 ${accentColor === color ? "border-primary ring-2 ring-primary/20" : "border-line"}`} style={{ backgroundColor: color }} />)}
-                    <input type="color" aria-label="لون مميز مخصص" value={accentColor} onChange={event => setAccentColor(event.target.value)} className="size-9 rounded-lg border border-line bg-white p-1" />
                   </div>
                 </div>
               </div>
