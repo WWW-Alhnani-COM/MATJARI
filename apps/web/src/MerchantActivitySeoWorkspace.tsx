@@ -5,8 +5,8 @@ type Props = { route: MerchantRouteDefinition };
 
 const EVENT_COVERAGE = [
   { key: "store.created", label: "إنشاء المتجر", source: "إنشاء المتجر وملكية التاجر", coverage: "موثق" },
-  { key: "store.activity.updated", label: "تحديث النشاط التجاري", source: "حفظ النشاط المختار", coverage: "موثق" },
-  { key: "store.identity.updated", label: "تحديث بيانات المتجر", source: "حفظ الاسم والوصف", coverage: "موثق" },
+  { key: "store.activity_selected", label: "تحديث النشاط التجاري", source: "حفظ النشاط المختار", coverage: "موثق" },
+  { key: "store.identity_updated", label: "تحديث بيانات المتجر", source: "حفظ الاسم والوصف", coverage: "موثق" },
 ];
 
 function ActivityLogWorkspace() {
