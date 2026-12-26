@@ -12,7 +12,6 @@ const EVENT_COVERAGE = [
 function ActivityLogWorkspace() {
   const [query, setQuery] = useState("");
   const [eventType, setEventType] = useState("all");
-  const [period, setPeriod] = useState("30");
   const visibleCoverage = useMemo(() => EVENT_COVERAGE.filter(item =>
     (eventType === "all" || item.key === eventType) &&
     (item.label.includes(query.trim()) || item.key.includes(query.trim()))
@@ -59,8 +58,8 @@ function ActivityLogWorkspace() {
             <select value={eventType} onChange={event => setEventType(event.target.value)} className="rounded-xl border border-line px-3 py-2 text-sm" aria-label="نوع الحدث">
               <option value="all">كل أنواع الأحداث</option>{EVENT_COVERAGE.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}
             </select>
-            <select value={period} onChange={event => setPeriod(event.target.value)} className="rounded-xl border border-line px-3 py-2 text-sm" aria-label="الفترة الزمنية">
-              <option value="7">آخر 7 أيام</option><option value="30">آخر 30 يوماً</option><option value="90">آخر 90 يوماً</option>
+            <select disabled value="unavailable" className="cursor-not-allowed rounded-xl border border-line bg-slate-50 px-3 py-2 text-sm text-muted" aria-label="الفترة الزمنية — غير متاحة قبل ربط API">
+              <option value="unavailable">الفترة الزمنية — تتاح بعد ربط API</option>
             </select>
           </div>
         </div>
@@ -127,7 +126,7 @@ function SeoWorkspace() {
           <div className="rounded-2xl border border-line bg-white p-5">
             <h2 className="font-black">معاينة نتيجة البحث</h2>
             <div className="mt-4 rounded-xl border border-line p-4">
-              <p className="truncate text-sm text-emerald-800" dir="ltr">{slug || "https://your-store.example/"}</p>
+              <p className="truncate text-sm text-emerald-800" dir="ltr">{slug || "مسار الصفحة غير محدد"}</p>
               <p className="mt-1 text-lg font-medium text-blue-800">{title || "عنوان الصفحة سيظهر هنا"}</p>
               <p className="mt-1 text-sm leading-6 text-muted">{description || "سيظهر الوصف التعريفي المقترح هنا عند إدخاله."}</p>
             </div>
