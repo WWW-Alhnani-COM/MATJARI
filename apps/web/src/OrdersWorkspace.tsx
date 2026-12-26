@@ -29,6 +29,7 @@ export default function OrdersWorkspace({ storeId }: { storeId: string }) {
   const [page, setPage] = useState(1);
   const [hasNext, setHasNext] = useState(false);
   const [filter, setFilter] = useState("");
+  const [orderSearch, setOrderSearch] = useState("");
   const [selected, setSelected] = useState<Order | null>(null);
   const [history, setHistory] = useState<OrderHistory[]>([]);
   const [statuses, setStatuses] = useState<MerchantStatus[]>([]);
@@ -192,6 +193,15 @@ export default function OrdersWorkspace({ storeId }: { storeId: string }) {
 
   const availableCustomStatuses = useMemo(() => statuses.filter(item => item.isActive && item.phase === (selected ? nextStatus[selected.status] : undefined)), [statuses, selected]);
   const selectedNextStatus = selected ? nextStatus[selected.status] : undefined;
+  const visibleOrders = useMemo(() => {
+    const term = orderSearch.trim().toLowerCase();
+    return term ? orders.filter(order => order.orderId.toLowerCase().includes(term)) : orders;
+  }, [orders, orderSearch]);
+  const pageStatusCounts = useMemo(() => ({
+    pending: orders.filter(order => order.status === 1).length,
+    processing: orders.filter(order => order.status === 2 || order.status === 3).length,
+    completed: orders.filter(order => order.status === 4 || order.status === 5).length,
+  }), [orders]);
   const closeDetails = () => { setSelected(null); setHistory([]); };
   const refresh = () => void Promise.all([loadOrders(1, filter), loadStatuses()]);
 
@@ -204,6 +214,10 @@ export default function OrdersWorkspace({ storeId }: { storeId: string }) {
 
       {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
       {notice && <div role="status" className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{notice}</div>}
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        {[{label:"قيد الانتظار",value:pageStatusCounts.pending,hint:"ضمن الصفحة المحملة"},{label:"قيد المعالجة",value:pageStatusCounts.processing,hint:"ضمن الصفحة المحملة"},{label:"تم الشحن أو التسليم",value:pageStatusCounts.completed,hint:"ضمن الصفحة المحملة"}].map(item=><article key={item.label} className="rounded-2xl border border-line bg-white p-4"><p className="text-xs font-bold text-muted">{item.label}</p><p className="mt-2 text-2xl font-black tabular-nums">{loading?"—":item.value}</p><p className="mt-1 text-[11px] text-muted">{item.hint} · ليست إجماليات المتجر</p></article>)}
+      </div>
 
       {showStatusManager && <section className="grid gap-5 rounded-2xl border border-line bg-white p-5 lg:grid-cols-[minmax(0,1fr)_minmax(280px,.9fr)]" aria-label="إدارة الحالات المخصصة">
         <div><h3 className="text-lg font-black">الحالات المخصصة</h3><p className="mt-1 text-sm text-muted">تُربط كل حالة بمرحلة أساسية، ولا تغيّر قواعد الانتقال المعتمدة.</p>
@@ -224,16 +238,19 @@ export default function OrdersWorkspace({ storeId }: { storeId: string }) {
         </form>
       </section>}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white p-4">
-        <div><h3 className="font-black">كل الطلبات</h3><p className="mt-1 text-xs text-muted">تُعرض أحدث الطلبات أولاً.</p></div>
-        <label className="flex items-center gap-2 text-xs font-bold">تصفية الحالة<select value={filter} onChange={event => { setFilter(event.target.value); void loadOrders(1, event.target.value); }} className="min-w-40 rounded-lg border border-line bg-white px-3 py-2.5 text-sm"><option value="">جميع الحالات</option>{Object.entries(statusLabels).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <div className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-4 lg:flex-row lg:items-end lg:justify-between">
+        <div><h3 className="font-black">كل الطلبات</h3><p className="mt-1 text-xs text-muted">تُعرض أحدث الطلبات أولاً. البحث يقتصر على الصفحة المحملة حالياً.</p></div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="text-xs font-bold">البحث برقم الطلب<input type="search" value={orderSearch} onChange={event=>setOrderSearch(event.target.value)} placeholder="أدخل معرّف الطلب…" className="mt-1.5 w-full min-w-52 rounded-lg border border-line bg-white px-3 py-2.5 text-sm font-normal" /></label>
+          <label className="text-xs font-bold">تصفية الحالة<select value={filter} onChange={event => { setFilter(event.target.value); void loadOrders(1, event.target.value); }} className="mt-1.5 w-full min-w-40 rounded-lg border border-line bg-white px-3 py-2.5 text-sm"><option value="">جميع الحالات</option>{Object.entries(statusLabels).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        </div>
       </div>
 
       {loading ? <div role="status" className="rounded-2xl border border-line bg-white p-10 text-center text-sm text-muted">جارٍ تحميل الطلبات…</div> :
-        orders.length === 0 ? <div className="rounded-2xl border border-dashed border-line bg-white p-12 text-center"><p className="text-lg font-black">لا توجد طلبات في هذه الصفحة</p><p className="mt-2 text-sm text-muted">ستظهر الطلبات الجديدة هنا عند استقبالها من متجرك.</p></div> :
+        visibleOrders.length === 0 ? <div className="rounded-2xl border border-dashed border-line bg-white p-12 text-center"><p className="text-lg font-black">{orders.length===0?"لا توجد طلبات في هذه الصفحة":"لا توجد نتائج مطابقة"}</p><p className="mt-2 text-sm text-muted">{orders.length===0?"ستظهر الطلبات الجديدة هنا عند استقبالها من متجرك.":"غيّر عبارة البحث أو أزل التصفية الحالية."}</p></div> :
         <div className="overflow-hidden rounded-2xl border border-line bg-white">
           <div className="hidden grid-cols-[1.1fr_1fr_1fr_1fr_auto] gap-4 border-b border-line bg-surface px-5 py-3 text-xs font-bold text-muted md:grid"><span>رقم الطلب</span><span>الحالة</span><span>تاريخ الإنشاء</span><span>آخر تحديث</span><span>التفاصيل</span></div>
-          <div className="divide-y divide-line">{orders.map(order => <article key={order.orderId} className="grid gap-3 px-5 py-4 md:grid-cols-[1.1fr_1fr_1fr_1fr_auto] md:items-center md:gap-4">
+          <div className="divide-y divide-line">{visibleOrders.map(order => <article key={order.orderId} className="grid gap-3 px-5 py-4 md:grid-cols-[1.1fr_1fr_1fr_1fr_auto] md:items-center md:gap-4">
             <div><span className="text-xs text-muted md:hidden">رقم الطلب</span><p dir="ltr" className="text-sm font-black">#{shortId(order.orderId)}</p></div>
             <div><span className="text-xs text-muted md:hidden">الحالة</span><p className="text-sm font-bold">{statusLabels[order.status] ?? "حالة غير معروفة"}</p></div>
             <div><span className="text-xs text-muted md:hidden">تاريخ الإنشاء</span><p className="text-sm text-muted">{dateTime(order.createdAt)}</p></div>
@@ -248,6 +265,7 @@ export default function OrdersWorkspace({ storeId }: { storeId: string }) {
         <section role="dialog" aria-modal="true" aria-labelledby="order-detail-heading" className="my-auto w-full max-w-2xl rounded-2xl bg-white p-5 shadow-2xl sm:p-7">
           <div className="flex items-start justify-between gap-3"><div><span className="text-xs font-bold text-primary">تفاصيل الطلب</span><h3 id="order-detail-heading" className="mt-1 text-2xl font-black">#{shortId(selected.orderId)}</h3></div><button type="button" onClick={closeDetails} aria-label="إغلاق التفاصيل" className="grid size-9 place-items-center rounded-lg border border-line text-lg">×</button></div>
           {detailLoading ? <p role="status" className="py-10 text-center text-sm text-muted">جارٍ تحميل التفاصيل وسجل الحالة…</p> : <>
+            <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-6 text-amber-900">عقد الطلب الحالي يعرض المعرّف والحالة والتواريخ وسجل انتقال الحالة فقط. بيانات العميل والعناصر والكميات والإجمالي والعنوان والشحن والدفع غير متاحة في هذا الربط بعد.</div>
             <div className="mt-5 grid gap-3 rounded-xl bg-surface p-4 sm:grid-cols-2"><div><p className="text-xs text-muted">الحالة الحالية</p><p className="mt-1 font-black">{statusLabels[selected.status] ?? "غير معروفة"}</p></div><div><p className="text-xs text-muted">تاريخ الإنشاء</p><p className="mt-1 text-sm font-bold">{dateTime(selected.createdAt)}</p></div><div><p className="text-xs text-muted">آخر تحديث</p><p className="mt-1 text-sm font-bold">{dateTime(selected.updatedAt)}</p></div><div><p className="text-xs text-muted">معرّف الطلب</p><p dir="ltr" className="mt-1 break-all text-xs font-semibold">{selected.orderId}</p></div></div>
             {selectedNextStatus && <div className="mt-5 rounded-xl border border-line p-4"><h4 className="font-black">تحديث حالة الطلب</h4><p className="mt-1 text-xs text-muted">الانتقال التالي المسموح: {statusLabels[selectedNextStatus]}</p>
               <label className="mt-3 block text-xs font-bold">الحالة التشغيلية المخصصة (اختياري)<select value={merchantStatusId} onChange={event => setMerchantStatusId(event.target.value)} className="mt-1.5 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm"><option value="">استخدام المرحلة الأساسية فقط</option>{availableCustomStatuses.map(item => <option key={item.statusId} value={item.statusId}>{item.arabicLabel}</option>)}</select></label>
