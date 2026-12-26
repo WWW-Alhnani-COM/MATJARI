@@ -113,7 +113,7 @@ public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExec
 
         var activityReady = store.ActivityCategoryId is Guid activityId &&
             await db.ActivityCategories.AsNoTracking().AnyAsync(
-                item => item.Id == activityId && item.IsActive && item.IsSelectable,
+                item => item.Id == activityId && item.IsActive && item.Level == 1 && item.ParentId == null,
                 cancellationToken);
 
         var design = await db.StoreDesigns.AsNoTracking()
