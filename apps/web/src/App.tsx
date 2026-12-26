@@ -11,6 +11,7 @@ type StoreCreated = { storeId: string; slug: string; name: string; status: strin
 type ActivityOption = { id: string; parentId: string | null; key: string; level: number; nameAr: string; nameEn: string; name: string; isSelectable: boolean; sortOrder: number };
 type SelectedActivity = { activityCategoryId: string; key: string; level: number; nameAr: string; nameEn: string; isActive: boolean };
 type StoreIdentity = { storeId: string; name: string; description: string | null };
+type PublishReadiness = { storeId: string; storeStatus: string; storeSlug: string; canPublish: boolean; checks: { key: string; label: string; isReady: boolean; message: string }[] };
 type TemplateDesign = { templateKey: string; nameAr: string; nameEn: string; activityProfileKey: string; version: number; templateDefinition: { baseSections: string[]; sections: { key: string; labelAr: string; labelEn: string }[]; activityProfiles: Record<string, { sections: string[] }> }; designConfig: Record<string, unknown> };
 const API = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 const labels: Record<string, string> = {
@@ -50,6 +51,7 @@ export default function App() {
   const [slug, setSlug] = useState("");
   const [store, setStore] = useState<StoreCreated | null>(null);
   const [progress, setProgress] = useState<OnboardingProgress | null>(null);
+  const [publishReadiness, setPublishReadiness] = useState<PublishReadiness | null>(null);
   const [activities, setActivities] = useState<ActivityOption[]>([]);
   const [selectedActivityId, setSelectedActivityId] = useState("");
   const [savedActivity, setSavedActivity] = useState<SelectedActivity | null>(null);
@@ -77,18 +79,27 @@ export default function App() {
     setProgress(await response.json());
   }, []);
 
+  const loadPublishReadiness = useCallback(async (storeId: string) => {
+    const response = await fetch(`${API}/api/v1/merchant/stores/${storeId}/publish-readiness`, { credentials: "include" });
+    if (!response.ok) throw new Error(await readError(response));
+    setPublishReadiness(await response.json());
+  }, []);
+
   const restoreStore = useCallback(async (storeId: string) => {
-    const [overviewResponse, progressResponse, activityResponse, identityResponse, designResponse] = await Promise.all([
+    const [overviewResponse, progressResponse, activityResponse, identityResponse, designResponse, readinessResponse] = await Promise.all([
       fetch(`${API}/api/v1/merchant/stores/${storeId}/overview`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/onboarding`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/activity`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/identity`, { credentials: "include" }),
       fetch(`${API}/api/v1/merchant/stores/${storeId}/design`, { credentials: "include" }),
+      fetch(`${API}/api/v1/merchant/stores/${storeId}/publish-readiness`, { credentials: "include" }),
     ]);
     if (!overviewResponse.ok) throw new Error(await readError(overviewResponse));
     if (!progressResponse.ok) throw new Error(await readError(progressResponse));
     if (!identityResponse.ok) throw new Error(await readError(identityResponse));
+    if (!readinessResponse.ok) throw new Error(await readError(readinessResponse));
     setStore(await overviewResponse.json());
+    setPublishReadiness(await readinessResponse.json());
     setProgress(await progressResponse.json());
     const identity: StoreIdentity = await identityResponse.json();
     setIdentityName(identity.name);
@@ -231,6 +242,7 @@ export default function App() {
       setIdentityDescription(identity.description ?? "");
       setStore(current => current ? { ...current, name: identity.name } : current);
       await loadProgress(store.storeId);
+      await loadPublishReadiness(store.storeId);
       setNotice("تم حفظ هوية المتجر وإكمال هذه الخطوة.");
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ بيانات المتجر."); }
     finally { setBusy(false); }
@@ -253,12 +265,35 @@ export default function App() {
     finally { setBusy(false); }
   };
 
+  const publishStore = async () => {
+    if (!store) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`${API}/api/v1/merchant/stores/${store.storeId}/publish`, {
+        method: "POST", credentials: "include", headers: await csrfHeaders(),
+      });
+      if (!response.ok) {
+        if (response.status === 409) {
+          const blocked = await response.json();
+          if (blocked.readiness) setPublishReadiness(blocked.readiness);
+          throw new Error("لا يمكن نشر المتجر قبل استكمال جميع متطلبات الجاهزية.");
+        }
+        throw new Error(await readError(response));
+      }
+      const published = await response.json();
+      setStore(current => current ? { ...current, status: published.status } : current);
+      await loadPublishReadiness(store.storeId);
+      setNotice("تم نشر المتجر بنجاح.");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر نشر المتجر."); }
+    finally { setBusy(false); }
+  };
+
   const logout = async () => {
     setBusy(true);
     try {
       const response = await fetch(`${API}/api/v1/auth/logout`, { method: "POST", credentials: "include", headers: await csrfHeaders() });
       if (!response.ok) throw new Error(await readError(response));
-      setUser(null); setStore(null); setProgress(null); setNotice("تم تسجيل الخروج.");
+      setUser(null); setStore(null); setProgress(null); setPublishReadiness(null); setNotice("تم تسجيل الخروج.");
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر تسجيل الخروج."); }
     finally { setBusy(false); }
   };
@@ -330,9 +365,22 @@ export default function App() {
           <section className="py-8 sm:py-10">
             <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
               <div><span className="text-sm font-bold text-primary">مساحة التاجر</span><h1 className="mt-2 text-4xl font-black">مرحباً بك في لوحة متجرك</h1><p className="mt-3 text-muted">{store.name} · أكمل الخطوات التالية لتجهيز متجرك للنشر.</p></div>
-              <div className="rounded-2xl border border-line bg-white px-5 py-3"><p className="text-xs text-muted">حالة المتجر</p><p className="mt-1 font-extrabold">مسودة — غير منشور</p></div>
+              <div className="rounded-2xl border border-line bg-white px-5 py-3"><p className="text-xs text-muted">حالة المتجر</p><p className="mt-1 font-extrabold">{store.status === "active" ? "منشور" : "مسودة — غير منشور"}</p></div>
             </div>
             <div className={`matjari-workspace-grid mt-8 ${workspaceNavCollapsed?"is-collapsed":""}`}>
+              <div className={workspaceView === "orders" ? "hidden" : "mb-5 rounded-3xl border border-line bg-white p-5 sm:p-7"}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div><h2 className="text-xl font-black">جاهزية النشر</h2><p className="mt-1 text-sm text-muted">يتم التحقق من بيانات المتجر المحفوظة في الخادم، وليس من علامات إكمال الخطوات فقط.</p></div>
+                  <button type="button" disabled={busy || !publishReadiness?.canPublish} onClick={publishStore} className="rounded-xl bg-primary px-5 py-3 text-sm font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-40">{busy ? "جارٍ التحقق…" : store.status === "active" ? "تم النشر" : "نشر المتجر"}</button>
+                </div>
+                <div className="mt-5 grid gap-2 sm:grid-cols-2">
+                  {(publishReadiness?.checks ?? []).map(check => <div key={check.key} className="flex items-start gap-3 rounded-xl border border-line p-3">
+                    <span aria-hidden="true" className={check.isReady ? "mt-0.5 text-green-700" : "mt-0.5 text-primary"}>{check.isReady ? "✓" : "!"}</span>
+                    <div className="min-w-0"><p className="text-sm font-bold">{check.label}</p><p className="mt-1 text-xs leading-5 text-muted">{check.message}</p></div>
+                  </div>)}
+                </div>
+                {!publishReadiness?.canPublish && <p className="mt-4 rounded-xl bg-surface p-3 text-xs leading-6 text-muted">لن يتاح النشر حتى تصبح جميع المتطلبات جاهزة.</p>}
+              </div>
               <div className={workspaceView === "orders" ? "hidden" : "rounded-3xl border border-line bg-white p-5 sm:p-7"}>
                 <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-black">قائمة إعداد المتجر</h2><p className="mt-1 text-sm text-muted">يمكنك التوقف والعودة لاحقاً؛ يتم حفظ تقدمك.</p></div><strong className="text-2xl text-primary">{progress?.completionPercent ?? 0}%</strong></div>
                 <div className="mt-5 h-2 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full bg-primary transition-all" style={{width:`${progress?.completionPercent ?? 0}%`}} /></div>
