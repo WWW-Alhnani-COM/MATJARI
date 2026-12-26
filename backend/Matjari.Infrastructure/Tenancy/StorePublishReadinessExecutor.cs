@@ -70,6 +70,10 @@ public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExec
 
         var firstProductReady = await db.Products.AsNoTracking()
             .AnyAsync(product => product.Status == "active", cancellationToken);
+        var contactReady = await db.StoreContactMethods.AsNoTracking()
+            .AnyAsync(method => method.IsActive, cancellationToken);
+        var deliveryReady = await db.StoreDeliveryRegions.AsNoTracking()
+            .AnyAsync(region => region.IsActive, cancellationToken);
 
         var visualIdentityReady = false;
         var visualIdentityReason = "The visual identity editor and validated save operation are not implemented yet.";
@@ -109,10 +113,10 @@ public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExec
             new("visual_identity", "Visual identity", visualIdentityReady, visualIdentityReason),
             new("first_product", "First product", firstProductReady,
                 firstProductReady ? "At least one active product is saved." : "Add and activate at least one product."),
-            new("contact", "Contact methods", false,
-                "Store contact methods and their validation API are not implemented yet."),
-            new("delivery", "Delivery settings", false,
-                "Merchant delivery regions and shipping-fee settings are not implemented yet."),
+            new("contact", "Contact methods", contactReady,
+                contactReady ? "At least one active customer contact method is saved." : "Add at least one active contact method."),
+            new("delivery", "Delivery settings", deliveryReady,
+                deliveryReady ? "At least one active delivery region and fee is saved." : "Add at least one active delivery region and shipping fee."),
             new("preview", "Store preview", false,
                 "A persisted preview validation workflow is not implemented yet.")
         };
