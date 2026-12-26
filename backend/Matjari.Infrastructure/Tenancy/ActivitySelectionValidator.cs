@@ -17,23 +17,11 @@ public static class ActivitySelectionValidator
         if (activityCategoryId == Guid.Empty || !categories.TryGetValue(activityCategoryId, out var selected))
             return ActivitySelectionValidation.NotFound;
 
-        if (!selected.IsActive || !selected.IsSelectable || selected.Level is < 2 or > 3)
+        if (!selected.IsActive || selected.Level != 1 || selected.ParentId is not null)
             return ActivitySelectionValidation.Invalid;
 
-        var expectedParentLevel = (short)(selected.Level - 1);
-        var parentId = selected.ParentId;
-        while (parentId is Guid id)
-        {
-            if (!categories.TryGetValue(id, out var parent) || !parent.IsActive ||
-                parent.Level != expectedParentLevel)
-                return ActivitySelectionValidation.Invalid;
-
-            expectedParentLevel--;
-            parentId = parent.ParentId;
-        }
-
-        return expectedParentLevel == 0
-            ? ActivitySelectionValidation.Valid
-            : ActivitySelectionValidation.Invalid;
+        // Merchant activity selection intentionally stops at the top-level taxonomy.
+        // Root rows may remain non-selectable for legacy nested-taxonomy consumers.
+        return ActivitySelectionValidation.Valid;
     }
 }
