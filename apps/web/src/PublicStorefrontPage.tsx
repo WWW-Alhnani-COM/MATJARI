@@ -84,7 +84,7 @@ export default function PublicStorefrontPage({ slug }: { slug: string }) {
       <section className="mx-auto max-w-7xl px-5 pt-6 lg:px-8">
         <div className="relative isolate min-h-56 overflow-hidden rounded-[2rem] bg-[#111111] sm:min-h-72" style={{ backgroundColor: storefront.brandColor }}>
           {storefront.coverImageUrl && <img src={storefront.coverImageUrl} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />}
-          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/75 via-black/20 to-black/10" />
+          <div className="absolute inset-0 -z-10 bg-black/55" />
           <div className="flex min-h-56 flex-col justify-end p-6 text-white sm:min-h-72 sm:p-10">
             {storefront.logoUrl && <img src={storefront.logoUrl} alt={`شعار ${storefront.name}`} className="mb-5 size-16 rounded-2xl bg-white object-contain p-2" />}
             {storefront.activityName && <p className="text-xs font-bold text-white/75">{storefront.activityName}</p>}
