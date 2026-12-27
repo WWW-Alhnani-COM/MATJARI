@@ -77,11 +77,11 @@ export default function StoreDesignWorkspace({ route }: Props) {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-sm font-bold text-primary">المتجر الإلكتروني / {route.label}</p>
-          <h1 id="store-design-title" className="mt-1 text-3xl font-black">تصميم متجرك</h1>
-          <p className="mt-2 max-w-3xl text-sm leading-7 text-muted">خصص شكل واجهة المتجر ورتّب أقسام الصفحة الرئيسية، ثم راجع النتيجة في معاينة محلية.</p>
+          <h1 id="store-design-title" className="mt-1 text-3xl font-black">{route.id === "store-templates" ? "مكتبة قوالب المتجر" : "تصميم متجرك"}</h1>
+          <p className="mt-2 max-w-3xl text-sm leading-7 text-muted">{route.id === "store-templates" ? "استعرض نماذج القوالب المتاحة مبدئياً، وقارن أساليب عرضها قبل اعتماد مكتبة القوالب الفعلية." : "خصص شكل واجهة المتجر ورتّب أقسام الصفحة الرئيسية، ثم راجع النتيجة في معاينة محلية."}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => { setNotice("تم الانتقال إلى المعاينة المحلية؛ لم يتم حفظ التغييرات على المتجر."); document.getElementById("store-design-preview")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-bold">معاينة التغييرات</button>
+          <button type="button" onClick={() => { setNotice("تم الانتقال إلى المعاينة المحلية؛ لم يتم حفظ التغييرات على المتجر."); document.getElementById("store-design-preview")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-bold">{route.id === "store-templates" ? "معاينة القالب المحدد" : "معاينة التغييرات"}</button>
           <button type="button" disabled className="cursor-not-allowed rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-white opacity-50" title="يتطلب ربط إعدادات التصميم بعقد API موثوق">حفظ التصميم</button>
         </div>
       </header>
@@ -94,18 +94,18 @@ export default function StoreDesignWorkspace({ route }: Props) {
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(320px,430px)]">
         <div className="min-w-0 space-y-4">
-          <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-white p-2">
+          <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-white p-2" role="tablist" aria-label="أقسام تصميم المتجر">
             {([
               ["editor", "القالب والتخطيط"],
               ["sections", "أقسام الصفحة"],
               ["branding", "الهوية البصرية"],
             ] as const).map(([id, label]) => (
-              <button key={id} type="button" onClick={() => setActiveTab(id)} aria-pressed={activeTab === id} className={"rounded-xl px-4 py-2.5 text-sm font-bold " + (activeTab === id ? "bg-[#fff0f2] text-primary" : "text-muted hover:bg-surface")}>{label}</button>
+              <button key={id} id={`store-design-tab-${id}`} type="button" role="tab" aria-selected={activeTab === id} aria-controls={`store-design-panel-${id}`} tabIndex={activeTab === id ? 0 : -1} onClick={() => setActiveTab(id)} className={"rounded-xl px-4 py-2.5 text-sm font-bold " + (activeTab === id ? "bg-[#fff0f2] text-primary" : "text-muted hover:bg-surface")}>{label}</button>
             ))}
           </div>
 
           {activeTab === "editor" && (
-            <section className="rounded-2xl border border-line bg-white p-5 sm:p-6">
+            <section id="store-design-panel-editor" role="tabpanel" aria-labelledby="store-design-tab-editor" tabIndex={0} className="rounded-2xl border border-line bg-white p-5 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div><h2 className="text-lg font-black">اختر قالب المتجر</h2><p className="mt-1 text-sm text-muted">مكتبة العرض الحالية توضيحية؛ اختيار القالب لا يغيّر القالب المحفوظ.</p></div>
                 <span className="rounded-full bg-surface px-3 py-1 text-xs font-bold text-muted">القالب الحالي: {currentTemplate.name}</span>
@@ -128,7 +128,7 @@ export default function StoreDesignWorkspace({ route }: Props) {
           )}
 
           {activeTab === "sections" && (
-            <section className="rounded-2xl border border-line bg-white p-5 sm:p-6">
+            <section id="store-design-panel-sections" role="tabpanel" aria-labelledby="store-design-tab-sections" tabIndex={0} className="rounded-2xl border border-line bg-white p-5 sm:p-6">
               <div><h2 className="text-lg font-black">ترتيب أقسام الصفحة الرئيسية</h2><p className="mt-1 text-sm text-muted">تحكم في ظهور الأقسام وترتيبها محلياً. لا يتم نشر التغييرات.</p><p className="mt-2 text-xs font-bold text-primary" aria-live="polite">{visibleSectionsCount} من {sections.length} أقسام ظاهرة في المعاينة</p></div>
               <div className="mt-5 space-y-3">
                 {sections.map((section, index) => (
@@ -144,7 +144,7 @@ export default function StoreDesignWorkspace({ route }: Props) {
           )}
 
           {activeTab === "branding" && (
-            <section className="space-y-5 rounded-2xl border border-line bg-white p-5 sm:p-6">
+            <section id="store-design-panel-branding" role="tabpanel" aria-labelledby="store-design-tab-branding" tabIndex={0} className="space-y-5 rounded-2xl border border-line bg-white p-5 sm:p-6">
               <div><h2 className="text-lg font-black">هوية واجهة المتجر</h2><p className="mt-1 text-sm text-muted">هذه الإعدادات تحاكي أدوات الهوية دون الكتابة إلى إعدادات المتجر الحالية.</p></div>
               <label className="block text-sm font-bold">اسم المتجر الظاهر<input value={storeTitle} onChange={event => setStoreTitle(event.target.value)} maxLength={80} className="mt-2 w-full rounded-xl border border-line px-4 py-3 text-sm font-normal" /></label>
               <div><p className="text-sm font-bold">اللون الرئيسي</p><div className="mt-3 flex flex-wrap gap-3">{COLOR_OPTIONS.map(color => <button key={color} type="button" onClick={() => setBrandColor(color)} aria-label={"اختيار اللون " + color} aria-pressed={brandColor === color} className={"size-10 rounded-full border-2 " + (brandColor === color ? "border-black ring-2 ring-offset-2 ring-primary" : "border-white")} style={{ backgroundColor: color }} />)}</div></div>
