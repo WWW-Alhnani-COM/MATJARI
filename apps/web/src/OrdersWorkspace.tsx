@@ -210,7 +210,7 @@ export default function OrdersWorkspace({ storeId }: { storeId: string }) {
   useEffect(() => {
     if (!selected) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !saving) closeDetails();
+      if (event.key === "Escape" && !saving) { setSelected(null); setHistory([]); }
     };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
