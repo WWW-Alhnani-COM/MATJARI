@@ -11,15 +11,16 @@ import CustomersWorkspace from "./CustomersWorkspace";
 import MerchantShippingContactWorkspace from "./MerchantShippingContactWorkspace";
 import MerchantSettingsNotificationsWorkspace from "./MerchantSettingsNotificationsWorkspace";
 import MerchantActivitySeoWorkspace from "./MerchantActivitySeoWorkspace";
+import PublicStorefrontPage from "./PublicStorefrontPage";
 
 type AuthUser = { id: string; email: string; emailVerified: boolean; status: string };
 type OnboardingStep = { stepKey: string; sortOrder: number; status: "pending" | "in_progress" | "deferred" | "completed"; isRequired: boolean; updatedAt: string; completedAt: string | null };
 type OnboardingProgress = { storeId: string; totalSteps: number; completedSteps: number; completionPercent: number; steps: OnboardingStep[] };
-type StoreCreated = { storeId: string; slug: string; name: string; status: string };
+type StoreCreated = { storeId: string; slug: string; name: string; status: string; storefrontUrl?: string | null };
 type ActivityOption = { id: string; parentId: string | null; key: string; level: number; nameAr: string; nameEn: string; name: string; isSelectable: boolean; sortOrder: number };
 type SelectedActivity = { activityCategoryId: string; key: string; level: number; nameAr: string; nameEn: string; isActive: boolean };
 type StoreIdentity = { storeId: string; name: string; description: string | null };
-type PublishReadiness = { storeId: string; storeStatus: string; storeSlug: string; canPublish: boolean; checks: { key: string; label: string; isReady: boolean; message: string }[] };
+type PublishReadiness = { storeId: string; storeStatus: string; storeSlug: string; canPublish: boolean; checks: { key: string; label: string; isReady: boolean; message: string; isRequired: boolean }[] };
 type StoreProduct = { productId: string; slug: string; name: string; description: string | null; price: number; compareAtPrice: number | null; currency: string; sku: string | null; attributes: Record<string, unknown>; status: string };
 type ContactMethod = { contactMethodId: string; methodType: string; label: string; value: string; isPrimary: boolean; isActive: boolean };
 type DeliveryRegion = { deliveryRegionId: string; regionKey: string; name: string; fee: number; currency: string; minDays: number; maxDays: number; isActive: boolean };
@@ -520,11 +521,11 @@ export default function App() {
         }
         throw new Error(await readError(response));
       }
-      const published = await response.json();
-      setStore(current => current ? { ...current, status: published.status } : current);
+      const published: { status: string; storefrontUrl: string | null } = await response.json();
+      setStore(current => current ? { ...current, status: published.status, storefrontUrl: published.storefrontUrl } : current);
       await loadPublishReadiness(store.storeId);
       await loadProgress(store.storeId);
-      setNotice("تم نشر المتجر بنجاح.");
+      setNotice(published.storefrontUrl ? "تم نشر المتجر بنجاح. أصبح رابط المتجر متاحاً للزيارة." : "تم نشر المتجر، لكن عنوان الواجهة غير مضبوط في إعدادات الخادم؛ لم يتم إنشاء رابط زيارة.");
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر نشر المتجر."); }
     finally { setBusy(false); }
   };
@@ -544,6 +545,8 @@ export default function App() {
   const rawPathname = window.location.pathname;
   const pathname = rawPathname.length > 1 && rawPathname.endsWith("/") ? rawPathname.slice(0, -1) : rawPathname;
   const activeMerchantRoute = resolveMerchantRoute(pathname);
+  const publicStoreSlug = pathname.startsWith("/store/") ? pathname.slice("/store/".length) : null;
+  if (publicStoreSlug !== null) return <PublicStorefrontPage slug={publicStoreSlug} />;
   if (pathname !== "/register" && pathname !== "/login" && !activeMerchantRoute) return <MarketingSite />;
   // An empty API base uses the same-origin proxy provided by the Render preview service.
   const apiConfigured = true;
@@ -628,7 +631,7 @@ export default function App() {
         ) : (
           <section className="py-8 sm:py-10">
             <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
-              <div><span className="text-sm font-bold text-primary">مساحة التاجر</span><h1 className="mt-2 text-3xl font-black">{({overview:"الرئيسية",orders:"إدارة الطلبات",products:"إدارة المنتجات",setup:"إعداد المتجر",preview:"معاينة المتجر"} as const)[workspaceView] ?? activeMerchantRoute?.label ?? "لوحة التاجر"}</h1><p className="mt-2 text-sm text-muted">{store.name} · {workspaceView==="overview"?"تابع أداء متجرك والمهام اليومية.":workspaceView==="orders"?"راجع الطلبات وحدّث مراحلها التشغيلية.":workspaceView==="products"?"أدر كتالوج المنتجات وحالات النشر.":workspaceView==="preview"?"راجع آخر نسخة معاينة محفوظة.":workspaceView==="setup"?"أكمل بيانات المتجر والهوية والتوصيل.":activeMerchantRoute?.description ?? "إدارة متجرك من مكان واحد."}</p></div>
+              <div><span className="text-sm font-bold text-primary">مساحة التاجر</span><h1 className="mt-2 text-3xl font-black">{({overview:"الرئيسية",orders:"إدارة الطلبات",products:"إدارة المنتجات",setup:"إعداد المتجر",preview:"معاينة المتجر"} as const)[workspaceView] ?? activeMerchantRoute?.label ?? "لوحة التاجر"}</h1><p className="mt-2 text-sm text-muted">{store.name} · {workspaceView==="overview"?"تابع أداء متجرك والمهام اليومية.":workspaceView==="orders"?"راجع الطلبات وحدّث مراحلها التشغيلية.":workspaceView==="products"?"أدر كتالوج المنتجات وحالات النشر.":workspaceView==="preview"?"راجع آخر نسخة معاينة محفوظة.":workspaceView==="setup"?"أكمل بيانات المتجر والهوية والتوصيل.":activeMerchantRoute?.description ?? "إدارة متجرك من مكان واحد."}</p>{store.status === "active" && store.storefrontUrl && <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white p-3"><a href={store.storefrontUrl} target="_blank" rel="noreferrer" className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white">زيارة المتجر</a><button type="button" onClick={() => void navigator.clipboard.writeText(store.storefrontUrl!).then(() => setNotice("تم نسخ رابط المتجر." )).catch(() => setError("تعذر نسخ الرابط من المتصفح."))} className="rounded-lg border border-line px-4 py-2.5 text-xs font-bold">نسخ رابط المتجر</button><span dir="ltr" className="min-w-0 break-all text-xs text-muted">{store.storefrontUrl}</span></div>}</div>
               <div className="rounded-2xl border border-line bg-white px-5 py-3"><p className="text-xs text-muted">حالة المتجر</p><p className="mt-1 font-extrabold">{store.status === "active" ? "منشور" : "مسودة — غير منشور"}</p></div>
             </div>
             <div className={`matjari-workspace-grid mt-8 ${workspaceNavCollapsed?"is-collapsed":""}`}>
@@ -639,8 +642,8 @@ export default function App() {
                 </div>
                 <div className="mt-5 grid gap-2 sm:grid-cols-2">
                   {(publishReadiness?.checks ?? []).map(check => <div key={check.key} className="flex items-start gap-3 rounded-xl border border-line p-3">
-                    <span aria-hidden="true" className={check.isReady ? "mt-0.5 text-green-700" : "mt-0.5 text-primary"}>{check.isReady ? "✓" : "!"}</span>
-                    <div className="min-w-0"><p className="text-sm font-bold">{check.label}</p><p className="mt-1 text-xs leading-5 text-muted">{check.message}</p></div>
+                    <span aria-hidden="true" className={check.isReady ? "mt-0.5 text-green-700" : check.isRequired ? "mt-0.5 text-primary" : "mt-0.5 text-amber-700"}>{check.isReady ? "✓" : check.isRequired ? "!" : "•"}</span>
+                    <div className="min-w-0 flex-1"><div className="flex items-center gap-2"><p className="text-sm font-bold">{check.label}</p>{!check.isRequired && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">موصى به</span>}</div><p className="mt-1 text-xs leading-5 text-muted">{check.message}</p></div>
                   </div>)}
                 </div>
                 {!publishReadiness?.canPublish && <p className="mt-4 rounded-xl bg-surface p-3 text-xs leading-6 text-muted">لن يتاح النشر حتى تصبح جميع المتطلبات جاهزة.</p>}
@@ -664,7 +667,7 @@ export default function App() {
                       <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-extrabold">{labels[step.stepKey] ?? step.stepKey}</h3><span className="rounded-full bg-surface px-2.5 py-1 text-[11px] font-bold text-muted">{step.status==="completed"?"مكتملة":step.status==="in_progress"?"قيد التنفيذ":step.status==="deferred"?"مؤجلة":"لم تبدأ"}</span>{step.isRequired&&<span className="text-[11px] text-muted">مطلوبة</span>}</div><p className="mt-1 text-sm leading-6 text-muted">{descriptions[step.stepKey] ?? "أكمل هذه الخطوة لتجهيز متجرك."}</p>
                         {step.stepKey==="preview" ? <div className="mt-4 space-y-3">
                           <p className="text-sm leading-6 text-muted">أنشئ معاينة من البيانات المحفوظة، ثم راجع المنتجات ووسائل التواصل ومناطق التوصيل قبل النشر. صلاحية المعاينة 24 ساعة، وأي تعديل لاحق على الإعدادات يتطلب معاينة جديدة.</p>
-                          <button type="button" disabled={busy || !publishReadiness?.checks.filter(check=>check.key!=="preview").every(check=>check.isReady)} onClick={createStorePreview} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy ? "جارٍ إنشاء المعاينة…" : previewSummary ? "تحديث المعاينة" : "إنشاء معاينة المتجر"}</button>
+                          <button type="button" disabled={busy || !publishReadiness?.checks.filter(check=>check.key!=="preview").every(check=>!check.isRequired || check.isReady)} onClick={createStorePreview} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy ? "جارٍ إنشاء المعاينة…" : previewSummary ? "تحديث المعاينة" : "إنشاء معاينة المتجر"}</button>
                           {previewSummary && <StorefrontPreview
                             storeName={previewSummary.storeName}
                             storeDescription={identityDescription}
