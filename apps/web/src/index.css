@@ -1010,18 +1010,6 @@ button:disabled, input:disabled, select:disabled, textarea:disabled {
   text-wrap: pretty;
 }
 
-.matjari-workspace-grid > div:first-child section.space-y-5,
-.matjari-workspace-grid > div:first-child section.space-y-6 {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
-.matjari-workspace-grid > div:first-child section.space-y-5 > *,
-.matjari-workspace-grid > div:first-child section.space-y-6 > * {
-  margin-block: 0;
-}
-
 /* Panels and data cards share one restrained surface language. */
 .matjari-workspace-grid article,
 .matjari-workspace-grid section.rounded-2xl,
