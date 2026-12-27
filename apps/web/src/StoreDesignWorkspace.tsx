@@ -88,7 +88,7 @@ export default function StoreDesignWorkspace({ route }: Props) {
               ["sections", "أقسام الصفحة"],
               ["branding", "الهوية البصرية"],
             ] as const).map(([id, label]) => (
-              <button key={id} id={`store-design-tab-${id}`} type="button" role="tab" aria-selected={activeTab === id} aria-controls={`store-design-panel-${id}`} tabIndex={activeTab === id ? 0 : -1} onClick={() => setActiveTab(id)} className={"rounded-xl px-4 py-2.5 text-sm font-bold " + (activeTab === id ? "bg-[#fff0f2] text-primary" : "text-muted hover:bg-surface")}>{label}</button>
+              <button key={id} id={`store-design-tab-${id}`} type="button" role="tab" aria-selected={activeTab === id} aria-controls={`store-design-panel-${id}`} tabIndex={activeTab === id ? 0 : -1} onClick={() => setActiveTab(id)} className={"rounded-xl px-4 py-2.5 text-sm font-bold " + (activeTab === id ? "bg-[#fff1f3] text-primary" : "text-muted hover:bg-surface")}>{label}</button>
             ))}
           </div>
 
