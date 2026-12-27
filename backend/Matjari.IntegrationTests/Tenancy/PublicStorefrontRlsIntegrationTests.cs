@@ -77,6 +77,20 @@ public sealed class PublicStorefrontRlsIntegrationTests
             Assert.Equal(1L, await ScalarLongAsync(connection, transaction,
                 "SELECT count(*) FROM public.store_designs WHERE store_id = @store", ("store", activeStoreId)));
 
+        var contextOptions = new DbContextOptionsBuilder<MatjariDbContext>().UseNpgsql(connection).Options;
+        await using (var storefrontContext = new MatjariDbContext(contextOptions, new TenantContext()))
+        {
+            await storefrontContext.Database.UseTransactionAsync(transaction);
+            var storefront = await new PublicStorefrontExecutor(storefrontContext)
+                .GetAsync($"public-{activeStoreId:N}");
+            Assert.NotNull(storefront);
+            Assert.Equal("Public Store", storefront.Name);
+            Assert.Single(storefront.Products);
+            Assert.Equal("Active Product", storefront.Products[0].Name);
+            Assert.Single(storefront.Contacts);
+            Assert.Single(storefront.DeliveryRegions);
+        }
+
         await transaction.RollbackAsync();
     }
 
