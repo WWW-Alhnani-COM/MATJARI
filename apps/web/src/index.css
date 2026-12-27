@@ -852,13 +852,14 @@ footer .matjari-footer-copy { margin-inline: auto; }
   .matjari-workspace-grid > aside,
   .matjari-workspace-grid.is-collapsed > aside {
     top: 0;
-    right: 0;
+    right: auto;
+    left: 0;
     bottom: 0;
     z-index: 65;
     width: min(340px, 88vw);
     max-height: 100dvh;
     padding: 1rem;
-    box-shadow: -18px 0 50px rgba(17,17,17,.16);
+    box-shadow: 18px 0 50px rgba(17,17,17,.16);
   }
   .matjari-dashboard-shell .matjari-sidebar-backdrop {
     position: fixed;
@@ -892,7 +893,7 @@ footer .matjari-footer-copy { margin-inline: auto; }
 }
 
 
-/* Mobile merchant header: centered wordmark, corner menu, and compact actions. */
+/* Mobile merchant header: brand on the right, drawer trigger on the left. */
 @media (max-width: 639px) {
   .matjari-dashboard-header {
     position: sticky;
@@ -901,9 +902,10 @@ footer .matjari-footer-copy { margin-inline: auto; }
   }
   .matjari-dashboard-header > .matjari-dashboard-brand {
     position: absolute;
-    left: 50%;
+    right: .75rem;
+    left: auto;
     top: 50%;
-    transform: translate(-50%, -50%);
+    transform: translateY(-50%);
     gap: .4rem;
   }
   .matjari-dashboard-header > .matjari-dashboard-brand > span:last-child {
@@ -913,14 +915,12 @@ footer .matjari-footer-copy { margin-inline: auto; }
     font-size: 15px;
   }
   .matjari-dashboard-header > div {
-    position: absolute;
-    left: .75rem;
-    top: 50%;
-    transform: translateY(-50%);
+    display: none;
   }
   .matjari-dashboard-header .matjari-mobile-menu {
     position: absolute;
-    right: .75rem;
+    left: .75rem;
+    right: auto;
     top: 50%;
     transform: translateY(-50%);
   }
