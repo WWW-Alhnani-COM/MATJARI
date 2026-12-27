@@ -12,8 +12,8 @@ public static class StoreOnboardingDefaults
         new(storeId, "template", 3, "pending", true, now),
         new(storeId, "visual_identity", 4, "pending", true, now),
         new(storeId, "first_product", 5, "pending", true, now),
-        new(storeId, "contact", 6, "pending", true, now),
-        new(storeId, "delivery", 7, "pending", true, now),
+        new(storeId, "contact", 6, "pending", false, now),
+        new(storeId, "delivery", 7, "pending", false, now),
         new(storeId, "preview", 8, "pending", true, now),
         new(storeId, "publish", 9, "pending", true, now)
     ];
