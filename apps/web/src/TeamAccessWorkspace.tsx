@@ -76,13 +76,17 @@ export default function TeamAccessWorkspace({ route }: Props) {
         ))}
       </div>
 
-      <nav className={`${panel} flex flex-wrap gap-2 p-2`} aria-label="أقسام إدارة الفريق">
+      <nav className={`${panel} flex flex-wrap gap-2 p-2`} aria-label="أقسام إدارة الفريق" role="tablist">
         {tabs.map(item => (
           <button
             key={item.id}
+            id={`team-tab-${item.id}`}
             type="button"
+            role="tab"
+            aria-selected={tab === item.id}
+            aria-controls={`team-panel-${item.id}`}
+            tabIndex={tab === item.id ? 0 : -1}
             onClick={() => setTab(item.id)}
-            aria-current={tab === item.id ? "page" : undefined}
             className={`rounded-xl px-4 py-2.5 text-sm font-bold transition ${tab === item.id ? "bg-[#fff0f2] text-[#d11a32]" : "text-muted hover:bg-[#f6f6f7]"}`}
           >
             {item.label}
@@ -91,7 +95,7 @@ export default function TeamAccessWorkspace({ route }: Props) {
       </nav>
 
       {tab === "members" && (
-        <div className="space-y-4">
+        <div id="team-panel-members" role="tabpanel" aria-labelledby="team-tab-members" tabIndex={0} className="space-y-4">
           <section className={`${panel} space-y-4 p-5`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -173,7 +177,7 @@ export default function TeamAccessWorkspace({ route }: Props) {
       )}
 
       {tab === "roles" && (
-        <section className={`${panel} space-y-4 p-5`}>
+        <section id="team-panel-roles" role="tabpanel" aria-labelledby="team-tab-roles" tabIndex={0} className={`${panel} space-y-4 p-5`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-black">الأدوار المخصصة</h2>
@@ -225,7 +229,7 @@ export default function TeamAccessWorkspace({ route }: Props) {
       )}
 
       {tab === "permissions" && (
-        <section className={`${panel} space-y-4 p-5`}>
+        <section id="team-panel-permissions" role="tabpanel" aria-labelledby="team-tab-permissions" tabIndex={0} className={`${panel} space-y-4 p-5`}>
           <div>
             <h2 className="font-black">كتالوج الصلاحيات الموثقة</h2>
             <p className={muted}>الصلاحيات تُفحص في الخادم ضمن نطاق المتجر، ولا يكفي إخفاء عناصر الواجهة لمنع الوصول.</p>
