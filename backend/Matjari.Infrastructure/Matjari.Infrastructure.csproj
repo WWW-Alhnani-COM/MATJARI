@@ -45,5 +45,7 @@
     <EmbeddedResource Include="../../database/migrations/0016_store_preview_sessions.down.sql"><LogicalName>Matjari.Infrastructure.Migrations.0016_store_preview_sessions.down.sql</LogicalName></EmbeddedResource>
     <EmbeddedResource Include="../../database/migrations/0017_public_storefront_read.sql"><LogicalName>Matjari.Infrastructure.Migrations.0017_public_storefront_read.sql</LogicalName></EmbeddedResource>
     <EmbeddedResource Include="../../database/migrations/0017_public_storefront_read.down.sql"><LogicalName>Matjari.Infrastructure.Migrations.0017_public_storefront_read.down.sql</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="../../database/migrations/0018_optional_contact_delivery.sql"><LogicalName>Matjari.Infrastructure.Migrations.0018_optional_contact_delivery.sql</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="../../database/migrations/0018_optional_contact_delivery.down.sql"><LogicalName>Matjari.Infrastructure.Migrations.0018_optional_contact_delivery.down.sql</LogicalName></EmbeddedResource>
   </ItemGroup>
 </Project>
