@@ -38,7 +38,7 @@ header.sticky nav a:hover { color: var(--matjari-primary); }
 footer { letter-spacing: -.01em; }
 footer a:hover { color: #fff; }
 .bg-ink { background-color: #111 !important; }
-.bg-surface { background-color: #f6f6f7 !important; }
+.bg-surface { background-color: #f7f7f8 !important; }
 .border-line { border-color: #e9e9ec !important; }
 .text-muted { color: #73737d !important; }
 
@@ -69,7 +69,7 @@ textarea {
   color: #171717;
   transition: border-color .18s ease, box-shadow .18s ease;
 }
-input::placeholder, textarea::placeholder { color: #a1a1aa; }
+input::placeholder, textarea::placeholder { color: #73737d; }
 input:focus, select:focus, textarea:focus {
   border-color: #d11a32;
   box-shadow: 0 0 0 4px rgba(209, 26, 50, .08);
@@ -84,7 +84,7 @@ button.bg-primary:hover:not(:disabled), a.bg-primary:hover {
   transform: translateY(-1px);
 }
 main > header { min-height: 82px; }
-main > footer { background: #fafafa; }
+main > footer { background: #f7f7f8; }
 main > footer > div { min-height: 66px; }
 main > section { scroll-margin-top: 90px; }
 
@@ -106,7 +106,7 @@ main section.py-10 aside > div:first-child > span {
 }
 main section.py-10 .h-2 { height: 9px; }
 main section.py-10 .bg-primary { background-color: #d11a32; }
-main section.py-10 .rounded-full.bg-surface { background: #efeff1; }
+main section.py-10 .rounded-full.bg-surface { background: #f7f7f8; }
 main section.py-10 .rounded-full.bg-surface > div { border-radius: 999px; }
 
 /* Public marketing content */
@@ -117,7 +117,7 @@ main section:not(.bg-ink) h2 { letter-spacing: -.025em; }
 main section .max-w-7xl { position: relative; }
 main section.bg-surface { background: #f7f7f8; }
 main section .rounded-3xl.bg-primary { box-shadow: 0 18px 44px rgba(209, 26, 50, .16); }
-main section .rounded-2xl.bg-surface { border: 1px solid #ededf0; }
+main section .rounded-2xl.bg-surface { border: 1px solid #e9e9ec; }
 
 @media (max-width: 640px) {
   header.sticky > div { min-height: 68px; padding-block: 12px; }
@@ -340,7 +340,7 @@ footer > * { position: relative; }
 footer a {
   transition: color var(--matjari-motion-fast) ease, opacity var(--matjari-motion-fast) ease, transform var(--matjari-motion-fast) ease;
 }
-footer a:hover { color: #ff8797; }
+footer a:hover { color: #fff1f3; }
 footer h2, footer h3, footer h4 { letter-spacing: -.02em; }
 footer .border-white\/10 { border-color: rgba(255,255,255,.13); }
 
@@ -389,11 +389,11 @@ main .h-2 > .bg-primary { box-shadow: 0 0 12px rgba(209,26,50,.22); }
   scrollbar-width: thin;
 }
 .matjari-workspace-grid > aside nav a[aria-current="location"] > span:first-child {
-  background: #fff0f2;
+  background: #fff1f3;
   color: #d11a32;
 }
 .matjari-workspace-grid > aside nav a:hover > span:first-child {
-  background: #fff0f2;
+  background: #fff1f3;
 }
 .matjari-workspace-grid article {
   scroll-margin-top: 7rem;
@@ -430,12 +430,12 @@ footer .matjari-footer-copy { margin-inline: auto; }
 }
 .matjari-cta-card a {
   background: #fff;
-  color: #b9152b;
+  color: #ad1429;
   box-shadow: 0 8px 22px rgba(70, 0, 10, .15);
 }
 .matjari-cta-card a:hover {
-  background: #fff5f6;
-  color: #981326;
+  background: #fff1f3;
+  color: #ad1429;
 }
 .matjari-cta-section { margin-block: 0; }
 /* No scroll-triggered card animation: content appears immediately and remains stable. */
@@ -474,7 +474,7 @@ footer .matjari-footer-copy { margin-inline: auto; }
 .matjari-dashboard-shell {
   min-height: 100vh;
   overflow: visible;
-  background: #f5f5f6;
+  background: #f7f7f8;
 }
 .matjari-dashboard-header {
   position: sticky;
@@ -525,7 +525,7 @@ footer .matjari-footer-copy { margin-inline: auto; }
   overflow-y: auto;
   overscroll-behavior: contain;
   border-left: 1px solid rgba(17, 17, 17, .08);
-  background: #f5f5f6;
+  background: #f7f7f8;
   scrollbar-width: thin;
   scrollbar-color: rgba(17,17,17,.22) transparent;
   transition: width .24s cubic-bezier(.2,.7,.2,1);
@@ -576,7 +576,7 @@ footer .matjari-footer-copy { margin-inline: auto; }
     width: min(340px, 88vw);
     padding: 1rem;
     border-left: 0;
-    background: #f5f5f6;
+    background: #f7f7f8;
     box-shadow: -18px 0 50px rgba(17,17,17,.16);
   }
   .matjari-workspace-grid.is-collapsed > aside {
@@ -630,11 +630,11 @@ footer .matjari-footer-copy { margin-inline: auto; }
   margin-right: 104px;
 }
 .matjari-workspace-grid > aside nav button[aria-current="page"] {
-  background: #fff0f2;
+  background: #fff1f3;
   color: #d11a32;
 }
 .matjari-workspace-grid > aside nav button:hover > span:first-child {
-  background: #fff0f2;
+  background: #fff1f3;
 }
 .matjari-workspace-grid > aside nav button {
   white-space: normal;
@@ -653,7 +653,7 @@ footer .matjari-footer-copy { margin-inline: auto; }
 
 /* MATJARI merchant dashboard — unified responsive workspace */
 .matjari-dashboard-shell {
-  --merchant-page-bg: #f5f5f6;
+  --merchant-page-bg: #f7f7f8;
   --merchant-line: #e7e7eb;
   --merchant-radius: 20px;
   background: var(--merchant-page-bg);
@@ -691,7 +691,7 @@ footer .matjari-footer-copy { margin-inline: auto; }
   overflow-x: hidden;
   overflow-y: auto;
   border-left: 1px solid rgba(17,17,17,.08);
-  background: #f5f5f6;
+  background: #f7f7f8;
 }
 .matjari-workspace-grid > aside nav {
   padding: .75rem;
@@ -706,8 +706,8 @@ footer .matjari-footer-copy { margin-inline: auto; }
   font-size: .83rem;
 }
 .matjari-workspace-grid > aside nav button[aria-current="page"] {
-  background: #fff0f2;
-  color: #c9162d;
+  background: #fff1f3;
+  color: #ad1429;
   box-shadow: inset -3px 0 0 #d11a32;
 }
 .matjari-workspace-grid.is-collapsed > div:first-child {
@@ -782,7 +782,7 @@ footer .matjari-footer-copy { margin-inline: auto; }
   white-space: nowrap;
 }
 .matjari-workspace-grid table tbody tr:hover {
-  background: #fffafb;
+  background: #fff1f3;
 }
 .matjari-workspace-grid [role="alert"] {
   border-radius: 13px;
@@ -928,7 +928,7 @@ button:disabled, input:disabled, select:disabled, textarea:disabled {
 
 ::placeholder {
   opacity: 1;
-  color: #85858e;
+  color: #73737d;
 }
 
 /* Consistent page heading rhythm across every merchant route. */
@@ -1096,12 +1096,12 @@ button:disabled, input:disabled, select:disabled, textarea:disabled {
 
 .matjari-workspace-grid table td {
   padding: .9rem 1rem;
-  border-top: 1px solid #ededf0;
+  border-top: 1px solid #e9e9ec;
   vertical-align: middle;
 }
 
 .matjari-workspace-grid table tbody tr:hover td {
-  background: #fffafb;
+  background: #fff1f3;
 }
 
 /* Empty, unavailable, error, and success states remain distinguishable. */
@@ -1119,7 +1119,7 @@ button:disabled, input:disabled, select:disabled, textarea:disabled {
 .matjari-workspace-grid .border-dashed {
   border-style: dashed;
   border-color: #d8d8de;
-  background: #fcfcfd;
+  background: #ffffff;
 }
 
 .matjari-workspace-grid [role="tablist"] {
