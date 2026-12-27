@@ -893,3 +893,43 @@ footer .matjari-footer-copy { margin-inline: auto; }
   .matjari-workspace-grid section.rounded-3xl { border-radius: 16px; }
   .matjari-workspace-grid table { min-width: 600px; }
 }
+
+/* Preserve the fixed right-hand navigation while the content remains fluid. */
+.matjari-workspace-grid {
+  display: block;
+  margin-top: 1.5rem;
+}
+.matjari-workspace-grid > div:first-child {
+  min-width: 0;
+  margin-right: 300px;
+}
+.matjari-workspace-grid > aside {
+  position: fixed;
+  top: 88px;
+  right: 0;
+  bottom: 0;
+  z-index: 35;
+  width: 280px;
+  max-height: calc(100vh - 88px);
+  padding: .75rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-left: 1px solid rgba(17,17,17,.08);
+  background: #f5f5f6;
+}
+.matjari-workspace-grid.is-collapsed > div:first-child { margin-right: 104px; }
+.matjari-workspace-grid.is-collapsed > aside { width: 88px; }
+@media (max-width: 1023px) {
+  .matjari-workspace-grid > div:first-child,
+  .matjari-workspace-grid.is-collapsed > div:first-child { margin-right: 0; }
+  .matjari-workspace-grid > aside {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 65;
+    width: min(340px, 88vw);
+    max-height: 100dvh;
+    padding: 1rem;
+  }
+  .matjari-workspace-grid.is-collapsed > aside { width: min(340px, 88vw); }
+}
