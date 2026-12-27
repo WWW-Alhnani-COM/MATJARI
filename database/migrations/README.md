@@ -82,3 +82,16 @@ The application role is a non-login group role with no superuser, CREATEDB, CREA
 - Persists a short-lived SHA-256 fingerprint of the store configuration reviewed by the merchant. A subsequent change to identity, design, products, contact methods, or delivery regions invalidates the previous preview.
 - Preview sessions are tenant-scoped, protected by forced RLS, and runtime role can only SELECT/INSERT them.
 - Required before enabling the final preview and publication gates.
+
+
+# Migration 0017 — Published public storefront reads
+- Up: `0017_public_storefront_read.sql`
+- Down: `0017_public_storefront_read.down.sql`
+- Applied by EF migration `20261227010000_PublicStorefrontRead`.
+- Adds SELECT-only RLS policies for active published stores and their active storefront-facing design, product, contact and delivery records. Draft stores and inactive records remain invisible to the application role without tenant context; existing tenant write policies remain unchanged.
+
+# Migration 0018 — Optional contact and delivery onboarding
+- Up: `0018_optional_contact_delivery.sql`
+- Down: `0018_optional_contact_delivery.down.sql`
+- Applied by EF migration `20261227020000_OptionalContactDelivery`.
+- Marks contact and delivery onboarding steps optional for existing stores. New stores receive the same optional defaults; readiness treats missing values as recommendations, not publication blockers.
