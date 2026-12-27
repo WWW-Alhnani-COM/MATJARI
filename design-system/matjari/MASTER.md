@@ -117,3 +117,32 @@ No new brand accent colors. Semantic success, warning, and error states may use 
 - Reuse existing routes, components, API contracts, and design tokens.
 - UI-only work must not alter backend, database, migrations, or API contracts.
 - One commit per changed file.
+
+
+## Product-specific visual rules — 2026 refresh
+
+- Do not use generic SaaS hero mockups, stock template galleries, fake KPI dashboards, or interchangeable gradient cards.
+- Remove glassmorphism, backdrop blur, decorative glow, and scroll-triggered entrance animations from platform interfaces.
+- Use solid brand surfaces, intentional whitespace, clear content grouping, and restrained borders.
+- Custom iconography uses the MATJARI outline icon family. Icons are functional, consistent in stroke, and never replace a visible text label where the action may be unclear.
+- Platform marketing may use original, flat SVG illustrations in MATJARI red, black, white, and neutral gray. Published store imagery must come from the merchant's actual configured logo, cover, and product content; never fabricate catalog photography.
+- Activity-aware structure is preferred over a gallery of generic templates. Do not imply that local-only preview controls save or publish.
+- Micro-interactions are limited to short color, border, and focus feedback (roughly 140–180ms). No decorative movement or continuous animation.
+- Conversion improvements must clarify the offer, the next step, and product readiness. Do not invent testimonials, customer counts, sales claims, or unsupported capabilities.
+- Performance changes must be evidence-led. Avoid expensive filters and fixed background effects; use font-display swap, stable image dimensions, and lazy loading for genuinely below-the-fold media. Do not claim a Lighthouse score unless a real audit was run.
+
+## Refreshed hierarchy
+
+1. One page title that names the task.
+2. One short supporting sentence explaining the outcome.
+3. Primary action at the point of decision; secondary actions remain visually quiet.
+4. Group related fields and actions; separate unrelated tasks with whitespace rather than decorative cards.
+5. Show system status with text and icon, not color alone.
+6. Keep body copy at 16px where practical, Arabic line-height around 1.7, and controls at least 44px high.
+
+## Implementation notes
+
+- Global CSS owns shared typography, spacing, responsive behavior, focus states, and motion preferences.
+- packages/design-system/src/tokens.css is the source of truth for brand, surface, type, spacing, radius, shadow, and motion tokens.
+- MatjariIcon.tsx owns reusable platform outline icons.
+- CommerceIllustration.tsx is an original platform illustration; it is not a replacement for merchant-provided product photography.
