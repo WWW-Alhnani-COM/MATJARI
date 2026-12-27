@@ -37,6 +37,15 @@ const MERCHANT_ICON_GLYPHS: Record<string, string> = {
 };
 
 const API = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
+
+function resolveStorefrontUrl(value: string): string | null {
+  try {
+    const url = new URL(value, window.location.origin);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
 const labels: Record<string, string> = {
   store_created: "إنشاء المتجر", activity: "اختيار النشاط التجاري", store_identity: "بيانات المتجر",
   template: "اختيار القالب الذكي", visual_identity: "الهوية البصرية", first_product: "إضافة أول منتج",
@@ -551,6 +560,7 @@ export default function App() {
   };
 
   const safeOnboardingPercent = Math.max(0, Math.min(100, Number.isFinite(progress?.completionPercent) ? progress?.completionPercent ?? 0 : 0));
+  const storefrontHref = store?.storefrontUrl ? resolveStorefrontUrl(store.storefrontUrl) : null;
   const orderedSteps = useMemo(() => progress?.steps.slice().sort((a,b) => a.sortOrder-b.sortOrder) ?? [], [progress]);
   const activeSetupStep = orderedSteps.find(step => step.stepKey === workspaceActiveStep) ?? orderedSteps.find(step => step.status !== "completed") ?? orderedSteps[0];
   const rawPathname = window.location.pathname;
@@ -642,7 +652,7 @@ export default function App() {
         ) : (
           <section className="py-8 sm:py-10">
             <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
-              <div><span className="text-sm font-bold text-primary">مساحة التاجر</span><h1 className="mt-2 text-3xl font-black">{({overview:"الرئيسية",orders:"إدارة الطلبات",products:"إدارة المنتجات",setup:"إعداد المتجر",preview:"معاينة المتجر"} as const)[workspaceView] ?? activeMerchantRoute?.label ?? "لوحة التاجر"}</h1><p className="mt-2 text-sm text-muted">{store.name} · {workspaceView==="overview"?"تابع أداء متجرك والمهام اليومية.":workspaceView==="orders"?"راجع الطلبات وحدّث مراحلها التشغيلية.":workspaceView==="products"?"أدر كتالوج المنتجات وحالات النشر.":workspaceView==="preview"?"راجع آخر نسخة معاينة محفوظة.":workspaceView==="setup"?"أكمل بيانات المتجر والهوية والتوصيل.":activeMerchantRoute?.description ?? "إدارة متجرك من مكان واحد."}</p>{store.status === "active" && store.storefrontUrl && <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white p-3"><a href={new URL(store.storefrontUrl, window.location.origin).toString()} target="_blank" rel="noreferrer" className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white">زيارة المتجر</a><button type="button" onClick={() => void navigator.clipboard.writeText(new URL(store.storefrontUrl!, window.location.origin).toString()).then(() => setNotice("تم نسخ رابط المتجر." )).catch(() => setError("تعذر نسخ الرابط من المتصفح."))} className="rounded-lg border border-line px-4 py-2.5 text-xs font-bold">نسخ رابط المتجر</button><span dir="ltr" className="min-w-0 break-all text-xs text-muted">{new URL(store.storefrontUrl, window.location.origin).toString()}</span></div>}</div>
+              <div><span className="text-sm font-bold text-primary">مساحة التاجر</span><h1 className="mt-2 text-3xl font-black">{({overview:"الرئيسية",orders:"إدارة الطلبات",products:"إدارة المنتجات",setup:"إعداد المتجر",preview:"معاينة المتجر"} as const)[workspaceView] ?? activeMerchantRoute?.label ?? "لوحة التاجر"}</h1><p className="mt-2 text-sm text-muted">{store.name} · {workspaceView==="overview"?"تابع أداء متجرك والمهام اليومية.":workspaceView==="orders"?"راجع الطلبات وحدّث مراحلها التشغيلية.":workspaceView==="products"?"أدر كتالوج المنتجات وحالات النشر.":workspaceView==="preview"?"راجع آخر نسخة معاينة محفوظة.":workspaceView==="setup"?"أكمل بيانات المتجر والهوية والتوصيل.":activeMerchantRoute?.description ?? "إدارة متجرك من مكان واحد."}</p>{store.status === "active" && storefrontHref && <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white p-3"><a href={storefrontHref!} target="_blank" rel="noreferrer" className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white">زيارة المتجر</a><button type="button" onClick={() => void navigator.clipboard.writeText(storefrontHref!).then(() => setNotice("تم نسخ رابط المتجر." )).catch(() => setError("تعذر نسخ الرابط من المتصفح."))} className="rounded-lg border border-line px-4 py-2.5 text-xs font-bold">نسخ رابط المتجر</button><span dir="ltr" className="min-w-0 break-all text-xs text-muted">{storefrontHref!}</span></div>}</div>
               <div className="min-w-[170px] rounded-2xl border border-line bg-white px-5 py-3 shadow-sm"><p className="text-[11px] font-bold text-muted">حالة المتجر</p><div className="mt-2 flex items-center gap-2"><span aria-hidden="true" className={`size-2.5 rounded-full ${store.status === "active" ? "bg-emerald-600" : "bg-amber-500"}`} /><p className="text-sm font-extrabold">{store.status === "active" ? "منشور" : "مسودة — غير منشور"}</p></div><p className="mt-1 text-[11px] text-muted">{activeMerchantRoute?.label ?? "مساحة التاجر"}</p></div>
             </div>
             <div className={`matjari-workspace-grid mt-8 ${workspaceNavCollapsed?"is-collapsed":""}`}>
