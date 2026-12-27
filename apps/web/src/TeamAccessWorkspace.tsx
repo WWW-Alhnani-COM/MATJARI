@@ -101,6 +101,8 @@ export default function TeamAccessWorkspace({ route }: Props) {
               <button
                 type="button"
                 onClick={() => setShowInviteForm(value => !value)}
+                aria-expanded={showInviteForm}
+                aria-controls="team-invite-preview"
                 className="rounded-xl border border-line px-4 py-2.5 text-sm font-bold hover:border-primary hover:text-primary"
               >
                 {showInviteForm ? "إغلاق نموذج الدعوة" : "معاينة دعوة موظف"}
@@ -146,9 +148,9 @@ export default function TeamAccessWorkspace({ route }: Props) {
           </section>
 
           {showInviteForm && (
-            <section className={`${panel} space-y-4 p-5`}>
+            <section id="team-invite-preview" className={`${panel} space-y-4 p-5`} aria-labelledby="team-invite-preview-title">
               <div>
-                <h2 className="font-black">معاينة دعوة موظف</h2>
+                <h2 id="team-invite-preview-title" className="font-black">معاينة دعوة موظف</h2>
                 <p className={muted}>الحقول للمعاينة فقط؛ لا يتم إرسال دعوة أو إنشاء عضوية.</p>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -177,7 +179,7 @@ export default function TeamAccessWorkspace({ route }: Props) {
               <h2 className="font-black">الأدوار المخصصة</h2>
               <p className={muted}>أنشئ تصوراً محلياً للدور والصلاحيات دون حفظه في المتجر.</p>
             </div>
-            <button type="button" onClick={() => setShowRoleEditor(value => !value)} className="rounded-xl border border-line px-4 py-2.5 text-sm font-bold hover:border-primary hover:text-primary">
+            <button type="button" onClick={() => setShowRoleEditor(value => !value)} aria-expanded={showRoleEditor} aria-controls="team-role-preview" className="rounded-xl border border-line px-4 py-2.5 text-sm font-bold hover:border-primary hover:text-primary">
               {showRoleEditor ? "إغلاق المحرر" : "معاينة إنشاء دور"}
             </button>
           </div>
@@ -188,8 +190,8 @@ export default function TeamAccessWorkspace({ route }: Props) {
             </p>
           </div>
           {showRoleEditor && (
-            <div className="space-y-4 rounded-xl border border-line bg-[#fafafa] p-4">
-              <h3 className="font-black">محرر دور تجريبي</h3>
+            <div id="team-role-preview" className="space-y-4 rounded-xl border border-line bg-[#fafafa] p-4" aria-labelledby="team-role-preview-title">
+              <h3 id="team-role-preview-title" className="font-black">محرر دور تجريبي</h3>
               <label className="block text-xs font-bold">اسم الدور
                 <input className={field} value={roleName} onChange={event => setRoleName(event.target.value)} placeholder="مثال: مسؤول الطلبات" />
               </label>
