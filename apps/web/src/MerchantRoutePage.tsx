@@ -193,6 +193,7 @@ export default function MerchantRoutePage({ route }: Props) {
   if (["coupons", "campaigns", "analytics", "sales-reports", "product-reports"].includes(route.id)) {
     return <MerchantMarketingAnalyticsPage route={route} />;
   }
+  const availabilityLabel = route.status === "existing" ? "متصل بالوظائف الحالية" : "واجهة أولية · الربط قيد التجهيز";
   const blueprint = BLUEPRINTS[route.id] ?? {
     summary: route.description,
     metrics: ["الإجمالي", "النشط", "يحتاج مراجعة"],
@@ -210,7 +211,7 @@ export default function MerchantRoutePage({ route }: Props) {
           <p className="mt-2 max-w-3xl text-sm leading-7 text-muted">{blueprint.summary}</p>
         </div>
         <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800">
-          واجهة أولية · الربط قيد التجهيز
+          {availabilityLabel}
         </span>
       </header>
 
@@ -236,7 +237,7 @@ export default function MerchantRoutePage({ route }: Props) {
             </thead>
             <tbody>
               <tr>
-                <td colSpan={blueprint.columns.length} className="px-5 py-14 text-center">
+                <td colSpan={blueprint.columns.length} className="px-5 py-14 text-center" role="status">
                   <div className="mx-auto max-w-lg">
                     <p className="font-black">{blueprint.emptyTitle}</p>
                     <p className="mt-2 text-sm leading-7 text-muted">{blueprint.emptyDescription}</p>
@@ -249,7 +250,9 @@ export default function MerchantRoutePage({ route }: Props) {
       </section>
 
       <p className="rounded-xl border border-line bg-white px-4 py-3 text-xs leading-6 text-muted">
-        هذه الصفحة تعرض هيكل الواجهة فقط. لم يتم ربط عمليات أو بيانات غير متاحة في API الحالي.
+        {route.status === "existing"
+          ? "هذه الصفحة مرتبطة بمسار قائم؛ تُعرض هنا فقط البيانات والعمليات التي يوفرها ذلك المسار فعلياً."
+          : "هذه الصفحة تعرض هيكل الواجهة فقط. لم يتم ربط عمليات أو بيانات غير متاحة في API الحالي."}
       </p>
     </section>
   );
