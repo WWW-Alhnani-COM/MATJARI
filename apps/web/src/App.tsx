@@ -49,8 +49,8 @@ const descriptions: Record<string, string> = {
   template: "اختر القالب الافتراضي المناسب لنشاطك.",
   visual_identity: "خصص ألوان متجرك وخطوطه وصوره.",
   first_product: "ابدأ بإضافة منتج واحد على الأقل.",
-  contact: "أضف رقم الهاتف ووسيلة التواصل مع العملاء.",
-  delivery: "حدد مناطق التوصيل ورسومها.",
+  contact: "وسائل التواصل اختيارية، لكنها موصى بها لتسهيل تواصل العملاء معك.",
+  delivery: "إعداد مناطق التوصيل ورسومها اختياري، لكنه موصى به لتوضيح خيارات الشحن للعملاء.",
   preview: "راجع شكل المتجر قبل إتاحته للزوار.",
   publish: "انشر المتجر بعد استكمال متطلبات الإطلاق.",
 };
@@ -622,7 +622,7 @@ export default function App() {
                 <div className="mb-6"><p className="text-xs font-black text-primary">إعداد المتجر · الخطوة الأولى</p><h2 className="mt-2 text-2xl font-black">إنشاء مساحة متجرك</h2><p className="mt-2 max-w-2xl text-sm leading-7 text-muted">أنشئ مساحة المتجر كمسودة. بعد نجاح الحفظ ستنتقل مباشرة إلى لوحة التاجر وإعدادات المتجر المتدرجة.</p></div>
                 <form onSubmit={createStore} className="space-y-5">
                   <div><label htmlFor="storeName" className="block text-sm font-bold">اسم المتجر</label><input id="storeName" required minLength={2} maxLength={160} value={storeName} onChange={e=>setStoreName(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-4 py-3 outline-none focus:border-primary" placeholder="مثال: متجر الأناقة" /></div>
-                  <div><label htmlFor="slug" className="block text-sm font-bold">رابط المتجر</label><div className="mt-2 flex items-center overflow-hidden rounded-xl border border-line focus-within:border-primary"><input id="slug" required minLength={3} maxLength={80} dir="ltr" value={slug} onChange={e=>setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,"-").replace(/--+/g,"-").replace(/^-+|-+$/g,""))} className="min-w-0 flex-1 px-4 py-3 text-left outline-none" placeholder="my-store" /><span className="border-s border-line bg-surface px-3 py-3 text-xs text-muted">.matjari</span></div><p className="mt-2 text-xs text-muted">استخدم أحرفاً إنجليزية صغيرة وأرقاماً وشرطة واحدة بين الكلمات.</p></div>
+                  <div><label htmlFor="slug" className="block text-sm font-bold">رابط المتجر</label><div className="mt-2 flex items-center overflow-hidden rounded-xl border border-line focus-within:border-primary"><input id="slug" required minLength={3} maxLength={80} dir="ltr" value={slug} onChange={e=>setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,"-").replace(/--+/g,"-").replace(/^-+|-+$/g,""))} className="min-w-0 flex-1 px-4 py-3 text-left outline-none" placeholder="my-store" /><span className="border-s border-line bg-surface px-3 py-3 text-xs text-muted">/store/</span></div><p className="mt-2 text-xs text-muted">استخدم أحرفاً إنجليزية صغيرة وأرقاماً وشرطة واحدة بين الكلمات.</p></div>
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5"><p className="text-xs text-muted">سيتم حفظ المتجر في الخادم بحالة مسودة.</p><button type="submit" disabled={busy} className="rounded-xl bg-primary px-6 py-3.5 text-sm font-extrabold text-white disabled:opacity-50">{busy?"جارٍ إنشاء المتجر…":"إنشاء المتجر والمتابعة"}</button></div>
                 </form>
               </div>
@@ -666,7 +666,7 @@ export default function App() {
                       <span className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-black ${step.status==="completed"?"bg-green-50 text-green-700":"bg-surface text-muted"}`}>{step.status==="completed"?"✓":String(index+1).padStart(2,"0")}</span>
                       <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-extrabold">{labels[step.stepKey] ?? step.stepKey}</h3><span className="rounded-full bg-surface px-2.5 py-1 text-[11px] font-bold text-muted">{step.status==="completed"?"مكتملة":step.status==="in_progress"?"قيد التنفيذ":step.status==="deferred"?"مؤجلة":"لم تبدأ"}</span>{step.isRequired&&<span className="text-[11px] text-muted">مطلوبة</span>}</div><p className="mt-1 text-sm leading-6 text-muted">{descriptions[step.stepKey] ?? "أكمل هذه الخطوة لتجهيز متجرك."}</p>
                         {step.stepKey==="preview" ? <div className="mt-4 space-y-3">
-                          <p className="text-sm leading-6 text-muted">أنشئ معاينة من البيانات المحفوظة، ثم راجع المنتجات ووسائل التواصل ومناطق التوصيل قبل النشر. صلاحية المعاينة 24 ساعة، وأي تعديل لاحق على الإعدادات يتطلب معاينة جديدة.</p>
+                          <p className="text-sm leading-6 text-muted">أنشئ معاينة من البيانات المحفوظة وراجع شكل المتجر قبل النشر. وسائل التواصل ومناطق التوصيل اختيارية ويمكن إضافتها لاحقاً. صلاحية المعاينة 24 ساعة، وأي تعديل لاحق على الإعدادات يتطلب معاينة جديدة.</p>
                           <button type="button" disabled={busy || !publishReadiness?.checks.filter(check=>check.key!=="preview").every(check=>!check.isRequired || check.isReady)} onClick={createStorePreview} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy ? "جارٍ إنشاء المعاينة…" : previewSummary ? "تحديث المعاينة" : "إنشاء معاينة المتجر"}</button>
                           {previewSummary && <StorefrontPreview
                             storeName={previewSummary.storeName}
