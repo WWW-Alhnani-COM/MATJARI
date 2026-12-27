@@ -162,7 +162,7 @@ export function MerchantOverview({ storeId, storeName, storeStatus, progressPerc
           <h3 className="font-black">إجراءات سريعة</h3>
           <p className="mt-1 text-xs text-muted">انتقل مباشرة إلى المهام اليومية.</p>
           <div className="mt-4 grid gap-2">
-            <button type="button" onClick={() => onNavigate("products")} className="flex items-center justify-between rounded-xl border border-line p-4 text-sm font-bold hover:border-primary"><span>إضافة منتج جديد</span><span className="text-primary">＋</span></button>
+            <button type="button" onClick={() => onNavigate("product-create")} className="flex items-center justify-between rounded-xl border border-line p-4 text-sm font-bold hover:border-primary"><span>إضافة منتج جديد</span><span className="text-primary">＋</span></button>
             <button type="button" onClick={() => onNavigate("orders")} className="flex items-center justify-between rounded-xl border border-line p-4 text-sm font-bold hover:border-primary"><span>متابعة الطلبات</span><span className="text-primary">←</span></button>
             <button type="button" onClick={() => onNavigate("setup")} className="flex items-center justify-between rounded-xl border border-line p-4 text-sm font-bold hover:border-primary"><span>إعداد بيانات المتجر</span><span className="text-primary">←</span></button>
           </div>
