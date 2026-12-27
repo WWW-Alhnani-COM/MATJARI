@@ -110,7 +110,7 @@ function ActionLink({ href, children, secondary = false }: { href: string; child
 }
 function MarketingHeader() {
   const [open, setOpen] = useState(false);
-  return <header className="sticky top-0 z-40 border-b border-line/80 bg-white/95 backdrop-blur">
+  return <header className="sticky top-0 z-40 border-b border-line/80 bg-white">
     <div className="mx-auto flex max-w-7xl items-center justify-between gap-5 px-5 py-4 lg:px-10">
       <a href="/" className="inline-flex shrink-0 items-center gap-2.5" aria-label="MATJARI | متجري">
         <BrandLogo tone="light" />
@@ -206,7 +206,7 @@ function DetailPage({ page, path }: { page: Page; path: string }) {
   ] : page.sections;
   return <>
     <section className="relative isolate overflow-hidden bg-[#111] text-white">
-      <div className="absolute -left-28 -top-28 -z-10 size-96 rounded-full bg-[#d11a32]/20 blur-3xl" />
+      
       <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-14 sm:py-20 lg:grid-cols-[1.1fr_.9fr] lg:px-10 lg:py-24">
         <div><span className="inline-flex rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-bold text-[#ff6578]">{industry ? "حلول حسب النشاط" : page.eyebrow}</span>
           <h1 className="mt-6 max-w-3xl text-4xl font-black leading-[1.3] sm:text-5xl">{industry ? "متجرك " + industry + " يبدأ من هنا" : page.title}</h1>
