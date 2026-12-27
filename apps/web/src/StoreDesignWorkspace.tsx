@@ -43,6 +43,20 @@ export default function StoreDesignWorkspace({ route }: Props) {
     [selectedTemplate]
   );
 
+  const visibleSectionsCount = sections.filter(section => section.visible).length;
+
+  const resetLocalPreview = () => {
+    setSelectedTemplate("master");
+    setBrandColor("#D11A32");
+    setFontFamily("Cairo");
+    setStoreTitle("متجري");
+    setHeroTitle("اكتشف منتجاتك المفضلة");
+    setHeroDescription("تسوّق بسهولة واكتشف مجموعة مختارة من المنتجات.");
+    setSections(STARTER_SECTIONS);
+    setDevice("desktop");
+    setNotice("تمت إعادة المعاينة المحلية إلى القيم الافتراضية؛ لم يتغير المتجر المنشور.");
+  };
+
   const updateSection = (id: string, visible: boolean) => {
     setSections(current => current.map(section => section.id === id ? { ...section, visible } : section));
   };
@@ -86,7 +100,7 @@ export default function StoreDesignWorkspace({ route }: Props) {
               ["sections", "أقسام الصفحة"],
               ["branding", "الهوية البصرية"],
             ] as const).map(([id, label]) => (
-              <button key={id} type="button" onClick={() => setActiveTab(id)} className={"rounded-xl px-4 py-2.5 text-sm font-bold " + (activeTab === id ? "bg-[#fff0f2] text-primary" : "text-muted hover:bg-surface")}>{label}</button>
+              <button key={id} type="button" onClick={() => setActiveTab(id)} aria-pressed={activeTab === id} className={"rounded-xl px-4 py-2.5 text-sm font-bold " + (activeTab === id ? "bg-[#fff0f2] text-primary" : "text-muted hover:bg-surface")}>{label}</button>
             ))}
           </div>
 
@@ -115,7 +129,7 @@ export default function StoreDesignWorkspace({ route }: Props) {
 
           {activeTab === "sections" && (
             <section className="rounded-2xl border border-line bg-white p-5 sm:p-6">
-              <div><h2 className="text-lg font-black">ترتيب أقسام الصفحة الرئيسية</h2><p className="mt-1 text-sm text-muted">تحكم في ظهور الأقسام وترتيبها محلياً. لا يتم نشر التغييرات.</p></div>
+              <div><h2 className="text-lg font-black">ترتيب أقسام الصفحة الرئيسية</h2><p className="mt-1 text-sm text-muted">تحكم في ظهور الأقسام وترتيبها محلياً. لا يتم نشر التغييرات.</p><p className="mt-2 text-xs font-bold text-primary" aria-live="polite">{visibleSectionsCount} من {sections.length} أقسام ظاهرة في المعاينة</p></div>
               <div className="mt-5 space-y-3">
                 {sections.map((section, index) => (
                   <article key={section.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-line p-4">
@@ -146,7 +160,7 @@ export default function StoreDesignWorkspace({ route }: Props) {
         </div>
 
         <aside id="store-design-preview" className="space-y-3 scroll-mt-24">
-          <div className="flex items-center justify-between gap-3"><h2 className="font-black">معاينة مباشرة محلية</h2><div className="flex rounded-xl border border-line bg-white p-1"><button type="button" onClick={() => setDevice("desktop")} className={"rounded-lg px-3 py-1.5 text-xs font-bold " + (device === "desktop" ? "bg-surface text-ink" : "text-muted")}>سطح المكتب</button><button type="button" onClick={() => setDevice("mobile")} className={"rounded-lg px-3 py-1.5 text-xs font-bold " + (device === "mobile" ? "bg-surface text-ink" : "text-muted")}>الهاتف</button></div></div>
+          <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-black">معاينة مباشرة محلية</h2><p className="mt-1 text-xs text-muted">التغييرات الحالية غير محفوظة على المتجر.</p></div><div className="flex rounded-xl border border-line bg-white p-1"><button type="button" onClick={() => setDevice("desktop")} className={"rounded-lg px-3 py-1.5 text-xs font-bold " + (device === "desktop" ? "bg-surface text-ink" : "text-muted")}>سطح المكتب</button><button type="button" onClick={() => setDevice("mobile")} className={"rounded-lg px-3 py-1.5 text-xs font-bold " + (device === "mobile" ? "bg-surface text-ink" : "text-muted")}>الهاتف</button></div></div>
           <div className="overflow-hidden rounded-2xl border border-line bg-[#e9e9eb] p-3">
             <div dir="rtl" className={"mx-auto overflow-hidden rounded-xl bg-white shadow-sm transition-all " + (device === "mobile" ? "max-w-[290px]" : "w-full")} style={{ fontFamily }}>
               <div className="flex items-center justify-between border-b border-black/5 px-4 py-3"><strong className="text-sm">{storeTitle || "اسم المتجر"}</strong><span className="text-xs text-muted">الرئيسية　 المنتجات　 تواصل</span></div>
