@@ -1,4 +1,4 @@
-import type { SVGProps } from "react";
+import type { ReactNode, SVGProps } from "react";
 
 export type MatjariIconName = "store" | "package" | "receipt" | "truck" | "chart" | "grid" | "users" | "settings" | "home" | "menu" | "close" | "arrow-left" | "check" | "shield";
 
@@ -7,7 +7,7 @@ type Props = SVGProps<SVGSVGElement> & { name: MatjariIconName; size?: number };
 /** Small, consistent outline icons drawn for the MATJARI interface. */
 export default function MatjariIcon({ name, size = 20, className = "", ...props }: Props) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
-  const shapes: Record<MatjariIconName, React.ReactNode> = {
+  const shapes: Record<MatjariIconName, ReactNode> = {
     store: <><path d="M3 10.5 5 4h14l2 6.5" /><path d="M4 10v10h16V10" /><path d="M9 20v-6h6v6" /><path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" /></>,
     package: <><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="M3 8v9l9 5 9-5V8" /><path d="M12 13v9" /><path d="m7.5 5.5 9 5" /></>,
     receipt: <><path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3Z" /><path d="M8 8h8M8 12h8M8 16h4" /></>,
