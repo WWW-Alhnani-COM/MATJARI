@@ -51,6 +51,7 @@ public sealed class PublicStorefrontExecutor(MatjariDbContext db)
             .Where(item => item.StoreId == store.Id && item.Status == "active")
             .OrderBy(item => item.CreatedAt)
             .ThenBy(item => item.Id)
+            .Take(100)
             .Select(item => new PublicStorefrontProduct(item.Id, item.Slug, item.Name,
                 item.Description, item.Price, item.Currency, item.CompareAtPrice))
             .ToListAsync(cancellationToken);
@@ -60,12 +61,14 @@ public sealed class PublicStorefrontExecutor(MatjariDbContext db)
             .OrderByDescending(item => item.IsPrimary)
             .ThenBy(item => item.SortOrder)
             .ThenBy(item => item.Id)
+            .Take(20)
             .Select(item => new PublicStorefrontContact(item.MethodType, item.Label, item.Value, item.IsPrimary))
             .ToListAsync(cancellationToken);
 
         var delivery = await db.StoreDeliveryRegions.IgnoreQueryFilters().AsNoTracking()
             .Where(item => item.StoreId == store.Id && item.IsActive)
             .OrderBy(item => item.RegionKey)
+            .Take(100)
             .Select(item => new PublicStorefrontDelivery(item.RegionKey, item.Name,
                 item.Fee, item.Currency, item.MinDays, item.MaxDays))
             .ToListAsync(cancellationToken);
