@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import MarketingSite from "./MarketingSite";
 import BrandLogo from "./BrandLogo";
+import MerchantNavIcon from "./MerchantNavIcon";
 import OrdersWorkspace from "./OrdersWorkspace";
 import StorefrontPreview from "./StorefrontPreview";
 import { MerchantOverview, MerchantProductsWorkspace } from "./MerchantDashboardPages";
@@ -26,16 +27,6 @@ type ContactMethod = { contactMethodId: string; methodType: string; label: strin
 type DeliveryRegion = { deliveryRegionId: string; regionKey: string; name: string; fee: number; currency: string; minDays: number; maxDays: number; isActive: boolean };
 type StorePreview = { previewId: string; storeName: string; storeSlug: string; templateKey: string | null; configurationFingerprint: string; createdAt: string; expiresAt: string; products: { productId: string; slug: string; name: string; description: string | null; price: number; currency: string; attributesJson: string }[]; contactMethods: { contactMethodId: string; methodType: string; label: string; value: string; isPrimary: boolean }[]; deliveryRegions: { deliveryRegionId: string; regionKey: string; name: string; fee: number; currency: string; minDays: number; maxDays: number }[] };
 type TemplateDesign = { templateKey: string; nameAr: string; nameEn: string; activityProfileKey: string; version: number; templateDefinition: { baseSections: string[]; sections: { key: string; labelAr: string; labelEn: string }[]; activityProfiles: Record<string, { sections: string[] }> }; designConfig: Record<string, unknown> };
-const MERCHANT_ICON_GLYPHS: Record<string, string> = {
-  "layout-dashboard": "▦", "shopping-bag": "▱", "package-x": "▧", package: "▣",
-  "package-plus": "⊞", folders: "▤", "badge-check": "✓", warehouse: "▥",
-  "clipboard-list": "☷", users: "♧", "ticket-percent": "%", megaphone: "◁",
-  store: "▣", palette: "◉", "panels-top-left": "▦", eye: "◎", globe: "◉",
-  truck: "▰", "messages-square": "▱", "user-round-plus": "⊕", "shield-check": "◇",
-  "chart-no-axes-combined": "⌁", "chart-column": "▥", "chart-bar": "▤",
-  bell: "♢", history: "↶", settings: "⚙", search: "⌕", "shopping-cart": "⌑",
-};
-
 const API = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 
 function resolveStorefrontUrl(value: string): string | null {
@@ -840,7 +831,7 @@ export default function App() {
               {workspaceNavOpen && <button type="button" aria-label="إغلاق القائمة الجانبية" onClick={()=>setWorkspaceNavOpen(false)} className="matjari-sidebar-backdrop lg:hidden" />}<aside id="workspace-sidebar" className={`${workspaceNavOpen?"block":"hidden"} space-y-4 lg:block`}><nav aria-label="القائمة الرئيسية للمتجر" className="rounded-3xl border border-line bg-white p-3 shadow-sm">
                   <div className={`mb-3 flex items-center ${workspaceNavCollapsed?"justify-center":"justify-between"}`}><h2 className={workspaceNavCollapsed?"sr-only":"px-2 text-sm font-black"}>إدارة المتجر</h2><button type="button" onClick={()=>setWorkspaceNavCollapsed(value=>!value)} aria-label={workspaceNavCollapsed?"توسيع القائمة":"طي القائمة"} className="hidden size-9 place-items-center rounded-lg border border-line text-sm font-bold text-muted hover:border-primary hover:text-primary lg:grid">{workspaceNavCollapsed?"«":"»"}</button></div>
                   <div className="grid gap-1.5">
-                    {getMerchantNavigation().map(section=><div key={section.id} className="mb-4 last:mb-0">{!workspaceNavCollapsed && <p className="px-3 pb-2 text-[11px] font-black text-muted">{section.label}</p>}<div className="grid gap-1">{section.items.map(item=><button key={item.id} type="button" title={item.label} aria-label={item.label} onClick={()=>{navigateWorkspace(item.id);setWorkspaceNavOpen(false);}} aria-current={workspaceView===item.id?"page":undefined} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-bold transition ${workspaceView===item.id?"bg-[#fff0f2] text-[#d11a32]":"text-[#55555f] hover:bg-[#f6f6f7] hover:text-[#d11a32]"} ${workspaceNavCollapsed?"justify-center":""}`}><span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#f5f5f6] text-lg font-bold text-[#d11a32]">{MERCHANT_ICON_GLYPHS[item.icon] ?? "•"}</span>{!workspaceNavCollapsed&&<span className="min-w-0 flex-1 text-right">{item.label}</span>}{!workspaceNavCollapsed&&workspaceView===item.id&&<span className="size-1.5 rounded-full bg-primary" />}</button>)}</div></div>)}
+                    {getMerchantNavigation().map(section=><div key={section.id} className="mb-4 last:mb-0">{!workspaceNavCollapsed && <p className="px-3 pb-2 text-[11px] font-black text-muted">{section.label}</p>}<div className="grid gap-1">{section.items.map(item=><button key={item.id} type="button" title={item.label} aria-label={item.label} onClick={()=>{navigateWorkspace(item.id);setWorkspaceNavOpen(false);}} aria-current={workspaceView===item.id?"page":undefined} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-bold transition ${workspaceView===item.id?"bg-[#fff0f2] text-[#d11a32]":"text-[#55555f] hover:bg-[#f6f6f7] hover:text-[#d11a32]"} ${workspaceNavCollapsed?"justify-center":""}`}><span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#fff1f3] text-[#d11a32]"><MerchantNavIcon name={item.icon} /></span>{!workspaceNavCollapsed&&<span className="min-w-0 flex-1 text-right">{item.label}</span>}{!workspaceNavCollapsed&&workspaceView===item.id&&<span className="size-1.5 rounded-full bg-primary" />}</button>)}</div></div>)}
                   </div>
                   {!workspaceNavCollapsed&&<><div className="my-4 border-t border-line" /><p className="px-3 text-[11px] font-bold text-muted">إعدادات المتجر</p><div className="mt-2 grid gap-1">{[{key:"store_identity",label:"بيانات المتجر"},{key:"visual_identity",label:"الهوية البصرية"},{key:"contact",label:"وسائل التواصل"},{key:"delivery",label:"التوصيل"}].map(item=><button key={item.key} type="button" onClick={()=>{navigateWorkspace("setup");setWorkspaceActiveStep(item.key);setWorkspaceNavOpen(false);}} className="rounded-lg px-3 py-2 text-right text-xs font-semibold text-muted hover:bg-surface hover:text-primary">{item.label}</button>)}</div></>}
                 </nav>
