@@ -73,6 +73,12 @@ public sealed class PublicStorefrontRlsIntegrationTests
             "SELECT count(*) FROM public.store_delivery_regions WHERE id = @id", ("id", activeDeliveryId)));
         Assert.Equal(0L, await ScalarLongAsync(connection, transaction,
             "SELECT count(*) FROM public.store_delivery_regions WHERE id = @id", ("id", inactiveDeliveryId)));
+        await ExecuteAsync(connection, transaction, "SAVEPOINT public_storefront_write_denied");
+        var publicWriteException = await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(connection, transaction,
+            "INSERT INTO public.products (store_id, id, slug, name, price, currency, attributes, status, created_at, updated_at) VALUES (@store, @id, 'public-write-attempt', 'Forbidden Product', 1, 'YER', '{}'::jsonb, 'active', now(), now())",
+            ("store", activeStoreId), ("id", Guid.NewGuid())));
+        Assert.Equal("42501", publicWriteException.SqlState);
+        await ExecuteAsync(connection, transaction, "ROLLBACK TO SAVEPOINT public_storefront_write_denied");
         if (templateId != Guid.Empty)
             Assert.Equal(1L, await ScalarLongAsync(connection, transaction,
                 "SELECT count(*) FROM public.store_designs WHERE store_id = @store", ("store", activeStoreId)));
