@@ -109,13 +109,13 @@ export default function MerchantSettingsNotificationsWorkspace(props: Props) {
         </div>
       ) : (
         <>
-          <nav className={`${panel} flex flex-wrap gap-2 p-2`} aria-label="أقسام إعدادات المتجر">
+          <nav className={`${panel} flex flex-wrap gap-2 p-2`} aria-label="أقسام إعدادات المتجر" role="tablist">
             {([
               ["profile", "بيانات المتجر"],
               ["visual", "الهوية البصرية"],
               ["preferences", "التفضيلات العامة"],
             ] as const).map(([id, label]) => (
-              <button key={id} type="button" onClick={() => setActiveSection(id)} aria-current={activeSection === id ? "page" : undefined}
+              <button key={id} id={`settings-tab-${id}`} type="button" role="tab" aria-selected={activeSection === id} aria-controls={`settings-panel-${id}`} tabIndex={activeSection === id ? 0 : -1} onClick={() => setActiveSection(id)}
                 className={`rounded-xl px-4 py-2.5 text-sm font-bold ${activeSection === id ? "bg-[#fff0f2] text-[#d11a32]" : "text-muted hover:bg-[#f6f6f7]"}`}>
                 {label}
               </button>
@@ -123,7 +123,7 @@ export default function MerchantSettingsNotificationsWorkspace(props: Props) {
           </nav>
 
           {activeSection === "profile" && (
-            <form onSubmit={submitIdentity} className={`${panel} space-y-4`}>
+            <form id="settings-panel-profile" role="tabpanel" aria-labelledby="settings-tab-profile" tabIndex={0} onSubmit={submitIdentity} className={`${panel} space-y-4`}>
               <div>
                 <h2 className="font-black">الملف الأساسي للمتجر</h2>
                 <p className={`mt-1 ${muted}`}>يتم حفظ الاسم والوصف باستخدام عقد هوية المتجر الحالي.</p>
@@ -144,7 +144,7 @@ export default function MerchantSettingsNotificationsWorkspace(props: Props) {
           )}
 
           {activeSection === "visual" && (
-            <form onSubmit={submitVisual} className={`${panel} space-y-5`}>
+            <form id="settings-panel-visual" role="tabpanel" aria-labelledby="settings-tab-visual" tabIndex={0} onSubmit={submitVisual} className={`${panel} space-y-5`}>
               <div>
                 <h2 className="font-black">الهوية البصرية</h2>
                 <p className={`mt-1 ${muted}`}>هذه الحقول تستخدم عملية حفظ الهوية البصرية الموجودة في التطبيق.</p>
@@ -188,7 +188,7 @@ export default function MerchantSettingsNotificationsWorkspace(props: Props) {
           )}
 
           {activeSection === "preferences" && (
-            <section className={panel}>
+            <section id="settings-panel-preferences" role="tabpanel" aria-labelledby="settings-tab-preferences" tabIndex={0} className={panel}>
               <h2 className="font-black">التفضيلات العامة</h2>
               <p className={`mt-1 ${muted}`}>لا توجد حالياً عقود API موثقة لتعديل إعدادات اللغة أو العملة أو المنطقة الزمنية.</p>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
