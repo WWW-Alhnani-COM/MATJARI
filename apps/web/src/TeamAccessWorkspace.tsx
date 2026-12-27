@@ -87,7 +87,7 @@ export default function TeamAccessWorkspace({ route }: Props) {
             aria-controls={`team-panel-${item.id}`}
             tabIndex={tab === item.id ? 0 : -1}
             onClick={() => setTab(item.id)}
-            className={`rounded-xl px-4 py-2.5 text-sm font-bold transition ${tab === item.id ? "bg-[#fff0f2] text-[#d11a32]" : "text-muted hover:bg-[#f6f6f7]"}`}
+            className={`rounded-xl px-4 py-2.5 text-sm font-bold transition ${tab === item.id ? "bg-[#fff1f3] text-[#d11a32]" : "text-muted hover:bg-[#f7f7f8]"}`}
           >
             {item.label}
           </button>
@@ -194,7 +194,7 @@ export default function TeamAccessWorkspace({ route }: Props) {
             </p>
           </div>
           {showRoleEditor && (
-            <div id="team-role-preview" className="space-y-4 rounded-xl border border-line bg-[#fafafa] p-4" aria-labelledby="team-role-preview-title">
+            <div id="team-role-preview" className="space-y-4 rounded-xl border border-line bg-[#f7f7f8] p-4" aria-labelledby="team-role-preview-title">
               <h3 id="team-role-preview-title" className="font-black">محرر دور تجريبي</h3>
               <label className="block text-xs font-bold">اسم الدور
                 <input className={field} value={roleName} onChange={event => setRoleName(event.target.value)} placeholder="مثال: مسؤول الطلبات" />
@@ -239,7 +239,7 @@ export default function TeamAccessWorkspace({ route }: Props) {
               <article key={permission.key} className="rounded-xl border border-line p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="font-bold">{permission.label}</h3>
-                  <code dir="ltr" className="rounded-lg bg-[#f5f5f6] px-2.5 py-1.5 text-xs">{permission.key}</code>
+                  <code dir="ltr" className="rounded-lg bg-[#f7f7f8] px-2.5 py-1.5 text-xs">{permission.key}</code>
                 </div>
                 <p className="mt-2 text-sm text-muted">{permission.detail}</p>
               </article>

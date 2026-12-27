@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import MatjariIcon from "./MatjariIcon";
 import type { MerchantRouteDefinition } from "./MerchantRoutes";
 
 type Props = { route: MerchantRouteDefinition };
@@ -18,19 +19,12 @@ const STARTER_SECTIONS: StoreSection[] = [
   { id: "newsletter", title: "دعوة للتواصل", description: "منطقة ختامية للتواصل مع المتجر.", visible: false },
 ];
 
-const TEMPLATES = [
-  { id: "master", name: "القالب الرئيسي", category: "متعدد الأنشطة", description: "تصميم مرن وبسيط يصلح كبداية لمعظم المتاجر.", tone: "from-[#f5f5f6] to-white", accent: "#D11A32" },
-  { id: "boutique", name: "بوتيك", category: "الأزياء والجمال", description: "مساحات واسعة وصور بارزة وتركيز على الهوية.", tone: "from-[#f5f5f6] to-white", accent: "#D11A32" },
-  { id: "market", name: "السوق", category: "المتاجر المتنوعة", description: "واجهة عملية تسهّل تصفح الأقسام والمنتجات.", tone: "from-[#f5f5f6] to-white", accent: "#111111" },
-];
-
 const COLOR_OPTIONS = ["#D11A32", "#111111", "#FFFFFF"];
 
 export default function StoreDesignWorkspace({ route }: Props) {
   const [activeTab, setActiveTab] = useState<"editor" | "sections" | "branding">("editor");
-  const [selectedTemplate, setSelectedTemplate] = useState("master");
   const [brandColor, setBrandColor] = useState("#D11A32");
-  const [fontFamily, setFontFamily] = useState("Cairo");
+  const fontFamily = "IBM Plex Sans Arabic";
   const [storeTitle, setStoreTitle] = useState("متجري");
   const [heroTitle, setHeroTitle] = useState("اكتشف منتجاتك المفضلة");
   const [heroDescription, setHeroDescription] = useState("تسوّق بسهولة واكتشف مجموعة مختارة من المنتجات.");
@@ -38,17 +32,10 @@ export default function StoreDesignWorkspace({ route }: Props) {
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [notice, setNotice] = useState("");
 
-  const currentTemplate = useMemo(
-    () => TEMPLATES.find(template => template.id === selectedTemplate) ?? TEMPLATES[0],
-    [selectedTemplate]
-  );
-
   const visibleSectionsCount = sections.filter(section => section.visible).length;
 
   const resetLocalPreview = () => {
-    setSelectedTemplate("master");
     setBrandColor("#D11A32");
-    setFontFamily("Cairo");
     setStoreTitle("متجري");
     setHeroTitle("اكتشف منتجاتك المفضلة");
     setHeroDescription("تسوّق بسهولة واكتشف مجموعة مختارة من المنتجات.");
@@ -96,34 +83,36 @@ export default function StoreDesignWorkspace({ route }: Props) {
         <div className="min-w-0 space-y-4">
           <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-white p-2" role="tablist" aria-label="أقسام تصميم المتجر">
             {([
-              ["editor", "القالب والتخطيط"],
+              ["editor", "بنية المتجر"],
               ["sections", "أقسام الصفحة"],
               ["branding", "الهوية البصرية"],
             ] as const).map(([id, label]) => (
-              <button key={id} id={`store-design-tab-${id}`} type="button" role="tab" aria-selected={activeTab === id} aria-controls={`store-design-panel-${id}`} tabIndex={activeTab === id ? 0 : -1} onClick={() => setActiveTab(id)} className={"rounded-xl px-4 py-2.5 text-sm font-bold " + (activeTab === id ? "bg-[#fff0f2] text-primary" : "text-muted hover:bg-surface")}>{label}</button>
+              <button key={id} id={`store-design-tab-${id}`} type="button" role="tab" aria-selected={activeTab === id} aria-controls={`store-design-panel-${id}`} tabIndex={activeTab === id ? 0 : -1} onClick={() => setActiveTab(id)} className={"rounded-xl px-4 py-2.5 text-sm font-bold " + (activeTab === id ? "bg-[#fff1f3] text-primary" : "text-muted hover:bg-surface")}>{label}</button>
             ))}
           </div>
 
           {activeTab === "editor" && (
             <section id="store-design-panel-editor" role="tabpanel" aria-labelledby="store-design-tab-editor" tabIndex={0} className="rounded-2xl border border-line bg-white p-5 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div><h2 className="text-lg font-black">اختر قالب المتجر</h2><p className="mt-1 text-sm text-muted">مكتبة العرض الحالية توضيحية؛ اختيار القالب لا يغيّر القالب المحفوظ.</p></div>
-                <span className="rounded-full bg-surface px-3 py-1 text-xs font-bold text-muted">القالب الحالي: {currentTemplate.name}</span>
+                <div>
+                  <h2 className="text-lg font-black">بنية واحدة تتكيّف مع نشاطك</h2>
+                  <p className="mt-1 max-w-2xl text-sm leading-7 text-muted">أزلنا بطاقات القوالب الشكلية المتشابهة. تعتمد MATJARI بنية متجر واضحة، وتُهيّأ أقسامها بحسب النشاط التجاري الفعلي بدلاً من الاختيار بين نماذج عامة.</p>
+                </div>
+                <span className="rounded-lg border border-line bg-surface px-3 py-2 text-xs font-bold text-ink">نظام MATJARI الأساسي</span>
               </div>
-              <div className="mt-5 grid gap-3 md:grid-cols-3">
-                {TEMPLATES.map(template => (
-                  <button key={template.id} type="button" onClick={() => setSelectedTemplate(template.id)} aria-pressed={selectedTemplate === template.id} className={"overflow-hidden rounded-2xl border text-right transition " + (selectedTemplate === template.id ? "border-primary ring-2 ring-primary/15" : "border-line hover:border-primary/50")}>
-                    <div className={"h-28 bg-gradient-to-br " + template.tone + " p-3"}>
-                      <div className="mx-auto h-full max-w-[150px] rounded-lg border border-black/10 bg-white/75 p-2 shadow-sm">
-                        <div className="h-3 w-1/2 rounded bg-black/15" />
-                        <div className="mt-2 h-10 rounded-md" style={{ backgroundColor: template.accent + "22" }} />
-                        <div className="mt-2 grid grid-cols-3 gap-1"><i className="h-5 rounded bg-black/10" /><i className="h-5 rounded bg-black/10" /><i className="h-5 rounded bg-black/10" /></div>
-                      </div>
-                    </div>
-                    <div className="p-3"><div className="flex items-center justify-between gap-2"><strong className="text-sm">{template.name}</strong>{selectedTemplate === template.id && <span className="text-xs font-bold text-primary">محدد</span>}</div><p className="mt-1 text-[11px] font-bold text-muted">{template.category}</p><p className="mt-2 text-xs leading-5 text-muted">{template.description}</p></div>
-                  </button>
-                ))}
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                <article className="rounded-xl border border-line p-4">
+                  <span className="grid size-10 place-items-center rounded-lg bg-[#fff1f3] text-[#d11a32]"><MatjariIcon name="store" size={21} /></span>
+                  <h3 className="mt-3 text-sm font-black">واجهة المتجر</h3>
+                  <p className="mt-1 text-xs leading-6 text-muted">اسم المتجر وهويته ومحتواه في مساحة مرتبة ومتوافقة مع الهاتف.</p>
+                </article>
+                <article className="rounded-xl border border-line p-4">
+                  <span className="grid size-10 place-items-center rounded-lg bg-[#f7f7f8] text-[#111111]"><MatjariIcon name="grid" size={21} /></span>
+                  <h3 className="mt-3 text-sm font-black">أقسام مرتبطة بالنشاط</h3>
+                  <p className="mt-1 text-xs leading-6 text-muted">ترتيب مرن للأقسام الأساسية دون عرض قوالب وهمية أو خيارات غير متصلة بالحفظ الفعلي.</p>
+                </article>
               </div>
+              <p className="mt-4 rounded-lg bg-[#f7f7f8] p-3 text-xs leading-6 text-muted">هذه الشاشة للمعاينة المحلية فقط. لا يتم تغيير القالب المنشور أو حفظ إعدادات جديدة في الخادم.</p>
             </section>
           )}
 
@@ -136,7 +125,7 @@ export default function StoreDesignWorkspace({ route }: Props) {
                     <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface text-sm font-black text-muted">{index + 1}</div>
                     <div className="min-w-0 flex-1"><h3 className="text-sm font-black">{section.title}</h3><p className="mt-1 text-xs text-muted">{section.description}</p></div>
                     <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={section.visible} onChange={event => updateSection(section.id, event.target.checked)} /> ظاهر</label>
-                    <div className="flex gap-1"><button type="button" disabled={index === 0} onClick={() => moveSection(section.id, -1)} className="size-8 rounded-lg border border-line disabled:opacity-30" aria-label={"تحريك " + section.title + " للأعلى"}>↑</button><button type="button" disabled={index === sections.length - 1} onClick={() => moveSection(section.id, 1)} className="size-8 rounded-lg border border-line disabled:opacity-30" aria-label={"تحريك " + section.title + " للأسفل"}>↓</button></div>
+                    <div className="flex gap-1"><button type="button" disabled={index === 0} onClick={() => moveSection(section.id, -1)} className="grid size-11 place-items-center rounded-lg border border-line disabled:opacity-30" aria-label={"تحريك " + section.title + " للأعلى"}><MatjariIcon name="arrow-up" size={18} /></button><button type="button" disabled={index === sections.length - 1} onClick={() => moveSection(section.id, 1)} className="grid size-11 place-items-center rounded-lg border border-line disabled:opacity-30" aria-label={"تحريك " + section.title + " للأسفل"}><MatjariIcon name="arrow-down" size={18} /></button></div>
                   </article>
                 ))}
               </div>
@@ -148,7 +137,7 @@ export default function StoreDesignWorkspace({ route }: Props) {
               <div><h2 className="text-lg font-black">هوية واجهة المتجر</h2><p className="mt-1 text-sm text-muted">هذه الإعدادات تحاكي أدوات الهوية دون الكتابة إلى إعدادات المتجر الحالية.</p></div>
               <label className="block text-sm font-bold">اسم المتجر الظاهر<input value={storeTitle} onChange={event => setStoreTitle(event.target.value)} maxLength={80} className="mt-2 w-full rounded-xl border border-line px-4 py-3 text-sm font-normal" /></label>
               <div><p className="text-sm font-bold">اللون الرئيسي</p><div className="mt-3 flex flex-wrap gap-3">{COLOR_OPTIONS.map(color => <button key={color} type="button" onClick={() => setBrandColor(color)} aria-label={"اختيار اللون " + color} aria-pressed={brandColor === color} className={"size-10 rounded-full border-2 " + (brandColor === color ? "border-black ring-2 ring-offset-2 ring-primary" : "border-white")} style={{ backgroundColor: color }} />)}</div></div>
-              <label className="block text-sm font-bold">الخط العربي<select value={fontFamily} onChange={event => setFontFamily(event.target.value)} className="mt-2 w-full rounded-xl border border-line bg-white px-4 py-3 text-sm font-normal"><option value="Cairo">Cairo</option><option value="Tajawal">Tajawal</option><option value="IBM Plex Sans Arabic">IBM Plex Sans Arabic</option></select></label>
+              <div className="rounded-xl border border-line bg-[#f7f7f8] p-4"><p className="text-sm font-bold">الخط العربي المعتمد</p><p className="mt-1 text-sm text-muted">IBM Plex Sans Arabic</p><p className="mt-1 text-xs text-muted">خط موحد لضمان اتساق القراءة في واجهات MATJARI.</p></div>
               <label className="block text-sm font-bold">عنوان واجهة الترحيب<input value={heroTitle} onChange={event => setHeroTitle(event.target.value)} maxLength={100} className="mt-2 w-full rounded-xl border border-line px-4 py-3 text-sm font-normal" /></label>
               <label className="block text-sm font-bold">وصف الواجهة<textarea value={heroDescription} onChange={event => setHeroDescription(event.target.value)} rows={3} maxLength={240} className="mt-2 w-full rounded-xl border border-line px-4 py-3 text-sm font-normal" /></label>
             </section>
@@ -164,7 +153,7 @@ export default function StoreDesignWorkspace({ route }: Props) {
           <div className="overflow-hidden rounded-2xl border border-line bg-[#e9e9eb] p-3">
             <div dir="rtl" className={"mx-auto overflow-hidden rounded-xl bg-white shadow-sm transition-all " + (device === "mobile" ? "max-w-[290px]" : "w-full")} style={{ fontFamily }}>
               <div className="flex items-center justify-between border-b border-black/5 px-4 py-3"><strong className="text-sm">{storeTitle || "اسم المتجر"}</strong><span className="text-xs text-muted">الرئيسية　 المنتجات　 تواصل</span></div>
-              {sections.find(section => section.id === "hero")?.visible && <div className="px-5 py-9 text-center" style={{ background: "linear-gradient(135deg, " + brandColor + "12, #ffffff)" }}><p className="text-[10px] font-bold" style={{ color: brandColor === "#FFFFFF" ? "#111111" : brandColor }}>مرحباً بك في {storeTitle || "متجرنا"}</p><h3 className="mt-2 text-xl font-black leading-8">{heroTitle}</h3><p className="mx-auto mt-2 max-w-xs text-xs leading-6 text-muted">{heroDescription}</p><span className="mt-4 inline-flex rounded-lg border border-black/10 px-4 py-2 text-xs font-bold" style={{ backgroundColor: brandColor, color: brandColor === "#FFFFFF" ? "#111111" : "#FFFFFF" }}>تسوق الآن</span></div>}
+              {sections.find(section => section.id === "hero")?.visible && <div className="px-5 py-9 text-center" style={{ backgroundColor: "#fff1f3" }}><p className="text-[10px] font-bold" style={{ color: brandColor === "#FFFFFF" ? "#111111" : brandColor }}>مرحباً بك في {storeTitle || "متجرنا"}</p><h3 className="mt-2 text-xl font-black leading-8">{heroTitle}</h3><p className="mx-auto mt-2 max-w-xs text-xs leading-6 text-muted">{heroDescription}</p><span className="mt-4 inline-flex rounded-lg border border-black/10 px-4 py-2 text-xs font-bold" style={{ backgroundColor: brandColor, color: brandColor === "#FFFFFF" ? "#111111" : "#FFFFFF" }}>تسوق الآن</span></div>}
               <div className="space-y-4 p-4">{sections.filter(section => section.visible && section.id !== "hero").map(section => <div key={section.id}><div className="flex items-center justify-between"><h4 className="text-xs font-black">{section.title}</h4><span className="text-[10px]" style={{ color: brandColor }}>عرض الكل</span></div><div className="mt-2 grid grid-cols-3 gap-2">{[0,1,2].slice(0, device === "mobile" ? 2 : 3).map(item => <div key={item} className="rounded-lg border border-black/5 p-2"><div className="h-12 rounded-md" style={{ backgroundColor: brandColor + "12" }} /><div className="mt-2 h-2 w-4/5 rounded bg-black/10" /><div className="mt-1 h-2 w-2/5 rounded bg-black/10" /></div>)}</div></div>)}</div>
               <div className="border-t border-black/5 px-4 py-3 text-center text-[10px] text-muted">© {storeTitle || "اسم المتجر"} · معاينة تصميم فقط</div>
             </div>

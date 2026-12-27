@@ -563,8 +563,8 @@ export default function App() {
   // An empty API base uses the same-origin proxy provided by the Render preview service.
   const apiConfigured = true;
   return (
-    <main dir="rtl" className={`min-h-screen bg-[#f5f5f6] text-[#111111] ${user ? "matjari-dashboard-shell" : "overflow-hidden"}`}>
-      <header className={`relative sticky top-0 z-40 flex items-center justify-between border-b border-line/70 bg-white/95 px-4 py-3 backdrop-blur-xl sm:px-6 lg:px-8 ${user ? "matjari-dashboard-header" : "mx-auto max-w-7xl"}`}>
+    <main dir="rtl" className={`min-h-screen bg-[#f7f7f8] text-[#111111] ${user ? "matjari-dashboard-shell" : "overflow-hidden"}`}>
+      <header className={`relative sticky top-0 z-40 flex items-center justify-between border-b border-line/70 bg-white px-4 py-3 sm:px-6 lg:px-8 ${user ? "matjari-dashboard-header" : "mx-auto max-w-7xl"}`}>
         <a href="/" className={`inline-flex items-center gap-2.5 ${user ? "matjari-dashboard-brand" : ""}`} aria-label="MATJARI | متجري">
           <BrandLogo tone="light" className={user ? "h-9 sm:h-10" : ""} />
           <span className="inline-flex items-center gap-2.5 whitespace-nowrap text-[#111111]">
@@ -574,7 +574,7 @@ export default function App() {
           </span>
         </a>
         {store ? <div className="hidden min-w-0 text-left sm:block"><p className="truncate text-xs font-bold text-[#111111]">{store.name}</p><p className="text-[11px] text-muted">مساحة إدارة المتجر</p></div> : user ? <span className="hidden text-sm text-muted sm:block">{user.email}</span> : <span className="rounded-full bg-red-50 px-3 py-1.5 text-xs font-bold text-primary">الإطلاق الأولي المجاني</span>}
-        {store && <button type="button" onClick={()=>setWorkspaceNavOpen(value=>!value)} aria-expanded={workspaceNavOpen} aria-controls="workspace-sidebar" aria-label={workspaceNavOpen ? "إغلاق القائمة" : "فتح القائمة"} title="القائمة" className="matjari-mobile-menu inline-flex size-10 items-center justify-center rounded-xl border border-line bg-white text-ink transition hover:border-primary hover:bg-[#fff0f2] hover:text-primary lg:hidden"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg></button>}
+        {store && <button type="button" onClick={()=>setWorkspaceNavOpen(value=>!value)} aria-expanded={workspaceNavOpen} aria-controls="workspace-sidebar" aria-label={workspaceNavOpen ? "إغلاق القائمة" : "فتح القائمة"} title="القائمة" className="matjari-mobile-menu inline-flex size-10 items-center justify-center rounded-xl border border-line bg-white text-ink transition hover:border-primary hover:bg-[#fff1f3] hover:text-primary lg:hidden"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg></button>}
       </header>
 
       <div className={user ? "matjari-dashboard-body" : "mx-auto max-w-7xl px-5 pb-16 lg:px-10"}>
@@ -585,12 +585,12 @@ export default function App() {
         {!user ? (
           <section className="grid min-h-[78vh] items-center gap-10 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(390px,460px)] lg:gap-16 lg:py-16">
             <div className="relative isolate overflow-hidden rounded-[2rem] bg-[#111111] p-7 text-white shadow-2xl shadow-black/10 sm:p-10 lg:p-12">
-              <span className="absolute -left-16 -top-16 -z-10 size-64 rounded-full bg-[#d11a32]/25 blur-3xl" />
+              
               <span className="inline-flex rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-bold text-white/75">منصة التجارة الإلكترونية للتجار</span>
-              <h1 className="mt-7 max-w-2xl text-4xl font-black leading-[1.3] tracking-tight text-white sm:text-5xl lg:text-[3.4rem]">ابدأ تجارتك من <span className="text-[#ff5268]">متجرك الخاص.</span></h1>
+              <h1 className="mt-7 max-w-2xl text-4xl font-black leading-[1.3] tracking-tight text-white sm:text-5xl lg:text-[3.4rem]">ابدأ تجارتك من <span className="text-[#fff1f3]">متجرك الخاص.</span></h1>
               <p className="mt-6 max-w-xl text-base leading-8 text-white/65">أنشئ متجرك الإلكتروني وأدر منتجاتك وطلباتك من لوحة واحدة، بتجربة عربية تبدأ من احتياجات السوق المحلي.</p>
               <div className="mt-9 grid max-w-xl gap-3 sm:grid-cols-3">
-                {["إعداد متجرك خطوة بخطوة","قوالب تتكيف مع نشاطك","إدارة موحدة لتجارتك"].map((item,i)=><div key={item} className="rounded-2xl border border-white/10 bg-white/[.06] p-4"><span className="text-xs font-black text-[#ff6578]">0{i+1}</span><p className="mt-3 text-sm font-bold leading-6 text-white">{item}</p></div>)}
+                {["إعداد متجرك خطوة بخطوة","قوالب تتكيف مع نشاطك","إدارة موحدة لتجارتك"].map((item,i)=><div key={item} className="rounded-2xl border border-white/10 bg-white/[.06] p-4"><span className="text-xs font-black text-[#fff1f3]">0{i+1}</span><p className="mt-3 text-sm font-bold leading-6 text-white">{item}</p></div>)}
               </div>
             </div>
             <form onSubmit={submitAuth} className="relative overflow-hidden rounded-[2rem] border border-[#e8e8eb] bg-white p-6 shadow-[0_24px_70px_rgba(17,17,17,.09)] sm:p-9">
@@ -627,7 +627,7 @@ export default function App() {
               <aside className="rounded-2xl border border-line bg-white p-3">
                 <p className="px-3 py-2 text-xs font-black text-muted">إدارة المتجر</p>
                 <div className="grid gap-1">
-                  <div className="flex min-h-11 items-center gap-3 rounded-xl bg-[#fff0f2] px-3 py-2 text-sm font-bold text-primary"><span className="grid size-8 place-items-center rounded-lg bg-white">▦</span>الرئيسية</div>
+                  <div className="flex min-h-11 items-center gap-3 rounded-xl bg-[#fff1f3] px-3 py-2 text-sm font-bold text-primary"><span className="grid size-8 place-items-center rounded-lg bg-white">▦</span>الرئيسية</div>
                   {["المنتجات","الطلبات","العملاء","التسويق","التصميم","الشحن والتوصيل","الفريق والصلاحيات","الإعدادات"].map(item=><div key={item} aria-disabled="true" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-muted/60"><span className="grid size-8 place-items-center rounded-lg bg-surface">—</span>{item}<span className="ms-auto text-[10px]">بعد إنشاء المتجر</span></div>)}
                 </div>
               </aside>
@@ -665,7 +665,7 @@ export default function App() {
                 <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-black">قائمة إعداد المتجر</h2><p className="mt-1 text-sm text-muted">يمكنك التوقف والعودة لاحقاً؛ يتم حفظ تقدمك.</p></div><strong className="text-2xl text-primary">{safeOnboardingPercent}%</strong></div>
                 <div className="mt-5 h-2 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full bg-primary transition-all" style={{width:`${safeOnboardingPercent}%`}} /></div>
                 <div className="mt-6 grid gap-5 lg:grid-cols-[250px_minmax(0,1fr)]">
-                  <nav aria-label="خطوات إعداد المتجر" className="h-fit rounded-2xl border border-line bg-[#fafafa] p-2">
+                  <nav aria-label="خطوات إعداد المتجر" className="h-fit rounded-2xl border border-line bg-[#f7f7f8] p-2">
                     {orderedSteps.map((step,index)=><button key={step.stepKey} type="button" onClick={()=>setWorkspaceActiveStep(step.stepKey)}
                       aria-current={activeSetupStep?.stepKey===step.stepKey?"step":undefined}
                       className={`mb-1 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-right transition last:mb-0 ${activeSetupStep?.stepKey===step.stepKey?"bg-white text-primary shadow-sm ring-1 ring-primary/15":"text-muted hover:bg-white"}`}>
@@ -801,9 +801,9 @@ export default function App() {
                                 const selected = selectedActivityId === item.id;
                                 return <button key={item.id} type="button" aria-pressed={selected}
                                   onClick={() => setSelectedActivityId(item.id)}
-                                  className={`min-h-28 rounded-2xl border p-4 text-right transition ${selected ? "border-primary bg-[#fff0f2] ring-1 ring-primary" : "border-line bg-white hover:border-primary/50 hover:bg-surface"}`}>
+                                  className={`min-h-28 rounded-2xl border p-4 text-right transition ${selected ? "border-primary bg-[#fff1f3] ring-1 ring-primary" : "border-line bg-white hover:border-primary/50 hover:bg-surface"}`}>
                                   <span className="flex items-center justify-between gap-3">
-                                    <span className="grid size-10 place-items-center rounded-xl bg-[#f5f5f6] text-lg font-black text-primary">{item.name.slice(0,1)}</span>
+                                    <span className="grid size-10 place-items-center rounded-xl bg-[#f7f7f8] text-lg font-black text-primary">{item.name.slice(0,1)}</span>
                                     <span className={`grid size-5 place-items-center rounded-full border text-xs ${selected ? "border-primary bg-primary text-white" : "border-line text-transparent"}`}>✓</span>
                                   </span>
                                   <span className="mt-4 block font-extrabold">{item.name}</span>
@@ -831,13 +831,13 @@ export default function App() {
               {workspaceNavOpen && <button type="button" aria-label="إغلاق القائمة الجانبية" onClick={()=>setWorkspaceNavOpen(false)} className="matjari-sidebar-backdrop lg:hidden" />}<aside id="workspace-sidebar" className={`${workspaceNavOpen?"block":"hidden"} space-y-4 lg:block`}><nav aria-label="القائمة الرئيسية للمتجر" className="rounded-3xl border border-line bg-white p-3 shadow-sm">
                   <div className={`mb-3 flex items-center ${workspaceNavCollapsed?"justify-center":"justify-between"}`}><h2 className={workspaceNavCollapsed?"sr-only":"px-2 text-sm font-black"}>إدارة المتجر</h2><button type="button" onClick={()=>setWorkspaceNavCollapsed(value=>!value)} aria-label={workspaceNavCollapsed?"توسيع القائمة":"طي القائمة"} className="hidden size-9 place-items-center rounded-lg border border-line text-sm font-bold text-muted hover:border-primary hover:text-primary lg:grid">{workspaceNavCollapsed?"«":"»"}</button></div>
                   <div className="grid gap-1.5">
-                    {getMerchantNavigation().map(section=><div key={section.id} className="mb-4 last:mb-0">{!workspaceNavCollapsed && <p className="px-3 pb-2 text-[11px] font-black text-muted">{section.label}</p>}<div className="grid gap-1">{section.items.map(item=><button key={item.id} type="button" title={item.label} aria-label={item.label} onClick={()=>{navigateWorkspace(item.id);setWorkspaceNavOpen(false);}} aria-current={workspaceView===item.id?"page":undefined} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-bold transition ${workspaceView===item.id?"bg-[#fff0f2] text-[#d11a32]":"text-[#55555f] hover:bg-[#f6f6f7] hover:text-[#d11a32]"} ${workspaceNavCollapsed?"justify-center":""}`}><span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#fff1f3] text-[#d11a32]"><MerchantNavIcon name={item.icon} /></span>{!workspaceNavCollapsed&&<span className="min-w-0 flex-1 text-right">{item.label}</span>}{!workspaceNavCollapsed&&workspaceView===item.id&&<span className="size-1.5 rounded-full bg-primary" />}</button>)}</div></div>)}
+                    {getMerchantNavigation().map(section=><div key={section.id} className="mb-4 last:mb-0">{!workspaceNavCollapsed && <p className="px-3 pb-2 text-[11px] font-black text-muted">{section.label}</p>}<div className="grid gap-1">{section.items.map(item=><button key={item.id} type="button" title={item.label} aria-label={item.label} onClick={()=>{navigateWorkspace(item.id);setWorkspaceNavOpen(false);}} aria-current={workspaceView===item.id?"page":undefined} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-bold transition ${workspaceView===item.id?"bg-[#fff1f3] text-[#d11a32]":"text-[#55555f] hover:bg-[#f7f7f8] hover:text-[#d11a32]"} ${workspaceNavCollapsed?"justify-center":""}`}><span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#fff1f3] text-[#d11a32]"><MerchantNavIcon name={item.icon} /></span>{!workspaceNavCollapsed&&<span className="min-w-0 flex-1 text-right">{item.label}</span>}{!workspaceNavCollapsed&&workspaceView===item.id&&<span className="size-1.5 rounded-full bg-primary" />}</button>)}</div></div>)}
                   </div>
                   {!workspaceNavCollapsed&&<><div className="my-4 border-t border-line" /><p className="px-3 text-[11px] font-bold text-muted">إعدادات المتجر</p><div className="mt-2 grid gap-1">{[{key:"store_identity",label:"بيانات المتجر"},{key:"visual_identity",label:"الهوية البصرية"},{key:"contact",label:"وسائل التواصل"},{key:"delivery",label:"التوصيل"}].map(item=><button key={item.key} type="button" onClick={()=>{navigateWorkspace("setup");setWorkspaceActiveStep(item.key);setWorkspaceNavOpen(false);}} className="rounded-lg px-3 py-2 text-right text-xs font-semibold text-muted hover:bg-surface hover:text-primary">{item.label}</button>)}</div></>}
                 </nav>
                 <div className="relative overflow-hidden rounded-[1.75rem] bg-[#111111] p-6 text-white shadow-xl shadow-black/10"><span className="grid size-11 place-items-center rounded-xl bg-primary text-lg font-black">م</span><h2 className="mt-5 text-xl font-black">متجرك، بطريقتك</h2><p className="mt-2 text-sm leading-7 text-white/65">تجربة واحدة لإدارة المنتجات والطلبات والعملاء، مع إعدادات تتوسع مع نشاطك.</p></div>
                 <div className="rounded-3xl border border-line bg-white p-5"><h3 className="font-extrabold">معلومات المتجر</h3><p className="mt-3 text-xs text-muted">اسم المتجر</p><p className="mt-1 font-bold">{store.name}</p><p className="mt-3 text-xs text-muted">معرّف المتجر</p><p dir="ltr" className="mt-1 break-all text-xs font-semibold">{store.storeId}</p><p className="mt-3 text-xs text-muted">العملة واللغة الافتراضيتان</p><p className="mt-1 text-sm font-bold">YER · العربية</p></div>
-                <button type="button" disabled={busy} onClick={logout} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 py-3 text-sm font-bold text-[#55555f] transition hover:border-primary hover:bg-[#fff0f2] hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M10 17l5-5-5-5" /><path d="M15 12H3" /><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" /></svg><span>تسجيل الخروج</span></button>
+                <button type="button" disabled={busy} onClick={logout} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 py-3 text-sm font-bold text-[#55555f] transition hover:border-primary hover:bg-[#fff1f3] hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M10 17l5-5-5-5" /><path d="M15 12H3" /><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" /></svg><span>تسجيل الخروج</span></button>
               </aside>
             </div>
           </section>

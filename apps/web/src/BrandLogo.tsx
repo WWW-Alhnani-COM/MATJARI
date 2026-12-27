@@ -30,7 +30,7 @@ export default function BrandLogo({ tone = "light", className = "", ...props }: 
         <path d="M16 80 L23 48 L30 55 L24 80 Z" fill="#111111" />
         <path d="M68 80 L61 48 L54 55 L60 80 Z" fill="#111111" />
         <path d="M14 28 L70 28 L42 61 Z" fill="#D11A32" />
-        <path d="M30 28 L54 28 L42 42 Z" fill="#B01529" />
+        <path d="M30 28 L54 28 L42 42 Z" fill="#AD1429" />
         <path d="M11 45 L42 69 L73 45" fill="none" stroke="#FFFFFF" strokeWidth="3" strokeLinejoin="round" />
       </g>
     </svg>

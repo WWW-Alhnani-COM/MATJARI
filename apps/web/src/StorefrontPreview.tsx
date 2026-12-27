@@ -154,7 +154,7 @@ export default function StorefrontPreview(props: Props) {
         return (
           <section key={key} className="relative isolate overflow-hidden rounded-2xl bg-neutral-950 text-white">
             {coverImageUrl && <img src={coverImageUrl} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" />}
-            <div className="absolute inset-0 -z-10 bg-gradient-to-l from-black/85 via-black/55 to-black/20" />
+            <div className="absolute inset-0 -z-10 bg-black/55" />
             <div className="max-w-2xl px-6 py-14 sm:px-10 sm:py-20">
               <span className="inline-flex rounded-full border border-white/30 px-3 py-1 text-xs">مرحباً بك في متجرنا</span>
               <h2 className="mt-5 text-3xl font-black leading-tight sm:text-5xl">{storeName}</h2>
