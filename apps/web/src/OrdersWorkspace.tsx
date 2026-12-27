@@ -9,7 +9,12 @@ const API = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 const statusLabels: Record<number, string> = { 1: "قيد الانتظار", 2: "تم التأكيد", 3: "قيد التجهيز", 4: "تم الشحن", 5: "تم التسليم" };
 const phaseLabels: Record<number, string> = statusLabels;
 const nextStatus: Partial<Record<OrderStatus, OrderStatus>> = { 1: 2, 2: 3, 3: 4, 4: 5 };
-const dateTime = (value: string) => new Intl.DateTimeFormat("ar-YE", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+const dateTime = (value: string) => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : new Intl.DateTimeFormat("ar-YE", { dateStyle: "medium", timeStyle: "short" }).format(date);
+};
 const shortId = (value: string) => value.slice(0, 8).toUpperCase();
 
 async function responseError(response: Response) {
