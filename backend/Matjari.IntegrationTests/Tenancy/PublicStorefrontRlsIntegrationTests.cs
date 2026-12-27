@@ -1,3 +1,6 @@
+using Matjari.Infrastructure.Persistence;
+using Matjari.Infrastructure.Tenancy;
+using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Xunit;
 
@@ -12,10 +15,14 @@ public sealed class PublicStorefrontRlsIntegrationTests
         var connectionString = Environment.GetEnvironmentVariable("MATJARI_TEST_DB")
             ?? throw new InvalidOperationException("MATJARI_TEST_DB must point to an ephemeral PostgreSQL test database.");
 
+        var options = new DbContextOptionsBuilder<MatjariDbContext>()
+            .UseNpgsql(connectionString)
+            .Options;
+        await using (var migrationContext = new MatjariDbContext(options, new TenantContext()))
+            await migrationContext.Database.MigrateAsync();
+
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync();
-        await using (var migration = new NpgsqlCommand("SELECT 1", connection))
-            await migration.ExecuteScalarAsync();
 
         var activeStoreId = Guid.NewGuid();
         var draftStoreId = Guid.NewGuid();
