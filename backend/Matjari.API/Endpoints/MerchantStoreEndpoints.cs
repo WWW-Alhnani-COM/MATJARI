@@ -235,7 +235,7 @@ public static class MerchantStoreEndpoints
     }
 
     private static async Task<IResult> CreatePreviewAsync(
-        Guid storeId, HttpContext context, ClaimsPrincipal principal,
+        Guid storeId, HttpContext context, ClaimsPrincipal principal, IConfiguration configuration,
         StorePublishReadinessExecutor readinessExecutor, CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
@@ -267,7 +267,15 @@ public static class MerchantStoreEndpoints
                 userId, storeId, context.TraceIdentifier,
                 context.Connection.RemoteIpAddress?.ToString(),
                 context.Request.Headers.UserAgent.ToString(), cancellationToken);
-            return result is null ? Results.NotFound() : Results.Ok(result);
+            return result is null ? Results.NotFound() : Results.Ok(new
+            {
+                result.StoreId,
+                result.StoreSlug,
+                result.Status,
+                result.PublishedAt,
+                result.Checks,
+                storefrontUrl = BuildStorefrontUrl(configuration, result.StoreSlug)
+            });
         }
         catch (StoreAccessDeniedException) { return Results.Forbid(); }
         catch (StoreNotReadyException exception)
@@ -281,7 +289,7 @@ public static class MerchantStoreEndpoints
     }
 
     private static async Task<IResult> GetOverviewAsync(
-        Guid storeId, ClaimsPrincipal principal, StoreAccessExecutor accessExecutor, CancellationToken cancellationToken)
+        Guid storeId, ClaimsPrincipal principal, IConfiguration configuration, StoreAccessExecutor accessExecutor, CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Results.Unauthorized();
@@ -293,14 +301,26 @@ public static class MerchantStoreEndpoints
                     .Select(store => new StoreOverviewResponse(store.Id, store.Slug, store.Name, store.Status, store.DefaultCurrency, store.DefaultLocale))
                     .SingleOrDefaultAsync(ct),
                 cancellationToken);
-            return overview is null ? Results.NotFound() : Results.Ok(overview);
+            return overview is null ? Results.NotFound() : Results.Ok(overview with
+            {
+                StorefrontUrl = overview.Status == "active" ? BuildStorefrontUrl(configuration, overview.Slug) : null
+            });
         }
         catch (StoreAccessDeniedException) { return Results.Forbid(); }
     }
 
+    private static string? BuildStorefrontUrl(IConfiguration configuration, string slug)
+    {
+        var frontendOrigin = configuration["Frontend:Origin"];
+        if (!Uri.TryCreate(frontendOrigin, UriKind.Absolute, out var origin) ||
+            origin.Scheme is not ("http" or "https") || string.IsNullOrWhiteSpace(origin.Host))
+            return null;
+        return new Uri(origin, $"/store/{Uri.EscapeDataString(slug)}").AbsoluteUri;
+    }
+
     public sealed record CreateStoreRequest(string? Name, string? Slug, string? DefaultCurrency, string? DefaultLocale);
     public sealed record StoreCreatedResponse(Guid StoreId, string Slug, string Name, string Status, string DefaultCurrency, string DefaultLocale);
-    public sealed record StoreOverviewResponse(Guid StoreId, string Slug, string Name, string Status, string DefaultCurrency, string DefaultLocale);
+    public sealed record StoreOverviewResponse(Guid StoreId, string Slug, string Name, string Status, string DefaultCurrency, string DefaultLocale, string? StorefrontUrl = null);
     public sealed record UpdateOnboardingStepRequest(string Status);
     public sealed record UpdateStoreActivityRequest(Guid ActivityCategoryId);
     public sealed record UpdateStoreIdentityRequest(string? Name, string? Description);
