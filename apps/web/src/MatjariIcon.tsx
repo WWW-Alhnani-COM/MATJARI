@@ -1,6 +1,6 @@
 import type { ReactNode, SVGProps } from "react";
 
-export type MatjariIconName = "store" | "package" | "receipt" | "truck" | "chart" | "grid" | "users" | "settings" | "home" | "menu" | "close" | "arrow-left" | "check" | "shield";
+export type MatjariIconName = "store" | "package" | "receipt" | "truck" | "chart" | "grid" | "users" | "settings" | "home" | "menu" | "close" | "arrow-left" | "arrow-up" | "arrow-down" | "check" | "shield";
 
 type Props = SVGProps<SVGSVGElement> & { name: MatjariIconName; size?: number };
 
@@ -20,6 +20,8 @@ export default function MatjariIcon({ name, size = 20, className = "", ...props 
     menu: <><path d="M4 6h16M4 12h16M4 18h16" /></>,
     close: <><path d="m6 6 12 12M18 6 6 18" /></>,
     "arrow-left": <><path d="M19 12H5M12 5l-7 7 7 7" /></>,
+    "arrow-up": <><path d="M12 19V5M5 12l7-7 7 7" /></>,
+    "arrow-down": <><path d="M12 5v14M19 12l-7 7-7-7" /></>,
     check: <path d="m5 12 4 4L19 6" />,
     shield: <><path d="M12 3 20 6v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-3Z" /><path d="m8.5 12 2.2 2.2 4.8-4.8" /></>,
   };
