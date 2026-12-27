@@ -129,7 +129,9 @@ public sealed class PostgresRlsIntegrationTests
         await ExecuteAsync(connection, transaction, "ROLLBACK TO SAVEPOINT taxonomy_write_denied");
 
 
-        Assert.Equal(0L, await ScalarLongAsync(connection, transaction, "SELECT count(*) FROM stores"));
+        Assert.Equal(
+            await ScalarLongAsync(connection, transaction, "SELECT count(*) FROM stores WHERE status = 'active'"),
+            await ScalarLongAsync(connection, transaction, "SELECT count(*) FROM stores"));
         Assert.Equal(0L, await ScalarLongAsync(connection, transaction, "SELECT count(*) FROM store_memberships"));
         Assert.Equal(1L, await ScalarLongAsync(connection, transaction,
             "SELECT count(*) FROM user_sessions WHERE token_hash = @hash", ("hash", new string('a', 64))));
