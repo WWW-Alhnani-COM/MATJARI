@@ -339,7 +339,7 @@ export function MerchantProductsWorkspace({ storeId, onNavigate, onOpenProduct }
       {notice && <div role="status" className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{notice}</div>}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {(["all", "active", "draft", "archived"] as const).map(key => <button key={key} type="button" onClick={() => setFilter(key)} className={"rounded-xl border p-4 text-right " + (filter === key ? "border-primary bg-[#fff5f6]" : "border-line bg-white")}>
+        {(["all", "active", "draft", "archived"] as const).map(key => <button key={key} type="button" onClick={() => setFilter(key)} className={"rounded-xl border p-4 text-right " + (filter === key ? "border-primary bg-[#fff1f3]" : "border-line bg-white")}>
           <span className="block text-xs font-bold text-muted">{key === "all" ? "كل المنتجات" : productStatusLabels[key]}</span>
           <strong className="mt-2 block text-2xl tabular-nums">{counts[key]}</strong>
         </button>)}
