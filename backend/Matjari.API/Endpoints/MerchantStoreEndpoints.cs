@@ -235,7 +235,7 @@ public static class MerchantStoreEndpoints
     }
 
     private static async Task<IResult> CreatePreviewAsync(
-        Guid storeId, HttpContext context, ClaimsPrincipal principal, IConfiguration configuration,
+        Guid storeId, HttpContext context, ClaimsPrincipal principal,
         StorePublishReadinessExecutor readinessExecutor, CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
@@ -256,7 +256,7 @@ public static class MerchantStoreEndpoints
     }
 
     private static async Task<IResult> PublishAsync(
-        Guid storeId, HttpContext context, ClaimsPrincipal principal,
+        Guid storeId, HttpContext context, ClaimsPrincipal principal, IConfiguration configuration,
         StorePublishReadinessExecutor readinessExecutor, CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
