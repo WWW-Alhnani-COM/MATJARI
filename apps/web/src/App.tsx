@@ -540,6 +540,7 @@ export default function App() {
     finally { setBusy(false); }
   };
 
+  const safeOnboardingPercent = Math.max(0, Math.min(100, Number.isFinite(progress?.completionPercent) ? progress?.completionPercent ?? 0 : 0));
   const orderedSteps = useMemo(() => progress?.steps.slice().sort((a,b) => a.sortOrder-b.sortOrder) ?? [], [progress]);
   const activeSetupStep = orderedSteps.find(step => step.stepKey === workspaceActiveStep) ?? orderedSteps.find(step => step.status !== "completed") ?? orderedSteps[0];
   const rawPathname = window.location.pathname;
@@ -649,8 +650,8 @@ export default function App() {
                 {!publishReadiness?.canPublish && <p className="mt-4 rounded-xl bg-surface p-3 text-xs leading-6 text-muted">لن يتاح النشر حتى تصبح جميع المتطلبات جاهزة.</p>}
               </div>
               <div className={workspaceView !== "setup" ? "hidden" : "rounded-3xl border border-line bg-white p-5 sm:p-7"}>
-                <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-black">قائمة إعداد المتجر</h2><p className="mt-1 text-sm text-muted">يمكنك التوقف والعودة لاحقاً؛ يتم حفظ تقدمك.</p></div><strong className="text-2xl text-primary">{progress?.completionPercent ?? 0}%</strong></div>
-                <div className="mt-5 h-2 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full bg-primary transition-all" style={{width:`${progress?.completionPercent ?? 0}%`}} /></div>
+                <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-black">قائمة إعداد المتجر</h2><p className="mt-1 text-sm text-muted">يمكنك التوقف والعودة لاحقاً؛ يتم حفظ تقدمك.</p></div><strong className="text-2xl text-primary">{safeOnboardingPercent}%</strong></div>
+                <div className="mt-5 h-2 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full bg-primary transition-all" style={{width:`${safeOnboardingPercent}%`}} /></div>
                 <div className="mt-6 grid gap-5 lg:grid-cols-[250px_minmax(0,1fr)]">
                   <nav aria-label="خطوات إعداد المتجر" className="h-fit rounded-2xl border border-line bg-[#fafafa] p-2">
                     {orderedSteps.map((step,index)=><button key={step.stepKey} type="button" onClick={()=>setWorkspaceActiveStep(step.stepKey)}
