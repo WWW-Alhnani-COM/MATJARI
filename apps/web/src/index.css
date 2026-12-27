@@ -699,12 +699,10 @@ footer .matjari-footer-copy { margin-inline: auto; }
 }
 
 
-/* MATJARI merchant dashboard redesign — shared page system */
+/* MATJARI merchant dashboard — unified responsive workspace */
 .matjari-dashboard-shell {
   --merchant-page-bg: #f5f5f6;
-  --merchant-panel: #ffffff;
   --merchant-line: #e7e7eb;
-  --merchant-muted: #71717a;
   --merchant-radius: 20px;
   background: var(--merchant-page-bg);
   color: #171717;
@@ -721,29 +719,27 @@ footer .matjari-footer-copy { margin-inline: auto; }
   padding: clamp(1rem, 2vw, 2rem) clamp(.85rem, 2.2vw, 2rem) 3rem;
 }
 .matjari-workspace-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
-  align-items: start;
-  gap: 1.5rem;
-  direction: rtl;
+  display: block;
   margin-top: 1.5rem;
+  direction: rtl;
 }
 .matjari-workspace-grid > div:first-child {
   min-width: 0;
-  margin: 0;
-  transition: none;
+  margin-right: 300px;
 }
 .matjari-workspace-grid > aside {
-  position: sticky;
-  top: 92px;
-  inset-inline-start: auto;
-  width: auto;
-  max-height: calc(100vh - 108px);
-  padding: 0;
-  overflow: auto;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
+  position: fixed;
+  top: 88px;
+  right: 0;
+  bottom: 0;
+  z-index: 35;
+  width: 280px;
+  max-height: calc(100vh - 88px);
+  padding: .75rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-left: 1px solid rgba(17,17,17,.08);
+  background: #f5f5f6;
 }
 .matjari-workspace-grid > aside nav {
   padding: .75rem;
@@ -762,13 +758,11 @@ footer .matjari-footer-copy { margin-inline: auto; }
   color: #c9162d;
   box-shadow: inset -3px 0 0 #d11a32;
 }
-.matjari-workspace-grid.is-collapsed {
-  grid-template-columns: minmax(0, 1fr) 82px;
+.matjari-workspace-grid.is-collapsed > div:first-child {
+  margin-right: 104px;
 }
-.matjari-workspace-grid.is-collapsed > div:first-child { margin: 0; }
 .matjari-workspace-grid.is-collapsed > aside {
-  width: auto;
-  padding: 0;
+  width: 88px;
 }
 .matjari-workspace-grid.is-collapsed > aside nav {
   padding: .55rem;
@@ -811,7 +805,9 @@ footer .matjari-footer-copy { margin-inline: auto; }
   border-color: #dedee3;
   font-size: .875rem;
 }
-.matjari-workspace-grid textarea { min-height: 104px; }
+.matjari-workspace-grid textarea {
+  min-height: 104px;
+}
 .matjari-workspace-grid button {
   min-height: 40px;
   border-radius: 11px;
@@ -845,36 +841,25 @@ footer .matjari-footer-copy { margin-inline: auto; }
 .matjari-workspace-grid .bg-surface {
   background: #f7f7f8;
 }
-.matjari-workspace-grid .matjari-page-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: .75rem;
+.matjari-dashboard-shell .matjari-sidebar-backdrop {
+  display: none;
 }
-.matjari-dashboard-shell .matjari-sidebar-backdrop { display: none; }
 @media (max-width: 1023px) {
-  .matjari-workspace-grid,
-  .matjari-workspace-grid.is-collapsed {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
   .matjari-workspace-grid > div:first-child,
-  .matjari-workspace-grid.is-collapsed > div:first-child { width: 100%; }
+  .matjari-workspace-grid.is-collapsed > div:first-child {
+    margin-right: 0;
+  }
   .matjari-workspace-grid > aside,
   .matjari-workspace-grid.is-collapsed > aside {
-    position: fixed;
-    inset: 0 0 0 auto;
+    top: 0;
+    right: 0;
+    bottom: 0;
     z-index: 65;
     width: min(340px, 88vw);
     max-height: 100dvh;
     padding: 1rem;
-    overflow-y: auto;
-    background: #f5f5f6;
     box-shadow: -18px 0 50px rgba(17,17,17,.16);
   }
-  .matjari-workspace-grid.is-collapsed > aside { width: min(340px, 88vw); }
   .matjari-dashboard-shell .matjari-sidebar-backdrop {
     position: fixed;
     inset: 0;
@@ -884,52 +869,24 @@ footer .matjari-footer-copy { margin-inline: auto; }
   }
 }
 @media (max-width: 639px) {
-  .matjari-dashboard-header { min-height: 64px; }
-  .matjari-dashboard-body { padding: .85rem .75rem 1.5rem; }
-  .matjari-workspace-grid { margin-top: 1rem; }
-  .matjari-workspace-grid h1 { font-size: 1.5rem; }
+  .matjari-dashboard-header {
+    min-height: 64px;
+  }
+  .matjari-dashboard-body {
+    padding: .85rem .75rem 1.5rem;
+  }
+  .matjari-workspace-grid {
+    margin-top: 1rem;
+  }
+  .matjari-workspace-grid h1 {
+    font-size: 1.5rem;
+  }
   .matjari-workspace-grid article,
   .matjari-workspace-grid section.rounded-2xl,
-  .matjari-workspace-grid section.rounded-3xl { border-radius: 16px; }
-  .matjari-workspace-grid table { min-width: 600px; }
-}
-
-/* Preserve the fixed right-hand navigation while the content remains fluid. */
-.matjari-workspace-grid {
-  display: block;
-  margin-top: 1.5rem;
-}
-.matjari-workspace-grid > div:first-child {
-  min-width: 0;
-  margin-right: 300px;
-}
-.matjari-workspace-grid > aside {
-  position: fixed;
-  top: 88px;
-  right: 0;
-  bottom: 0;
-  z-index: 35;
-  width: 280px;
-  max-height: calc(100vh - 88px);
-  padding: .75rem;
-  overflow-x: hidden;
-  overflow-y: auto;
-  border-left: 1px solid rgba(17,17,17,.08);
-  background: #f5f5f6;
-}
-.matjari-workspace-grid.is-collapsed > div:first-child { margin-right: 104px; }
-.matjari-workspace-grid.is-collapsed > aside { width: 88px; }
-@media (max-width: 1023px) {
-  .matjari-workspace-grid > div:first-child,
-  .matjari-workspace-grid.is-collapsed > div:first-child { margin-right: 0; }
-  .matjari-workspace-grid > aside {
-    top: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 65;
-    width: min(340px, 88vw);
-    max-height: 100dvh;
-    padding: 1rem;
+  .matjari-workspace-grid section.rounded-3xl {
+    border-radius: 16px;
   }
-  .matjari-workspace-grid.is-collapsed > aside { width: min(340px, 88vw); }
+  .matjari-workspace-grid table {
+    min-width: 600px;
+  }
 }
