@@ -42,7 +42,7 @@ export default function CustomersWorkspace({ storeId }: Props) {
           <p className="mt-1 text-sm text-muted">البحث والفرز والشرائح ستظهر عند توفر مصدر بيانات العملاء.</p>
         </div>
         <div className="px-5 py-12 text-center sm:py-16">
-          <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-surface text-2xl text-primary" aria-hidden="true">♙</div>
+          <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-[#fff1f3] text-primary" aria-hidden="true"><MatjariIcon name="users" size={28} /></div>
           <h3 className="mt-4 font-black">دليل العملاء غير متصل بعد</h3>
           <p className="mx-auto mt-2 max-w-xl text-sm leading-7 text-muted">
             عند توفير واجهات العملاء وربطها بالطلبات، ستظهر هنا بيانات الاتصال والملفات وسجل المشتريات وإمكانية البحث والتصفية.
