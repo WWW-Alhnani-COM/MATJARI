@@ -27,7 +27,7 @@ type Props = {
   storeName: string;
   storeStatus: string;
   progressPercent: number;
-  onNavigate: (view: "orders" | "products" | "setup" | "preview") => void;
+  onNavigate: (view: "orders" | "products" | "product-create" | "setup" | "preview") => void;
 };
 
 async function apiError(response: Response) {
