@@ -1,6 +1,7 @@
 import type { FormEvent } from "react";
 import { useState } from "react";
 import type { MerchantRouteDefinition } from "./MerchantRoutes";
+import MatjariIcon from "./MatjariIcon";
 
 type Props = {
   route: MerchantRouteDefinition;
@@ -87,7 +88,7 @@ export default function MerchantSettingsNotificationsWorkspace(props: Props) {
               <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900">بانتظار API</span>
             </div>
             <div className="mt-5 rounded-xl border border-dashed border-line px-5 py-12 text-center">
-              <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-[#f5f5f6] text-xl text-muted" aria-hidden="true">◈</div>
+              <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-[#f7f7f8] text-muted" aria-hidden="true"><MatjariIcon name="receipt" size={24} /></div>
               <h3 className="mt-3 font-black">لا توجد إشعارات للعرض</h3>
               <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-muted">
                 لا توجد حالياً واجهات API لتوليد الإشعارات أو جلبها أو تعليمها كمقروءة. لن نعرض إشعارات تجريبية على أنها أحداث حقيقية.
@@ -101,7 +102,7 @@ export default function MerchantSettingsNotificationsWorkspace(props: Props) {
               {["إشعارات البريد الإلكتروني", "إشعارات داخل لوحة التاجر", "تنبيهات الطلبات", "تنبيهات حالة المتجر"].map(label => (
                 <div key={label} className="flex items-center justify-between gap-3 rounded-xl border border-line p-3">
                   <span className="text-sm font-semibold">{label}</span>
-                  <span className="rounded-lg bg-[#f5f5f6] px-2.5 py-1 text-[11px] font-bold text-muted">غير متاح</span>
+                  <span className="rounded-lg bg-[#f7f7f8] px-2.5 py-1 text-[11px] font-bold text-muted">غير متاح</span>
                 </div>
               ))}
             </div>
@@ -116,7 +117,7 @@ export default function MerchantSettingsNotificationsWorkspace(props: Props) {
               ["preferences", "التفضيلات العامة"],
             ] as const).map(([id, label]) => (
               <button key={id} id={`settings-tab-${id}`} type="button" role="tab" aria-selected={activeSection === id} aria-controls={`settings-panel-${id}`} tabIndex={activeSection === id ? 0 : -1} onClick={() => setActiveSection(id)}
-                className={`rounded-xl px-4 py-2.5 text-sm font-bold ${activeSection === id ? "bg-[#fff0f2] text-[#d11a32]" : "text-muted hover:bg-[#f6f6f7]"}`}>
+                className={`rounded-xl px-4 py-2.5 text-sm font-bold ${activeSection === id ? "bg-[#fff1f3] text-[#d11a32]" : "text-muted hover:bg-[#f7f7f8]"}`}>
                 {label}
               </button>
             ))}
@@ -134,7 +135,7 @@ export default function MerchantSettingsNotificationsWorkspace(props: Props) {
               <label className="block text-xs font-bold">وصف المتجر
                 <textarea rows={4} maxLength={1000} value={identityDescription} onChange={event => setIdentityDescription(event.target.value)} className={field} placeholder="اكتب وصفاً مختصراً لنشاط متجرك وما يقدمه للعملاء." />
               </label>
-              <div className="rounded-xl border border-line bg-[#fafafa] p-3 text-xs leading-6 text-muted">
+              <div className="rounded-xl border border-line bg-[#f7f7f8] p-3 text-xs leading-6 text-muted">
                 تحديث الاسم والوصف يكتب إلى بيانات المتجر المحفوظة ويحدّث حالة خطوة بيانات المتجر في Onboarding.
               </div>
               <button type="submit" disabled={busy || identityName.trim().length < 2} className="rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white disabled:opacity-50">
