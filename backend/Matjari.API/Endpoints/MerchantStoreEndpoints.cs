@@ -309,13 +309,14 @@ public static class MerchantStoreEndpoints
         catch (StoreAccessDeniedException) { return Results.Forbid(); }
     }
 
-    private static string? BuildStorefrontUrl(IConfiguration configuration, string slug)
+    private static string BuildStorefrontUrl(IConfiguration configuration, string slug)
     {
+        var storefrontPath = $"/store/{Uri.EscapeDataString(slug)}";
         var frontendOrigin = configuration["Frontend:Origin"];
         if (!Uri.TryCreate(frontendOrigin, UriKind.Absolute, out var origin) ||
             origin.Scheme is not ("http" or "https") || string.IsNullOrWhiteSpace(origin.Host))
-            return null;
-        return new Uri(origin, $"/store/{Uri.EscapeDataString(slug)}").AbsoluteUri;
+            return storefrontPath;
+        return new Uri(origin, storefrontPath).AbsoluteUri;
     }
 
     public sealed record CreateStoreRequest(string? Name, string? Slug, string? DefaultCurrency, string? DefaultLocale);
