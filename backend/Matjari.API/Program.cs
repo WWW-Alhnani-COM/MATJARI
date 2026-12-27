@@ -156,6 +156,7 @@ app.MapGet("/api/v1/auth/csrf", (HttpContext context, IAntiforgery antiforgery) 
 app.MapAuthEndpoints();
 if (hasDatabase) app.MapActivityTaxonomyEndpoints();
 if (hasDatabase) app.MapMerchantStoreEndpoints();
+if (hasDatabase) app.MapPublicStorefrontEndpoints();
 if (hasDatabase) app.MapMerchantProductEndpoints();
 if (hasDatabase) app.MapMerchantStoreSetupEndpoints();
 if (hasDatabase) app.MapMerchantOrderEndpoints();
