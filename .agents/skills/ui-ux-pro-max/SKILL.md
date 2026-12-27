@@ -243,3 +243,19 @@ Then synthesize the design system + detailed searches and implement.
 ## Before Delivering App UI
 
 Read `references/pro-rules.md` and run through its canonical Pre-Delivery Checklist (icon/visual-element discipline, interaction feedback, light/dark contrast, safe-area layout, and accessibility — scoped to native/mobile app UI such as iOS, Android, React Native, and Flutter). Also read `references/quick-reference.md` directly for the §1–§3 (CRITICAL + HIGH) final pass, or for full stack-agnostic rules on web and desktop UI.
+
+
+## MATJARI Project Constraints (Mandatory Overlay)
+
+When this skill is used inside MATJARI, apply these project-specific constraints after the catalog recommendations:
+
+- Preserve the MATJARI brand palette exactly: primary red `#D11A32`, white `#FFFFFF`, and black `#111111`. Use neutral grays only for surfaces, borders, and secondary text. Do not introduce unrelated accent colors or change the brand mark.
+- The product is an Arabic-first, right-to-left commerce SaaS. Preserve `dir="rtl"`, logical CSS properties, Arabic typography, and the existing route structure.
+- The current stack is React 19, TypeScript, Vite 8, Tailwind CSS 4, and the shared `@matjari/design-system` tokens package. Reuse these; do not add a competing component library or a second design-token system.
+- Keep the merchant experience consistent across onboarding, dashboard, catalog, orders, customers, marketing, operations, store design, team, reports, settings, public marketing pages, storefront previews, and published storefronts.
+- Favor restrained Minimalism & Swiss Style: clear hierarchy, whitespace, consistent grid, subtle borders, low-noise surfaces, and purposeful micro-interactions. Avoid decorative gradients, heavy shadows, excessive pills, emoji icons, and arbitrary animation.
+- Keep interactive targets at least 44×44 CSS px where practical, maintain visible keyboard focus, label icon-only controls, and respect `prefers-reduced-motion`.
+- Preserve existing API behavior and truthful capability states. UI-only routes must not imply data is persisted or operations are active when no backend contract exists. Do not add mock data to operational metrics.
+- Do not change backend, database, migrations, or API contracts as part of UI-only work.
+- For this repository, commit each changed file separately and use commit messages that identify the file and its modification.
+- Before delivery, inspect every public and merchant route at narrow mobile, tablet, and desktop widths; check keyboard use, long Arabic strings, horizontal overflow, forms, tables, empty states, loading, error, and success feedback.
