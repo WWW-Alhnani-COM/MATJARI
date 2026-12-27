@@ -78,7 +78,7 @@ Liveness is not a readiness check for PostgreSQL or external dependencies.
 - `PATCH /api/v1/merchant/stores/{storeId}/onboarding/steps/{stepKey}` allows authorized store managers to set a step to `in_progress` or `deferred`.
 - Clients cannot mark a step completed. Completion is reserved for server-side feature operations after their underlying data has been validated.
 - Progress rows are protected by tenant query filters and forced PostgreSQL RLS.
-- Current checklist steps: store_created, activity, store_identity, template, visual_identity, first_product, contact, delivery, preview and publish. Feature-specific completion handlers will be added with their respective modules.
+- Current checklist steps: store_created, activity, store_identity, template, visual_identity, first_product, contact, delivery, preview and publish. Contact and delivery are optional recommendations; the remaining launch requirements continue to gate publication.
 
 ## Merchant activity selection
 - `GET /api/v1/merchant/stores/{storeId}/activity` returns the store's selected activity, or 204 when none is selected.
@@ -106,3 +106,13 @@ Liveness is not a readiness check for PostgreSQL or external dependencies.
 - `GET/POST/PUT/DELETE /api/v1/merchant/stores/{storeId}/order-statuses` lists, creates, edits localized labels/sort order, and deactivates merchant statuses. A custom status maps to exactly one canonical phase; its phase and key are immutable.
 - `orders.read` and `orders.manage` are separate store permissions. Primary owners retain the existing implicit store-level permission behavior; other members need these permissions assigned to an active store role.
 - Unsafe requests continue to require the existing antiforgery header. No production database migration is run by this PR.
+
+
+## Public storefront and publication
+- `GET /api/v1/storefront/{slug}` is anonymous and returns customer-facing data only when the store status is `active`.
+- The response contains the store identity, visual identity overrides, active products, active contact methods and active delivery regions. Merchant ownership, account, audit and draft data are never returned.
+- PostgreSQL RLS allows these public SELECT policies only when no tenant context is set. When a tenant context exists, the existing tenant policies remain the only policies that can expose that tenant's rows; anonymous storefront policies cannot widen tenant-scoped reads.
+- Public storefront access is read-only. Existing tenant write policies and privileges are unchanged.
+- The web app serves the public storefront at `/store/{slug}`. After publication, the API returns the canonical storefront path (or an absolute URL when `Frontend:Origin` is configured); the dashboard resolves a path against the current web origin so the same route works on the PR preview and production host.
+- Contact methods and delivery regions are optional. Missing values appear as non-blocking recommendations in publish readiness; they can be configured after publication.
+- EF migrations `20261227010000_PublicStorefrontRead` and `20261227020000_OptionalContactDelivery` apply the RLS and onboarding changes. Both have corresponding down migrations.
