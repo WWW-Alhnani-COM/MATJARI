@@ -207,6 +207,15 @@ export default function OrdersWorkspace({ storeId }: { storeId: string }) {
     processing: orders.filter(order => order.status === 2 || order.status === 3).length,
     completed: orders.filter(order => order.status === 4 || order.status === 5).length,
   }), [orders]);
+  useEffect(() => {
+    if (!selected) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !saving) closeDetails();
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [selected, saving]);
+
   const closeDetails = () => { setSelected(null); setHistory([]); };
   const refresh = () => void Promise.all([loadOrders(1, filter), loadStatuses()]);
 
