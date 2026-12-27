@@ -24,7 +24,7 @@ const COLOR_OPTIONS = ["#D11A32", "#111111", "#FFFFFF"];
 export default function StoreDesignWorkspace({ route }: Props) {
   const [activeTab, setActiveTab] = useState<"editor" | "sections" | "branding">("editor");
   const [brandColor, setBrandColor] = useState("#D11A32");
-  const [fontFamily, setFontFamily] = useState("IBM Plex Sans Arabic");
+  const fontFamily = "IBM Plex Sans Arabic";
   const [storeTitle, setStoreTitle] = useState("متجري");
   const [heroTitle, setHeroTitle] = useState("اكتشف منتجاتك المفضلة");
   const [heroDescription, setHeroDescription] = useState("تسوّق بسهولة واكتشف مجموعة مختارة من المنتجات.");
@@ -36,7 +36,6 @@ export default function StoreDesignWorkspace({ route }: Props) {
 
   const resetLocalPreview = () => {
     setBrandColor("#D11A32");
-    setFontFamily("IBM Plex Sans Arabic");
     setStoreTitle("متجري");
     setHeroTitle("اكتشف منتجاتك المفضلة");
     setHeroDescription("تسوّق بسهولة واكتشف مجموعة مختارة من المنتجات.");
@@ -126,7 +125,7 @@ export default function StoreDesignWorkspace({ route }: Props) {
                     <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface text-sm font-black text-muted">{index + 1}</div>
                     <div className="min-w-0 flex-1"><h3 className="text-sm font-black">{section.title}</h3><p className="mt-1 text-xs text-muted">{section.description}</p></div>
                     <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={section.visible} onChange={event => updateSection(section.id, event.target.checked)} /> ظاهر</label>
-                    <div className="flex gap-1"><button type="button" disabled={index === 0} onClick={() => moveSection(section.id, -1)} className="size-8 rounded-lg border border-line disabled:opacity-30" aria-label={"تحريك " + section.title + " للأعلى"}>↑</button><button type="button" disabled={index === sections.length - 1} onClick={() => moveSection(section.id, 1)} className="size-8 rounded-lg border border-line disabled:opacity-30" aria-label={"تحريك " + section.title + " للأسفل"}>↓</button></div>
+                    <div className="flex gap-1"><button type="button" disabled={index === 0} onClick={() => moveSection(section.id, -1)} className="grid size-11 place-items-center rounded-lg border border-line disabled:opacity-30" aria-label={"تحريك " + section.title + " للأعلى"}><MatjariIcon name="arrow-up" size={18} /></button><button type="button" disabled={index === sections.length - 1} onClick={() => moveSection(section.id, 1)} className="grid size-11 place-items-center rounded-lg border border-line disabled:opacity-30" aria-label={"تحريك " + section.title + " للأسفل"}><MatjariIcon name="arrow-down" size={18} /></button></div>
                   </article>
                 ))}
               </div>
@@ -138,7 +137,7 @@ export default function StoreDesignWorkspace({ route }: Props) {
               <div><h2 className="text-lg font-black">هوية واجهة المتجر</h2><p className="mt-1 text-sm text-muted">هذه الإعدادات تحاكي أدوات الهوية دون الكتابة إلى إعدادات المتجر الحالية.</p></div>
               <label className="block text-sm font-bold">اسم المتجر الظاهر<input value={storeTitle} onChange={event => setStoreTitle(event.target.value)} maxLength={80} className="mt-2 w-full rounded-xl border border-line px-4 py-3 text-sm font-normal" /></label>
               <div><p className="text-sm font-bold">اللون الرئيسي</p><div className="mt-3 flex flex-wrap gap-3">{COLOR_OPTIONS.map(color => <button key={color} type="button" onClick={() => setBrandColor(color)} aria-label={"اختيار اللون " + color} aria-pressed={brandColor === color} className={"size-10 rounded-full border-2 " + (brandColor === color ? "border-black ring-2 ring-offset-2 ring-primary" : "border-white")} style={{ backgroundColor: color }} />)}</div></div>
-              <label className="block text-sm font-bold">الخط العربي<select value={fontFamily} onChange={event => setFontFamily(event.target.value)} className="mt-2 w-full rounded-xl border border-line bg-white px-4 py-3 text-sm font-normal"><option value="Cairo">Cairo</option><option value="Tajawal">Tajawal</option><option value="IBM Plex Sans Arabic">IBM Plex Sans Arabic</option></select></label>
+              <div className="rounded-xl border border-line bg-[#f7f7f8] p-4"><p className="text-sm font-bold">الخط العربي المعتمد</p><p className="mt-1 text-sm text-muted">IBM Plex Sans Arabic</p><p className="mt-1 text-xs text-muted">خط موحد لضمان اتساق القراءة في واجهات MATJARI.</p></div>
               <label className="block text-sm font-bold">عنوان واجهة الترحيب<input value={heroTitle} onChange={event => setHeroTitle(event.target.value)} maxLength={100} className="mt-2 w-full rounded-xl border border-line px-4 py-3 text-sm font-normal" /></label>
               <label className="block text-sm font-bold">وصف الواجهة<textarea value={heroDescription} onChange={event => setHeroDescription(event.target.value)} rows={3} maxLength={240} className="mt-2 w-full rounded-xl border border-line px-4 py-3 text-sm font-normal" /></label>
             </section>
