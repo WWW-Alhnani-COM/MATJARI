@@ -43,6 +43,10 @@ export default function PublicStorefrontPage({ slug }: { slug: string }) {
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setNotFound(false);
+    setError("");
+    setStorefront(null);
     const normalizedSlug = slug.trim().toLowerCase();
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalizedSlug)) {
       setNotFound(true);
