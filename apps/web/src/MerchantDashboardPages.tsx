@@ -57,8 +57,12 @@ const productStatusLabels: Record<string, string> = {
   archived: "مؤرشف",
 };
 
-const formatDate = (value: string) =>
-  new Intl.DateTimeFormat("ar-YE", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+const formatDate = (value: string) => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : new Intl.DateTimeFormat("ar-YE", { dateStyle: "medium", timeStyle: "short" }).format(date);
+};
 
 const formatPrice = (value: number, currency: string) =>
   new Intl.NumberFormat("ar-YE", { style: "currency", currency, maximumFractionDigits: 2 }).format(value);
@@ -94,7 +98,7 @@ export function MerchantOverview({ storeId, storeName, storeStatus, progressPerc
 
   const activeProducts = products.filter(item => item.status === "active").length;
   const pendingOrdersInLatestFive = orders.filter(item => item.status === 1).length;
-  const safeProgressPercent = Math.max(0, Math.min(100, progressPercent));
+  const safeProgressPercent = Number.isFinite(progressPercent) ? Math.max(0, Math.min(100, progressPercent)) : 0;
 
   return (
     <section className="space-y-6" aria-labelledby="merchant-overview-title">
