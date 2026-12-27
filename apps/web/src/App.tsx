@@ -132,6 +132,15 @@ export default function App() {
     if (window.location.pathname !== route.path) window.history.pushState({}, "", route.path);
   }, []);
   useEffect(() => {
+    if (!workspaceNavOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setWorkspaceNavOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [workspaceNavOpen]);
+
+  useEffect(() => {
     const syncWorkspaceRoute = () => {
       setWorkspaceView(resolveMerchantRoute(window.location.pathname)?.id ?? "overview");
       setWorkspaceNavOpen(false);
