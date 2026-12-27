@@ -256,7 +256,7 @@ public static class MerchantStoreEndpoints
     }
 
     private static async Task<IResult> PublishAsync(
-        Guid storeId, HttpContext context, ClaimsPrincipal principal, IConfiguration configuration,
+        Guid storeId, HttpContext context, ClaimsPrincipal principal,
         StorePublishReadinessExecutor readinessExecutor, CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
@@ -274,7 +274,7 @@ public static class MerchantStoreEndpoints
                 result.Status,
                 result.PublishedAt,
                 result.Checks,
-                storefrontUrl = BuildStorefrontUrl(configuration, result.StoreSlug)
+                storefrontUrl = BuildStorefrontUrl(result.StoreSlug)
             });
         }
         catch (StoreAccessDeniedException) { return Results.Forbid(); }
@@ -289,7 +289,7 @@ public static class MerchantStoreEndpoints
     }
 
     private static async Task<IResult> GetOverviewAsync(
-        Guid storeId, ClaimsPrincipal principal, IConfiguration configuration, StoreAccessExecutor accessExecutor, CancellationToken cancellationToken)
+        Guid storeId, ClaimsPrincipal principal, StoreAccessExecutor accessExecutor, CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Results.Unauthorized();
@@ -303,21 +303,16 @@ public static class MerchantStoreEndpoints
                 cancellationToken);
             return overview is null ? Results.NotFound() : Results.Ok(overview with
             {
-                StorefrontUrl = overview.Status == "active" ? BuildStorefrontUrl(configuration, overview.Slug) : null
+                StorefrontUrl = overview.Status == "active" ? BuildStorefrontUrl(overview.Slug) : null
             });
         }
         catch (StoreAccessDeniedException) { return Results.Forbid(); }
     }
 
-    private static string BuildStorefrontUrl(IConfiguration configuration, string slug)
-    {
-        var storefrontPath = $"/store/{Uri.EscapeDataString(slug)}";
-        var frontendOrigin = configuration["Frontend:Origin"];
-        if (!Uri.TryCreate(frontendOrigin, UriKind.Absolute, out var origin) ||
-            origin.Scheme is not ("http" or "https") || string.IsNullOrWhiteSpace(origin.Host))
-            return storefrontPath;
-        return new Uri(origin, storefrontPath).AbsoluteUri;
-    }
+    // Return a canonical same-origin path. The web client resolves it against the
+    // active host, so PR previews and production use their own storefront origin.
+    private static string BuildStorefrontUrl(string slug) =>
+        $"/store/{Uri.EscapeDataString(slug)}";
 
     public sealed record CreateStoreRequest(string? Name, string? Slug, string? DefaultCurrency, string? DefaultLocale);
     public sealed record StoreCreatedResponse(Guid StoreId, string Slug, string Name, string Status, string DefaultCurrency, string DefaultLocale);
