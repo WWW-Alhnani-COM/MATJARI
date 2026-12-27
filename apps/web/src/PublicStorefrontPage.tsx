@@ -18,7 +18,7 @@ type PublicStorefront = {
   deliveryRegions: { regionKey: string; name: string; fee: number; currency: string; minDays: number; maxDays: number }[];
 };
 
-const API = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\\/$/, "");
+const API = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 
 function contactHref(type: string, value: string) {
   if (type === "whatsapp") {
