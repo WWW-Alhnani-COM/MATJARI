@@ -1,3 +1,5 @@
+import MatjariIcon from "./MatjariIcon";
+
 type Props = { storeId: string };
 
 /**
