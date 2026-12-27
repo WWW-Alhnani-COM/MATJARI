@@ -134,6 +134,7 @@ export default function App() {
   useEffect(() => {
     const syncWorkspaceRoute = () => {
       setWorkspaceView(resolveMerchantRoute(window.location.pathname)?.id ?? "overview");
+      setWorkspaceNavOpen(false);
     };
     window.addEventListener("popstate", syncWorkspaceRoute);
     return () => window.removeEventListener("popstate", syncWorkspaceRoute);
