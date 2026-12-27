@@ -15,7 +15,7 @@ public static class ActivityTaxonomyEndpoints
     }
 
     private static async Task<IResult> GetActiveActivitiesAsync(
-        string? locale, MatjariDbContext db, CancellationToken cancellationToken)
+        string? locale, string? scope, MatjariDbContext db, CancellationToken cancellationToken)
     {
         var language = string.IsNullOrWhiteSpace(locale) ? "ar" : locale.Trim().ToLowerInvariant();
         if (language is not ("ar" or "en"))
@@ -24,6 +24,10 @@ public static class ActivityTaxonomyEndpoints
                 ["locale"] = ["Supported locales are ar and en."]
             });
 
+        var mainOnly = string.Equals(scope, "main", StringComparison.OrdinalIgnoreCase);
+        if (!string.IsNullOrWhiteSpace(scope) && !mainOnly)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["scope"] = ["Supported scope is main."] });
+
         var all = await db.ActivityCategories.AsNoTracking()
             .OrderBy(item => item.Level)
             .ThenBy(item => item.SortOrder)
@@ -31,15 +35,8 @@ public static class ActivityTaxonomyEndpoints
             .ToListAsync(cancellationToken);
 
         var active = all.Where(item => item.IsActive).ToDictionary(item => item.Id);
-        bool HasActiveAncestors(Guid? parentId)
-        {
-            if (parentId is null) return true;
-            if (!active.TryGetValue(parentId.Value, out var parent)) return false;
-            return HasActiveAncestors(parent.ParentId);
-        }
-
         var items = active.Values
-            .Where(item => HasActiveAncestors(item.ParentId))
+            .Where(item => !mainOnly || item.ParentId is null)
             .OrderBy(item => item.Level)
             .ThenBy(item => item.SortOrder)
             .ThenBy(item => item.NameAr)
@@ -48,7 +45,7 @@ public static class ActivityTaxonomyEndpoints
                 item.NameAr, item.NameEn,
                 language == "ar" ? item.NameAr : item.NameEn,
                 item.DescriptionAr, item.DescriptionEn,
-                item.IsSelectable, item.SortOrder))
+                mainOnly || item.IsSelectable, item.SortOrder))
             .ToArray();
 
         return Results.Ok(new ActivityTaxonomyResponse(language, items));

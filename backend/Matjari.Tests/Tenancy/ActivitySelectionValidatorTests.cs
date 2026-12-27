@@ -9,59 +9,43 @@ public sealed class ActivitySelectionValidatorTests
     private static readonly DateTimeOffset Now = DateTimeOffset.Parse("2026-12-24T00:00:00Z");
 
     [Fact]
-    public void AcceptsSelectableSecondLevelActivityWithActiveRoot()
+    public void AcceptsActiveRootActivityEvenWhenLegacySelectableFlagIsFalse()
+    {
+        var root = Category(1, null, 1, true, false);
+        var categories = new Dictionary<Guid, ActivityCategory> { [root.Id] = root };
+
+        Assert.Equal(ActivitySelectionValidation.Valid, ActivitySelectionValidator.Validate(categories, root.Id));
+    }
+
+    [Fact]
+    public void RejectsNestedActivityEvenWhenSelectable()
     {
         var root = Category(1, null, 1, true, false);
         var child = Category(2, root.Id, 2, true, true);
         var categories = new Dictionary<Guid, ActivityCategory> { [root.Id] = root, [child.Id] = child };
 
-        Assert.Equal(ActivitySelectionValidation.Valid, ActivitySelectionValidator.Validate(categories, child.Id));
-    }
-
-    [Fact]
-    public void AcceptsSelectableThirdLevelActivityWithCompleteActiveHierarchy()
-    {
-        var root = Category(1, null, 1, true, false);
-        var child = Category(2, root.Id, 2, true, false);
-        var specialty = Category(3, child.Id, 3, true, true);
-        var categories = new Dictionary<Guid, ActivityCategory>
-        {
-            [root.Id] = root, [child.Id] = child, [specialty.Id] = specialty
-        };
-
-        Assert.Equal(ActivitySelectionValidation.Valid, ActivitySelectionValidator.Validate(categories, specialty.Id));
+        Assert.Equal(ActivitySelectionValidation.Invalid, ActivitySelectionValidator.Validate(categories, child.Id));
     }
 
     [Theory]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    public void RejectsInactiveOrNonSelectableActivity(bool active, bool selectable)
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RejectsInactiveRootActivity(bool selectable)
     {
-        var root = Category(1, null, 1, true, false);
-        var child = Category(2, root.Id, 2, active, selectable);
-        var categories = new Dictionary<Guid, ActivityCategory> { [root.Id] = root, [child.Id] = child };
+        var root = Category(1, null, 1, false, selectable);
+        var categories = new Dictionary<Guid, ActivityCategory> { [root.Id] = root };
 
-        Assert.Equal(ActivitySelectionValidation.Invalid, ActivitySelectionValidator.Validate(categories, child.Id));
+        Assert.Equal(ActivitySelectionValidation.Invalid, ActivitySelectionValidator.Validate(categories, root.Id));
     }
 
     [Fact]
-    public void RejectsActivityWithInactiveAncestor()
+    public void RejectsRootWithParentReference()
     {
-        var root = Category(1, null, 1, false, false);
-        var child = Category(2, root.Id, 2, true, true);
-        var categories = new Dictionary<Guid, ActivityCategory> { [root.Id] = root, [child.Id] = child };
+        var parent = Category(1, null, 1, true, false);
+        var malformedRoot = Category(2, parent.Id, 1, true, false);
+        var categories = new Dictionary<Guid, ActivityCategory> { [parent.Id] = parent, [malformedRoot.Id] = malformedRoot };
 
-        Assert.Equal(ActivitySelectionValidation.Invalid, ActivitySelectionValidator.Validate(categories, child.Id));
-    }
-
-    [Fact]
-    public void RejectsActivityWithWrongParentLevel()
-    {
-        var root = Category(1, null, 1, true, false);
-        var child = Category(2, root.Id, 3, true, true);
-        var categories = new Dictionary<Guid, ActivityCategory> { [root.Id] = root, [child.Id] = child };
-
-        Assert.Equal(ActivitySelectionValidation.Invalid, ActivitySelectionValidator.Validate(categories, child.Id));
+        Assert.Equal(ActivitySelectionValidation.Invalid, ActivitySelectionValidator.Validate(categories, malformedRoot.Id));
     }
 
     [Fact]

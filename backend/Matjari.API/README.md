@@ -78,11 +78,11 @@ Liveness is not a readiness check for PostgreSQL or external dependencies.
 - `PATCH /api/v1/merchant/stores/{storeId}/onboarding/steps/{stepKey}` allows authorized store managers to set a step to `in_progress` or `deferred`.
 - Clients cannot mark a step completed. Completion is reserved for server-side feature operations after their underlying data has been validated.
 - Progress rows are protected by tenant query filters and forced PostgreSQL RLS.
-- Current checklist steps: store_created, activity, store_identity, template, visual_identity, first_product, contact, delivery, preview and publish. Feature-specific completion handlers will be added with their respective modules.
+- Current checklist steps: store_created, activity, store_identity, template, visual_identity, first_product, contact, delivery, preview and publish. Contact and delivery are optional recommendations; the remaining launch requirements continue to gate publication.
 
 ## Merchant activity selection
 - `GET /api/v1/merchant/stores/{storeId}/activity` returns the store's selected activity, or 204 when none is selected.
-- `PUT /api/v1/merchant/stores/{storeId}/activity` accepts `activityCategoryId`, validates that the active selectable category is level 2 or 3 and that every active ancestor has the exact preceding level, stores the selection, completes the persisted onboarding activity step and writes a tenant-scoped audit event in one transaction.
+- `PUT /api/v1/merchant/stores/{storeId}/activity` accepts `activityCategoryId` and validates that the selected category is an active top-level activity (`level = 1`, `parent_id IS NULL`). Nested categories are rejected in the merchant setup flow. The endpoint stores the selection, completes the persisted onboarding activity step and writes a tenant-scoped audit event in one transaction.
 - Global activity taxonomy remains read-only to merchant clients through `GET /api/v1/catalog/activities?locale=ar|en`.
 
 ## Merchant store identity
@@ -106,3 +106,13 @@ Liveness is not a readiness check for PostgreSQL or external dependencies.
 - `GET/POST/PUT/DELETE /api/v1/merchant/stores/{storeId}/order-statuses` lists, creates, edits localized labels/sort order, and deactivates merchant statuses. A custom status maps to exactly one canonical phase; its phase and key are immutable.
 - `orders.read` and `orders.manage` are separate store permissions. Primary owners retain the existing implicit store-level permission behavior; other members need these permissions assigned to an active store role.
 - Unsafe requests continue to require the existing antiforgery header. No production database migration is run by this PR.
+
+
+## Public storefront and publication
+- `GET /api/v1/storefront/{slug}` is anonymous and returns customer-facing data only when the store status is `active`.
+- The response contains the store identity, visual identity overrides, active products, active contact methods and active delivery regions. Merchant ownership, account, audit and draft data are never returned.
+- PostgreSQL RLS allows these public SELECT policies only when no tenant context is set. When a tenant context exists, the existing tenant policies remain the only policies that can expose that tenant's rows; anonymous storefront policies cannot widen tenant-scoped reads.
+- Public storefront access is read-only. Existing tenant write policies and privileges are unchanged.
+- The web app serves the public storefront at `/store/{slug}`. After publication, the API returns the canonical same-origin path; the dashboard resolves it against the current web origin so PR previews and production each link to their own storefront host.
+- Contact methods and delivery regions are optional. Missing values appear as non-blocking recommendations in publish readiness; they can be configured after publication.
+- EF migrations `20261227010000_PublicStorefrontRead` and `20261227020000_OptionalContactDelivery` apply the RLS and onboarding changes. Both have corresponding down migrations.

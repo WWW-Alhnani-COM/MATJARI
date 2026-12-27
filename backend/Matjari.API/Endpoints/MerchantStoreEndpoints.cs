@@ -267,7 +267,15 @@ public static class MerchantStoreEndpoints
                 userId, storeId, context.TraceIdentifier,
                 context.Connection.RemoteIpAddress?.ToString(),
                 context.Request.Headers.UserAgent.ToString(), cancellationToken);
-            return result is null ? Results.NotFound() : Results.Ok(result);
+            return result is null ? Results.NotFound() : Results.Ok(new
+            {
+                result.StoreId,
+                result.StoreSlug,
+                result.Status,
+                result.PublishedAt,
+                result.Checks,
+                storefrontUrl = BuildStorefrontUrl(result.StoreSlug)
+            });
         }
         catch (StoreAccessDeniedException) { return Results.Forbid(); }
         catch (StoreNotReadyException exception)
@@ -293,14 +301,22 @@ public static class MerchantStoreEndpoints
                     .Select(store => new StoreOverviewResponse(store.Id, store.Slug, store.Name, store.Status, store.DefaultCurrency, store.DefaultLocale))
                     .SingleOrDefaultAsync(ct),
                 cancellationToken);
-            return overview is null ? Results.NotFound() : Results.Ok(overview);
+            return overview is null ? Results.NotFound() : Results.Ok(overview with
+            {
+                StorefrontUrl = overview.Status == "active" ? BuildStorefrontUrl(overview.Slug) : null
+            });
         }
         catch (StoreAccessDeniedException) { return Results.Forbid(); }
     }
 
+    // Return a canonical same-origin path. The web client resolves it against the
+    // active host, so PR previews and production use their own storefront origin.
+    private static string BuildStorefrontUrl(string slug) =>
+        $"/store/{Uri.EscapeDataString(slug)}";
+
     public sealed record CreateStoreRequest(string? Name, string? Slug, string? DefaultCurrency, string? DefaultLocale);
     public sealed record StoreCreatedResponse(Guid StoreId, string Slug, string Name, string Status, string DefaultCurrency, string DefaultLocale);
-    public sealed record StoreOverviewResponse(Guid StoreId, string Slug, string Name, string Status, string DefaultCurrency, string DefaultLocale);
+    public sealed record StoreOverviewResponse(Guid StoreId, string Slug, string Name, string Status, string DefaultCurrency, string DefaultLocale, string? StorefrontUrl = null);
     public sealed record UpdateOnboardingStepRequest(string Status);
     public sealed record UpdateStoreActivityRequest(Guid ActivityCategoryId);
     public sealed record UpdateStoreIdentityRequest(string? Name, string? Description);

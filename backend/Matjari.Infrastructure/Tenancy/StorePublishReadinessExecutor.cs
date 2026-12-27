@@ -39,7 +39,7 @@ public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExec
         {
             var readiness = await BuildReadinessAsync(db, storeId, ct);
             if (readiness is null) return null;
-            if (readiness.Checks.Any(check => check.Key != "preview" && !check.IsReady))
+            if (readiness.Checks.Any(check => check.Key != "preview" && check.IsRequired && !check.IsReady))
                 throw new StoreNotReadyException(readiness);
 
             var snapshot = await BuildPreviewSnapshotAsync(db, ct);
@@ -113,7 +113,8 @@ public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExec
 
         var activityReady = store.ActivityCategoryId is Guid activityId &&
             await db.ActivityCategories.AsNoTracking().AnyAsync(
-                item => item.Id == activityId && item.IsActive && item.IsSelectable,
+                item => item.Id == activityId && item.IsActive &&
+                    ((item.Level == 1 && item.ParentId == null) || item.IsSelectable),
                 cancellationToken);
 
         var design = await db.StoreDesigns.AsNoTracking()
@@ -178,9 +179,9 @@ public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExec
             new("first_product", "First product", firstProductReady,
                 firstProductReady ? "At least one active product is saved." : "Add and activate at least one product."),
             new("contact", "Contact methods", contactReady,
-                contactReady ? "At least one active customer contact method is saved." : "Add at least one active contact method."),
+                contactReady ? "At least one active customer contact method is saved." : "Recommended: add at least one active contact method.", false),
             new("delivery", "Delivery settings", deliveryReady,
-                deliveryReady ? "At least one active delivery region and fee is saved." : "Add at least one active delivery region and shipping fee."),
+                deliveryReady ? "At least one active delivery region and fee is saved." : "Recommended: add at least one active delivery region and shipping fee.", false),
             new("preview", "Store preview", previewReady,
                 previewReady ? "A current preview of the saved store configuration has been reviewed." : "Generate and review a preview after completing the other setup requirements.")
         };
@@ -189,7 +190,7 @@ public sealed class StorePublishReadinessExecutor(StoreAccessExecutor accessExec
             storeId,
             store.Status,
             store.Slug,
-            store.Status == "draft" && checks.All(check => check.IsReady),
+            store.Status == "draft" && checks.Where(check => check.IsRequired).All(check => check.IsReady),
             checks);
     }
 
@@ -273,7 +274,8 @@ public sealed record StorePublishReadinessCheck(
     string Key,
     string Label,
     bool IsReady,
-    string Message);
+    string Message,
+    bool IsRequired = true);
 
 public sealed class StoreNotReadyException(StorePublishReadiness readiness)
     : InvalidOperationException("The store does not meet all publication requirements.")

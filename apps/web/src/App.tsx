@@ -5,20 +5,37 @@ import BrandLogo from "./BrandLogo";
 import OrdersWorkspace from "./OrdersWorkspace";
 import StorefrontPreview from "./StorefrontPreview";
 import { MerchantOverview, MerchantProductsWorkspace } from "./MerchantDashboardPages";
+import { getMerchantNavigation, getMerchantRoute, resolveMerchantRoute } from "./MerchantRoutes";
+import MerchantRoutePage from "./MerchantRoutePage";
+import CustomersWorkspace from "./CustomersWorkspace";
+import MerchantShippingContactWorkspace from "./MerchantShippingContactWorkspace";
+import MerchantSettingsNotificationsWorkspace from "./MerchantSettingsNotificationsWorkspace";
+import MerchantActivitySeoWorkspace from "./MerchantActivitySeoWorkspace";
+import PublicStorefrontPage from "./PublicStorefrontPage";
 
 type AuthUser = { id: string; email: string; emailVerified: boolean; status: string };
 type OnboardingStep = { stepKey: string; sortOrder: number; status: "pending" | "in_progress" | "deferred" | "completed"; isRequired: boolean; updatedAt: string; completedAt: string | null };
 type OnboardingProgress = { storeId: string; totalSteps: number; completedSteps: number; completionPercent: number; steps: OnboardingStep[] };
-type StoreCreated = { storeId: string; slug: string; name: string; status: string };
+type StoreCreated = { storeId: string; slug: string; name: string; status: string; storefrontUrl?: string | null };
 type ActivityOption = { id: string; parentId: string | null; key: string; level: number; nameAr: string; nameEn: string; name: string; isSelectable: boolean; sortOrder: number };
 type SelectedActivity = { activityCategoryId: string; key: string; level: number; nameAr: string; nameEn: string; isActive: boolean };
 type StoreIdentity = { storeId: string; name: string; description: string | null };
-type PublishReadiness = { storeId: string; storeStatus: string; storeSlug: string; canPublish: boolean; checks: { key: string; label: string; isReady: boolean; message: string }[] };
+type PublishReadiness = { storeId: string; storeStatus: string; storeSlug: string; canPublish: boolean; checks: { key: string; label: string; isReady: boolean; message: string; isRequired: boolean }[] };
 type StoreProduct = { productId: string; slug: string; name: string; description: string | null; price: number; compareAtPrice: number | null; currency: string; sku: string | null; attributes: Record<string, unknown>; status: string };
 type ContactMethod = { contactMethodId: string; methodType: string; label: string; value: string; isPrimary: boolean; isActive: boolean };
 type DeliveryRegion = { deliveryRegionId: string; regionKey: string; name: string; fee: number; currency: string; minDays: number; maxDays: number; isActive: boolean };
 type StorePreview = { previewId: string; storeName: string; storeSlug: string; templateKey: string | null; configurationFingerprint: string; createdAt: string; expiresAt: string; products: { productId: string; slug: string; name: string; description: string | null; price: number; currency: string; attributesJson: string }[]; contactMethods: { contactMethodId: string; methodType: string; label: string; value: string; isPrimary: boolean }[]; deliveryRegions: { deliveryRegionId: string; regionKey: string; name: string; fee: number; currency: string; minDays: number; maxDays: number }[] };
 type TemplateDesign = { templateKey: string; nameAr: string; nameEn: string; activityProfileKey: string; version: number; templateDefinition: { baseSections: string[]; sections: { key: string; labelAr: string; labelEn: string }[]; activityProfiles: Record<string, { sections: string[] }> }; designConfig: Record<string, unknown> };
+const MERCHANT_ICON_GLYPHS: Record<string, string> = {
+  "layout-dashboard": "▦", "shopping-bag": "▱", "package-x": "▧", package: "▣",
+  "package-plus": "⊞", folders: "▤", "badge-check": "✓", warehouse: "▥",
+  "clipboard-list": "☷", users: "♧", "ticket-percent": "%", megaphone: "◁",
+  store: "▣", palette: "◉", "panels-top-left": "▦", eye: "◎", globe: "◉",
+  truck: "▰", "messages-square": "▱", "user-round-plus": "⊕", "shield-check": "◇",
+  "chart-no-axes-combined": "⌁", "chart-column": "▥", "chart-bar": "▤",
+  bell: "♢", history: "↶", settings: "⚙", search: "⌕", "shopping-cart": "⌑",
+};
+
 const API = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 const labels: Record<string, string> = {
   store_created: "إنشاء المتجر", activity: "اختيار النشاط التجاري", store_identity: "بيانات المتجر",
@@ -32,8 +49,8 @@ const descriptions: Record<string, string> = {
   template: "اختر القالب الافتراضي المناسب لنشاطك.",
   visual_identity: "خصص ألوان متجرك وخطوطه وصوره.",
   first_product: "ابدأ بإضافة منتج واحد على الأقل.",
-  contact: "أضف رقم الهاتف ووسيلة التواصل مع العملاء.",
-  delivery: "حدد مناطق التوصيل ورسومها.",
+  contact: "وسائل التواصل اختيارية، لكنها موصى بها لتسهيل تواصل العملاء معك.",
+  delivery: "إعداد مناطق التوصيل ورسومها اختياري، لكنه موصى به لتوضيح خيارات الشحن للعملاء.",
   preview: "راجع شكل المتجر قبل إتاحته للزوار.",
   publish: "انشر المتجر بعد استكمال متطلبات الإطلاق.",
 };
@@ -82,9 +99,6 @@ export default function App() {
   const [selectedActivityId, setSelectedActivityId] = useState("");
   const [savedActivity, setSavedActivity] = useState<SelectedActivity | null>(null);
   const [activityLocale, setActivityLocale] = useState<"ar" | "en">("ar");
-  const [primaryActivityId, setPrimaryActivityId] = useState("");
-  const [secondaryActivityId, setSecondaryActivityId] = useState("");
-  const [specialtyActivityId, setSpecialtyActivityId] = useState("");
   const [activityLoading, setActivityLoading] = useState(false);
   const [activityError, setActivityError] = useState("");
   const activityRequestId = useRef(0);
@@ -92,24 +106,34 @@ export default function App() {
   const [identityDescription, setIdentityDescription] = useState("");
   const [templateDesign, setTemplateDesign] = useState<TemplateDesign | null>(null);
   const [busy, setBusy] = useState(false);
+  const [identitySaveStatus, setIdentitySaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [designSaveStatus, setDesignSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const hydratedStoreId = useRef("");
+  const identitySavedSnapshot = useRef("");
+  const designSavedSnapshot = useRef("");
+  const identitySaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const designSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const identitySaveInFlight = useRef(false);
+  const designSaveInFlight = useRef(false);
+  const identityQueuedSnapshot = useRef<string | null>(null);
+  const designQueuedSnapshot = useRef<string | null>(null);
+  const identityCurrentSnapshot = useRef("");
+  const designCurrentSnapshot = useRef("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [workspaceNavOpen, setWorkspaceNavOpen] = useState(false);
   const [workspaceNavCollapsed, setWorkspaceNavCollapsed] = useState(false);
   const [workspaceActiveStep, setWorkspaceActiveStep] = useState("");
-  const [workspaceView, setWorkspaceView] = useState<"overview" | "orders" | "products" | "setup" | "preview">(() => {
-    const segment = window.location.pathname.split("/").filter(Boolean).at(-1);
-    return segment === "orders" || segment === "products" || segment === "setup" || segment === "preview" ? segment : "overview";
-  });
-  const navigateWorkspace = useCallback((view: "overview" | "orders" | "products" | "setup" | "preview") => {
-    setWorkspaceView(view);
-    const target = view === "overview" ? "/merchant" : "/merchant/" + view;
-    if (window.location.pathname !== target) window.history.pushState({}, "", target);
+  const [workspaceView, setWorkspaceView] = useState(() => resolveMerchantRoute(window.location.pathname)?.id ?? "overview");
+  const navigateWorkspace = useCallback((view: string) => {
+    const route = getMerchantRoute(view);
+    if (!route) return;
+    setWorkspaceView(route.id);
+    if (window.location.pathname !== route.path) window.history.pushState({}, "", route.path);
   }, []);
   useEffect(() => {
     const syncWorkspaceRoute = () => {
-      const segment = window.location.pathname.split("/").filter(Boolean).at(-1);
-      setWorkspaceView(segment === "orders" || segment === "products" || segment === "setup" || segment === "preview" ? segment : "overview");
+      setWorkspaceView(resolveMerchantRoute(window.location.pathname)?.id ?? "overview");
     };
     window.addEventListener("popstate", syncWorkspaceRoute);
     return () => window.removeEventListener("popstate", syncWorkspaceRoute);
@@ -160,9 +184,18 @@ export default function App() {
     setPreviewSummary(previewResponse.status === 204 ? null : await previewResponse.json());
     setProgress(await progressResponse.json());
     const identity: StoreIdentity = await identityResponse.json();
+    const identitySnapshot = JSON.stringify({ name: identity.name, description: identity.description ?? "" });
+    identitySavedSnapshot.current = identitySnapshot;
+    identityCurrentSnapshot.current = identitySnapshot;
+    setIdentitySaveStatus("saved");
     setIdentityName(identity.name);
     setIdentityDescription(identity.description ?? "");
-    if (designResponse.status === 204) setTemplateDesign(null);
+    if (designResponse.status === 204) {
+      designSavedSnapshot.current = "";
+      designCurrentSnapshot.current = "";
+      setDesignSaveStatus("idle");
+      setTemplateDesign(null);
+    }
     else {
       if (!designResponse.ok) throw new Error(await readError(designResponse));
       const design: TemplateDesign = await designResponse.json();
@@ -173,11 +206,21 @@ export default function App() {
       setFontFamily(overrides.fontFamily ?? "Cairo");
       setLogoUrl(overrides.logoUrl ?? "");
       setCoverImageUrl(overrides.coverImageUrl ?? "");
+      const designSnapshot = JSON.stringify({
+        brandColor: overrides.brandColor ?? "#111111",
+        accentColor: overrides.accentColor ?? "#D11A32",
+        fontFamily: overrides.fontFamily ?? "Cairo",
+        logoUrl: overrides.logoUrl ?? "",
+        coverImageUrl: overrides.coverImageUrl ?? "",
+      });
+      designSavedSnapshot.current = designSnapshot;
+      designCurrentSnapshot.current = designSnapshot;
+      setDesignSaveStatus("saved");
     }
+    hydratedStoreId.current = storeId;
     if (activityResponse.status === 204) {
       setSavedActivity(null);
       setSelectedActivityId("");
-      setPrimaryActivityId(""); setSecondaryActivityId(""); setSpecialtyActivityId("");
     } else {
       if (!activityResponse.ok) throw new Error(await readError(activityResponse));
       const selected: SelectedActivity = await activityResponse.json();
@@ -190,7 +233,7 @@ export default function App() {
     const requestId = ++activityRequestId.current;
     setActivityLoading(true); setActivityError("");
     try {
-      const response = await fetch(`${API}/api/v1/catalog/activities?locale=${locale}`);
+      const response = await fetch(`${API}/api/v1/catalog/activities?locale=${locale}&scope=main`);
       if (!response.ok) throw new Error(await readError(response));
       const catalog = await response.json() as { items: ActivityOption[] };
       if (requestId === activityRequestId.current) setActivities(catalog.items ?? []);
@@ -209,24 +252,11 @@ export default function App() {
     if (!selectedActivityId || activities.length === 0) return;
     const selected = activities.find(item => item.id === selectedActivityId);
     if (!selected) return;
-    if (selected.level === 2) {
-      setPrimaryActivityId(selected.parentId ?? "");
-      setSecondaryActivityId(selected.id);
-      setSpecialtyActivityId("");
-    } else if (selected.level === 3) {
-      const parent = activities.find(item => item.id === selected.parentId);
-      setPrimaryActivityId(parent?.parentId ?? "");
-      setSecondaryActivityId(parent?.id ?? "");
-      setSpecialtyActivityId(selected.id);
-    }
   }, [selectedActivityId, activities]);
 
-  const primaryActivities = activities.filter(item => item.level === 1);
-  const secondaryActivities = activities.filter(item => item.level === 2 && item.parentId === primaryActivityId);
-  const specialtyActivities = activities.filter(item => item.level === 3 && item.parentId === secondaryActivityId);
+  const primaryActivities = activities.filter(item => item.level === 1 && item.parentId === null);
   const selectedActivity = activities.find(item => item.id === selectedActivityId);
-  const canSaveActivity = Boolean(selectedActivity?.isSelectable) &&
-    (specialtyActivities.length === 0 || Boolean(specialtyActivityId));
+  const canSaveActivity = Boolean(selectedActivity?.isSelectable && selectedActivity.level === 1 && selectedActivity.parentId === null);
 
   useEffect(() => {
     let active = true;
@@ -293,26 +323,6 @@ export default function App() {
     finally { setBusy(false); }
   };
 
-  const saveIdentity = async () => {
-    if (!store) return;
-    setBusy(true); setError(""); setNotice("");
-    try {
-      const response = await fetch(`${API}/api/v1/merchant/stores/${store.storeId}/identity`, {
-        method: "PUT", credentials: "include", headers: await csrfHeaders(),
-        body: JSON.stringify({ name: identityName, description: identityDescription }),
-      });
-      if (!response.ok) throw new Error(await readError(response));
-      const identity: StoreIdentity = await response.json();
-      setIdentityName(identity.name);
-      setIdentityDescription(identity.description ?? "");
-      setStore(current => current ? { ...current, name: identity.name } : current);
-      await loadProgress(store.storeId);
-      await loadPublishReadiness(store.storeId);
-      setNotice("تم حفظ هوية المتجر وإكمال هذه الخطوة.");
-    } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ بيانات المتجر."); }
-    finally { setBusy(false); }
-  };
-
   const saveActivity = async () => {
     if (!store || !selectedActivityId) return;
     setBusy(true); setError(""); setNotice("");
@@ -353,20 +363,80 @@ export default function App() {
     finally { setBusy(false); }
   };
 
-  const saveVisualIdentity = async () => {
-    if (!store) return;
-    setBusy(true); setError(""); setNotice("");
+  const persistIdentitySnapshot = async (snapshot: string) => {
+    if (!store || hydratedStoreId.current !== store.storeId) return;
+    if (identitySaveInFlight.current) { identityQueuedSnapshot.current = snapshot; return; }
+    identitySaveInFlight.current = true;
+    setIdentitySaveStatus("saving");
     try {
-      const response = await fetch(`${API}/api/v1/merchant/stores/${store.storeId}/design/visual-identity`, {
+      const value = JSON.parse(snapshot) as { name: string; description: string };
+      const response = await fetch(`${API}/api/v1/merchant/stores/${store.storeId}/identity`, {
         method: "PUT", credentials: "include", headers: await csrfHeaders(),
-        body: JSON.stringify({ brandColor, accentColor, fontFamily, logoUrl: logoUrl || null, coverImageUrl: coverImageUrl || null }),
+        body: JSON.stringify({ name: value.name, description: value.description }),
       });
       if (!response.ok) throw new Error(await readError(response));
-      await restoreStore(store.storeId);
-      setNotice("تم حفظ الهوية البصرية والتحقق من ألوان المتجر.");
-    } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ الهوية البصرية."); }
-    finally { setBusy(false); }
+      const identity: StoreIdentity = await response.json();
+      identitySavedSnapshot.current = snapshot;
+      setStore(current => current?.storeId === store.storeId ? { ...current, name: identity.name } : current);
+      if (identityCurrentSnapshot.current === snapshot) setIdentitySaveStatus("saved");
+      await Promise.all([loadProgress(store.storeId), loadPublishReadiness(store.storeId)]);
+    } catch {
+      if (identityCurrentSnapshot.current === snapshot) setIdentitySaveStatus("error");
+    } finally {
+      identitySaveInFlight.current = false;
+      const queued = identityQueuedSnapshot.current;
+      identityQueuedSnapshot.current = null;
+      if (queued && queued !== identitySavedSnapshot.current) void persistIdentitySnapshot(queued);
+    }
   };
+
+  const persistDesignSnapshot = async (snapshot: string) => {
+    if (!store || hydratedStoreId.current !== store.storeId || !templateDesign) return;
+    if (designSaveInFlight.current) { designQueuedSnapshot.current = snapshot; return; }
+    designSaveInFlight.current = true;
+    setDesignSaveStatus("saving");
+    try {
+      const value = JSON.parse(snapshot) as { brandColor: string; accentColor: string; fontFamily: string; logoUrl: string; coverImageUrl: string };
+      const response = await fetch(`${API}/api/v1/merchant/stores/${store.storeId}/design/visual-identity`, {
+        method: "PUT", credentials: "include", headers: await csrfHeaders(),
+        body: JSON.stringify({ ...value, logoUrl: value.logoUrl || null, coverImageUrl: value.coverImageUrl || null }),
+      });
+      if (!response.ok) throw new Error(await readError(response));
+      designSavedSnapshot.current = snapshot;
+      if (designCurrentSnapshot.current === snapshot) setDesignSaveStatus("saved");
+      await Promise.all([loadProgress(store.storeId), loadPublishReadiness(store.storeId)]);
+    } catch {
+      if (designCurrentSnapshot.current === snapshot) setDesignSaveStatus("error");
+    } finally {
+      designSaveInFlight.current = false;
+      const queued = designQueuedSnapshot.current;
+      designQueuedSnapshot.current = null;
+      if (queued && queued !== designSavedSnapshot.current) void persistDesignSnapshot(queued);
+    }
+  };
+
+  useEffect(() => {
+    if (!store || hydratedStoreId.current !== store.storeId) return;
+    const snapshot = JSON.stringify({ name: identityName.trim(), description: identityDescription });
+    identityCurrentSnapshot.current = snapshot;
+    if (snapshot === identitySavedSnapshot.current) return;
+    if (snapshot.length < 2 || identityName.trim().length < 2) return;
+    if (identitySaveTimer.current) clearTimeout(identitySaveTimer.current);
+    setIdentitySaveStatus("idle");
+    identitySaveTimer.current = setTimeout(() => { void persistIdentitySnapshot(snapshot); }, 700);
+    return () => { if (identitySaveTimer.current) clearTimeout(identitySaveTimer.current); };
+  }, [store?.storeId, identityName, identityDescription]);
+
+  useEffect(() => {
+    if (!store || !templateDesign || hydratedStoreId.current !== store.storeId) return;
+    const snapshot = JSON.stringify({ brandColor, accentColor, fontFamily, logoUrl, coverImageUrl });
+    designCurrentSnapshot.current = snapshot;
+    if (snapshot === designSavedSnapshot.current) return;
+    if (designSaveTimer.current) clearTimeout(designSaveTimer.current);
+    setDesignSaveStatus("idle");
+    designSaveTimer.current = setTimeout(() => { void persistDesignSnapshot(snapshot); }, 700);
+    return () => { if (designSaveTimer.current) clearTimeout(designSaveTimer.current); };
+  }, [store?.storeId, templateDesign?.templateKey, brandColor, accentColor, fontFamily, logoUrl, coverImageUrl]);
 
   const createContactMethod = async () => {
     if (!store) return;
@@ -451,11 +521,11 @@ export default function App() {
         }
         throw new Error(await readError(response));
       }
-      const published = await response.json();
-      setStore(current => current ? { ...current, status: published.status } : current);
+      const published: { status: string; storefrontUrl: string | null } = await response.json();
+      setStore(current => current ? { ...current, status: published.status, storefrontUrl: published.storefrontUrl } : current);
       await loadPublishReadiness(store.storeId);
       await loadProgress(store.storeId);
-      setNotice("تم نشر المتجر بنجاح.");
+      setNotice(published.storefrontUrl ? "تم نشر المتجر بنجاح. أصبح رابط المتجر متاحاً للزيارة." : "تم نشر المتجر، لكن عنوان الواجهة غير مضبوط في إعدادات الخادم؛ لم يتم إنشاء رابط زيارة.");
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر نشر المتجر."); }
     finally { setBusy(false); }
   };
@@ -471,13 +541,18 @@ export default function App() {
   };
 
   const orderedSteps = useMemo(() => progress?.steps.slice().sort((a,b) => a.sortOrder-b.sortOrder) ?? [], [progress]);
+  const activeSetupStep = orderedSteps.find(step => step.stepKey === workspaceActiveStep) ?? orderedSteps.find(step => step.status !== "completed") ?? orderedSteps[0];
   const rawPathname = window.location.pathname;
   const pathname = rawPathname.length > 1 && rawPathname.endsWith("/") ? rawPathname.slice(0, -1) : rawPathname;
-  if (pathname !== "/register" && pathname !== "/login" && pathname !== "/merchant" && !pathname.startsWith("/merchant/")) return <MarketingSite />;
-  const apiConfigured = Boolean(API);
+  const activeMerchantRoute = resolveMerchantRoute(pathname);
+  const publicStoreSlug = pathname.startsWith("/store/") ? pathname.slice("/store/".length) : null;
+  if (publicStoreSlug !== null) return <PublicStorefrontPage slug={publicStoreSlug} />;
+  if (pathname !== "/register" && pathname !== "/login" && !activeMerchantRoute) return <MarketingSite />;
+  // An empty API base uses the same-origin proxy provided by the Render preview service.
+  const apiConfigured = true;
   return (
-    <main dir="rtl" className={`min-h-screen bg-[#f5f5f6] text-[#111111] ${store ? "matjari-dashboard-shell" : "overflow-hidden"}`}>
-      <header className={`sticky top-0 z-40 flex items-center justify-between border-b border-line/70 bg-white/95 px-4 py-3 backdrop-blur-xl sm:px-6 lg:px-8 ${store ? "matjari-dashboard-header" : "mx-auto max-w-7xl"}`}>
+    <main dir="rtl" className={`min-h-screen bg-[#f5f5f6] text-[#111111] ${user ? "matjari-dashboard-shell" : "overflow-hidden"}`}>
+      <header className={`sticky top-0 z-40 flex items-center justify-between border-b border-line/70 bg-white/95 px-4 py-3 backdrop-blur-xl sm:px-6 lg:px-8 ${user ? "matjari-dashboard-header" : "mx-auto max-w-7xl"}`}>
         <a href="/" className="inline-flex items-center gap-2.5" aria-label="MATJARI | متجري">
           <BrandLogo tone="light" />
           <span className="inline-flex items-center gap-2.5 whitespace-nowrap text-[#111111]">
@@ -486,10 +561,10 @@ export default function App() {
             <span dir="rtl" className="text-[19px] font-extrabold leading-none">متجري</span>
           </span>
         </a>
-        {store ? <div className="flex min-w-0 items-center gap-2 sm:gap-3"><div className="hidden min-w-0 text-left sm:block"><p className="truncate text-xs font-bold text-[#111111]">{store.name}</p><p className="text-[11px] text-muted">مساحة إدارة المتجر</p></div><button type="button" onClick={()=>setWorkspaceNavCollapsed(value=>!value)} aria-expanded={!workspaceNavCollapsed} aria-controls="workspace-sidebar" className="hidden min-h-10 items-center gap-2 rounded-xl border border-line bg-white px-3 text-xs font-bold text-ink hover:border-primary lg:inline-flex"><span aria-hidden="true">{workspaceNavCollapsed?"⇤":"⇥"}</span><span>{workspaceNavCollapsed?"توسيع القائمة":"طي القائمة"}</span></button><button type="button" onClick={()=>setWorkspaceNavOpen(value=>!value)} aria-expanded={workspaceNavOpen} aria-controls="workspace-sidebar" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-white px-3 text-xs font-bold text-ink lg:hidden"><span aria-hidden="true">☰</span><span>القائمة</span></button><span className="hidden text-xs text-muted xl:block">{user?.email}</span><button disabled={busy} onClick={logout} className="rounded-xl border border-line px-3 py-2 text-xs font-bold hover:border-primary hover:text-primary disabled:opacity-50 sm:px-4 sm:text-sm">تسجيل الخروج</button></div> : user ? <div className="flex items-center gap-3"><span className="hidden text-sm text-muted sm:block">{user.email}</span><button disabled={busy} onClick={logout} className="rounded-xl border border-line px-4 py-2 text-sm font-bold hover:border-primary hover:text-primary disabled:opacity-50">تسجيل الخروج</button></div> : <span className="rounded-full bg-red-50 px-3 py-1.5 text-xs font-bold text-primary">الإطلاق الأولي المجاني</span>}
+        {store ? <div className="flex min-w-0 items-center gap-2 sm:gap-3"><div className="hidden min-w-0 text-left sm:block"><p className="truncate text-xs font-bold text-[#111111]">{store.name}</p><p className="text-[11px] text-muted">مساحة إدارة المتجر</p></div><button type="button" onClick={()=>setWorkspaceNavCollapsed(value=>!value)} aria-expanded={!workspaceNavCollapsed} aria-controls="workspace-sidebar" className="hidden min-h-10 items-center gap-2 rounded-xl border border-line bg-white px-3 text-xs font-bold text-ink hover:border-primary lg:inline-flex"><span aria-hidden="true">{workspaceNavCollapsed?"⇤":"⇥"}</span><span>{workspaceNavCollapsed?"توسيع القائمة":"طي القائمة"}</span></button><button type="button" onClick={()=>setWorkspaceNavOpen(value=>!value)} aria-expanded={workspaceNavOpen} aria-controls="workspace-sidebar" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-white px-3 text-xs font-bold text-ink lg:hidden"><span aria-hidden="true">☰</span><span>القائمة</span></button><span className="hidden text-xs text-muted xl:block">{user?.email}</span><button type="button" disabled={busy} onClick={logout} className="rounded-xl border border-line px-3 py-2 text-xs font-bold hover:border-primary hover:text-primary disabled:opacity-50 sm:px-4 sm:text-sm">تسجيل الخروج</button></div> : user ? <div className="flex items-center gap-3"><span className="hidden text-sm text-muted sm:block">{user.email}</span><button type="button" disabled={busy} onClick={logout} className="rounded-xl border border-line px-4 py-2 text-sm font-bold hover:border-primary hover:text-primary disabled:opacity-50">تسجيل الخروج</button></div> : <span className="rounded-full bg-red-50 px-3 py-1.5 text-xs font-bold text-primary">الإطلاق الأولي المجاني</span>}
       </header>
 
-      <div className={store ? "matjari-dashboard-body" : "mx-auto max-w-7xl px-5 pb-16 lg:px-10"}>
+      <div className={user ? "matjari-dashboard-body" : "mx-auto max-w-7xl px-5 pb-16 lg:px-10"}>
         {error && <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
         {notice && <div role="status" className="mb-5 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{notice}</div>}
         {!apiConfigured && <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">لم يتم ضبط عنوان API. أضف VITE_API_BASE_URL إلى متغيرات بيئة الواجهة.</div>}
@@ -517,26 +592,46 @@ export default function App() {
               <label className="mt-4 block text-sm font-bold" htmlFor="password">كلمة المرور</label>
               <input id="password" type="password" autoComplete={authMode==="register"?"new-password":"current-password"} minLength={authMode==="register"?12:1} required value={password} onChange={e=>setPassword(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-4 py-3 outline-none focus:border-primary" placeholder={authMode==="register"?"12 حرفاً على الأقل":"كلمة المرور"} />
               {authMode==="register" && <p className="mt-2 text-xs text-muted">يجب أن تتكون كلمة المرور من 12 حرفاً على الأقل.</p>}
-              <button disabled={busy || !apiConfigured} className="mt-6 w-full rounded-xl bg-primary px-5 py-3.5 text-sm font-extrabold text-white transition hover:brightness-95 disabled:opacity-50">{busy?"جارٍ التنفيذ…":authMode==="register"?"إنشاء الحساب":"تسجيل الدخول"}</button>
+              <button type="submit" disabled={busy || !apiConfigured} className="mt-6 w-full rounded-xl bg-primary px-5 py-3.5 text-sm font-extrabold text-white transition hover:brightness-95 disabled:opacity-50">{busy?"جارٍ التنفيذ…":authMode==="register"?"إنشاء الحساب":"تسجيل الدخول"}</button>
               <p className="mt-4 text-center text-xs text-muted">لا توجد باقات مدفوعة مفعلة في الإطلاق الأولي.</p>
             </form>
           </section>
         ) : !store ? (
-          <section className="mx-auto max-w-3xl py-12 sm:py-16">
-            <div className="mb-8"><span className="text-sm font-bold text-primary">الخطوة التالية</span><h1 className="mt-3 text-4xl font-black">أنشئ مساحة متجرك</h1><p className="mt-3 leading-7 text-muted">الحساب جاهز. أدخل البيانات الأساسية لإنشاء متجر مسودة، ثم أكمل الإعداد من لوحة التحكم.</p></div>
-            <form onSubmit={createStore} className="rounded-3xl border border-line bg-white p-6 sm:p-8">
-              <label htmlFor="storeName" className="block text-sm font-bold">اسم المتجر</label>
-              <input id="storeName" required minLength={2} maxLength={160} value={storeName} onChange={e=>setStoreName(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-4 py-3 outline-none focus:border-primary" placeholder="مثال: متجر الأناقة" />
-              <label htmlFor="slug" className="mt-5 block text-sm font-bold">رابط المتجر</label>
-              <div className="mt-2 flex items-center overflow-hidden rounded-xl border border-line focus-within:border-primary"><input id="slug" required minLength={3} maxLength={80} dir="ltr" value={slug} onChange={e=>setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,"-").replace(/--+/g,"-").replace(/^-+|-+$/g,""))} className="min-w-0 flex-1 px-4 py-3 text-left outline-none" placeholder="my-store" /><span className="border-s border-line bg-surface px-3 py-3 text-xs text-muted">.matjari</span></div>
-              <p className="mt-2 text-xs text-muted">استخدم أحرفاً إنجليزية صغيرة وأرقاماً وشرطة واحدة بين الكلمات.</p>
-              <button disabled={busy} className="mt-7 rounded-xl bg-primary px-6 py-3.5 text-sm font-extrabold text-white disabled:opacity-50">{busy?"جارٍ إنشاء المتجر…":"إنشاء المتجر والمتابعة"}</button>
-            </form>
+          <section className="space-y-7 py-8 sm:py-10">
+            <header className="flex flex-wrap items-end justify-between gap-4">
+              <div><span className="text-sm font-bold text-primary">مساحة التاجر</span><h1 className="mt-2 text-3xl font-black">لوحة التحكم</h1><p className="mt-2 text-sm leading-7 text-muted">ابدأ بإنشاء مساحة متجرك، ثم ستظهر هنا أدوات إدارة المنتجات والطلبات والعملاء والإعدادات.</p></div>
+              <span className="rounded-xl border border-line bg-white px-4 py-3 text-sm font-bold text-muted">حالة المتجر: لم يتم الإنشاء</span>
+            </header>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {[
+                {label:"المنتجات",value:"تظهر بعد إنشاء المتجر"},
+                {label:"الطلبات",value:"تظهر بعد إنشاء المتجر"},
+                {label:"العملاء",value:"تظهر بعد إنشاء المتجر"},
+                {label:"إعداد المتجر",value:"الخطوة الحالية"}
+              ].map(item=><article key={item.label} className="rounded-2xl border border-line bg-white p-4"><p className="text-xs font-bold text-muted">{item.label}</p><p className="mt-3 text-sm font-extrabold">{item.value}</p></article>)}
+            </div>
+            <div className="grid items-start gap-5 lg:grid-cols-[250px_minmax(0,1fr)]">
+              <aside className="rounded-2xl border border-line bg-white p-3">
+                <p className="px-3 py-2 text-xs font-black text-muted">إدارة المتجر</p>
+                <div className="grid gap-1">
+                  <div className="flex min-h-11 items-center gap-3 rounded-xl bg-[#fff0f2] px-3 py-2 text-sm font-bold text-primary"><span className="grid size-8 place-items-center rounded-lg bg-white">▦</span>الرئيسية</div>
+                  {["المنتجات","الطلبات","العملاء","التسويق","التصميم","الشحن والتوصيل","الفريق والصلاحيات","الإعدادات"].map(item=><div key={item} aria-disabled="true" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-muted/60"><span className="grid size-8 place-items-center rounded-lg bg-surface">—</span>{item}<span className="ms-auto text-[10px]">بعد إنشاء المتجر</span></div>)}
+                </div>
+              </aside>
+              <div className="rounded-3xl border border-line bg-white p-5 sm:p-8">
+                <div className="mb-6"><p className="text-xs font-black text-primary">إعداد المتجر · الخطوة الأولى</p><h2 className="mt-2 text-2xl font-black">إنشاء مساحة متجرك</h2><p className="mt-2 max-w-2xl text-sm leading-7 text-muted">أنشئ مساحة المتجر كمسودة. بعد نجاح الحفظ ستنتقل مباشرة إلى لوحة التاجر وإعدادات المتجر المتدرجة.</p></div>
+                <form onSubmit={createStore} className="space-y-5">
+                  <div><label htmlFor="storeName" className="block text-sm font-bold">اسم المتجر</label><input id="storeName" required minLength={2} maxLength={160} value={storeName} onChange={e=>setStoreName(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-4 py-3 outline-none focus:border-primary" placeholder="مثال: متجر الأناقة" /></div>
+                  <div><label htmlFor="slug" className="block text-sm font-bold">رابط المتجر</label><div className="mt-2 flex items-center overflow-hidden rounded-xl border border-line focus-within:border-primary"><input id="slug" required minLength={3} maxLength={80} dir="ltr" value={slug} onChange={e=>setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,"-").replace(/--+/g,"-").replace(/^-+|-+$/g,""))} className="min-w-0 flex-1 px-4 py-3 text-left outline-none" placeholder="my-store" /><span className="border-s border-line bg-surface px-3 py-3 text-xs text-muted">/store/</span></div><p className="mt-2 text-xs text-muted">استخدم أحرفاً إنجليزية صغيرة وأرقاماً وشرطة واحدة بين الكلمات.</p></div>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5"><p className="text-xs text-muted">سيتم حفظ المتجر في الخادم بحالة مسودة.</p><button type="submit" disabled={busy} className="rounded-xl bg-primary px-6 py-3.5 text-sm font-extrabold text-white disabled:opacity-50">{busy?"جارٍ إنشاء المتجر…":"إنشاء المتجر والمتابعة"}</button></div>
+                </form>
+              </div>
+            </div>
           </section>
         ) : (
           <section className="py-8 sm:py-10">
             <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
-              <div><span className="text-sm font-bold text-primary">مساحة التاجر</span><h1 className="mt-2 text-3xl font-black">{({overview:"الرئيسية",orders:"إدارة الطلبات",products:"إدارة المنتجات",setup:"إعداد المتجر",preview:"معاينة المتجر"} as const)[workspaceView]}</h1><p className="mt-2 text-sm text-muted">{store.name} · {workspaceView==="overview"?"تابع أداء متجرك والمهام اليومية.":workspaceView==="orders"?"راجع الطلبات وحدّث مراحلها التشغيلية.":workspaceView==="products"?"أدر كتالوج المنتجات وحالات النشر.":workspaceView==="preview"?"راجع آخر نسخة معاينة محفوظة.":"أكمل بيانات المتجر والهوية والتوصيل."}</p></div>
+              <div><span className="text-sm font-bold text-primary">مساحة التاجر</span><h1 className="mt-2 text-3xl font-black">{({overview:"الرئيسية",orders:"إدارة الطلبات",products:"إدارة المنتجات",setup:"إعداد المتجر",preview:"معاينة المتجر"} as const)[workspaceView] ?? activeMerchantRoute?.label ?? "لوحة التاجر"}</h1><p className="mt-2 text-sm text-muted">{store.name} · {workspaceView==="overview"?"تابع أداء متجرك والمهام اليومية.":workspaceView==="orders"?"راجع الطلبات وحدّث مراحلها التشغيلية.":workspaceView==="products"?"أدر كتالوج المنتجات وحالات النشر.":workspaceView==="preview"?"راجع آخر نسخة معاينة محفوظة.":workspaceView==="setup"?"أكمل بيانات المتجر والهوية والتوصيل.":activeMerchantRoute?.description ?? "إدارة متجرك من مكان واحد."}</p>{store.status === "active" && store.storefrontUrl && <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white p-3"><a href={new URL(store.storefrontUrl, window.location.origin).toString()} target="_blank" rel="noreferrer" className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white">زيارة المتجر</a><button type="button" onClick={() => void navigator.clipboard.writeText(new URL(store.storefrontUrl!, window.location.origin).toString()).then(() => setNotice("تم نسخ رابط المتجر." )).catch(() => setError("تعذر نسخ الرابط من المتصفح."))} className="rounded-lg border border-line px-4 py-2.5 text-xs font-bold">نسخ رابط المتجر</button><span dir="ltr" className="min-w-0 break-all text-xs text-muted">{new URL(store.storefrontUrl, window.location.origin).toString()}</span></div>}</div>
               <div className="rounded-2xl border border-line bg-white px-5 py-3"><p className="text-xs text-muted">حالة المتجر</p><p className="mt-1 font-extrabold">{store.status === "active" ? "منشور" : "مسودة — غير منشور"}</p></div>
             </div>
             <div className={`matjari-workspace-grid mt-8 ${workspaceNavCollapsed?"is-collapsed":""}`}>
@@ -547,8 +642,8 @@ export default function App() {
                 </div>
                 <div className="mt-5 grid gap-2 sm:grid-cols-2">
                   {(publishReadiness?.checks ?? []).map(check => <div key={check.key} className="flex items-start gap-3 rounded-xl border border-line p-3">
-                    <span aria-hidden="true" className={check.isReady ? "mt-0.5 text-green-700" : "mt-0.5 text-primary"}>{check.isReady ? "✓" : "!"}</span>
-                    <div className="min-w-0"><p className="text-sm font-bold">{check.label}</p><p className="mt-1 text-xs leading-5 text-muted">{check.message}</p></div>
+                    <span aria-hidden="true" className={check.isReady ? "mt-0.5 text-green-700" : check.isRequired ? "mt-0.5 text-primary" : "mt-0.5 text-amber-700"}>{check.isReady ? "✓" : check.isRequired ? "!" : "•"}</span>
+                    <div className="min-w-0 flex-1"><div className="flex items-center gap-2"><p className="text-sm font-bold">{check.label}</p>{!check.isRequired && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">موصى به</span>}</div><p className="mt-1 text-xs leading-5 text-muted">{check.message}</p></div>
                   </div>)}
                 </div>
                 {!publishReadiness?.canPublish && <p className="mt-4 rounded-xl bg-surface p-3 text-xs leading-6 text-muted">لن يتاح النشر حتى تصبح جميع المتطلبات جاهزة.</p>}
@@ -556,14 +651,23 @@ export default function App() {
               <div className={workspaceView !== "setup" ? "hidden" : "rounded-3xl border border-line bg-white p-5 sm:p-7"}>
                 <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-black">قائمة إعداد المتجر</h2><p className="mt-1 text-sm text-muted">يمكنك التوقف والعودة لاحقاً؛ يتم حفظ تقدمك.</p></div><strong className="text-2xl text-primary">{progress?.completionPercent ?? 0}%</strong></div>
                 <div className="mt-5 h-2 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full bg-primary transition-all" style={{width:`${progress?.completionPercent ?? 0}%`}} /></div>
-                <div className="mt-6 space-y-3">
-                  {orderedSteps.map((step,index)=><article id={`workspace-step-${step.stepKey}`} key={step.stepKey} className="scroll-mt-28 rounded-2xl border border-line p-4">
+                <div className="mt-6 grid gap-5 lg:grid-cols-[250px_minmax(0,1fr)]">
+                  <nav aria-label="خطوات إعداد المتجر" className="h-fit rounded-2xl border border-line bg-[#fafafa] p-2">
+                    {orderedSteps.map((step,index)=><button key={step.stepKey} type="button" onClick={()=>setWorkspaceActiveStep(step.stepKey)}
+                      aria-current={activeSetupStep?.stepKey===step.stepKey?"step":undefined}
+                      className={`mb-1 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-right transition last:mb-0 ${activeSetupStep?.stepKey===step.stepKey?"bg-white text-primary shadow-sm ring-1 ring-primary/15":"text-muted hover:bg-white"}`}>
+                      <span className={`grid size-8 shrink-0 place-items-center rounded-full text-xs font-black ${step.status==="completed"?"bg-green-50 text-green-700":"bg-[#ededee] text-muted"}`}>{step.status==="completed"?"✓":String(index+1).padStart(2,"0")}</span>
+                      <span className="min-w-0 flex-1"><span className="block text-sm font-bold">{labels[step.stepKey] ?? step.stepKey}</span><span className="mt-1 block text-[11px] text-muted">{step.status==="completed"?"مكتملة":step.status==="in_progress"?"قيد التنفيذ":step.status==="deferred"?"مؤجلة":"لم تبدأ"}</span></span>
+                    </button>)}
+                  </nav>
+                  <div className="min-w-0">
+                  {orderedSteps.filter(step=>step.stepKey===activeSetupStep?.stepKey).map((step,index)=><article id={`workspace-step-${step.stepKey}`} key={step.stepKey} className="scroll-mt-28 rounded-2xl border border-line bg-white p-5 sm:p-6">
                     <div className="flex items-start gap-3">
                       <span className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-black ${step.status==="completed"?"bg-green-50 text-green-700":"bg-surface text-muted"}`}>{step.status==="completed"?"✓":String(index+1).padStart(2,"0")}</span>
                       <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-extrabold">{labels[step.stepKey] ?? step.stepKey}</h3><span className="rounded-full bg-surface px-2.5 py-1 text-[11px] font-bold text-muted">{step.status==="completed"?"مكتملة":step.status==="in_progress"?"قيد التنفيذ":step.status==="deferred"?"مؤجلة":"لم تبدأ"}</span>{step.isRequired&&<span className="text-[11px] text-muted">مطلوبة</span>}</div><p className="mt-1 text-sm leading-6 text-muted">{descriptions[step.stepKey] ?? "أكمل هذه الخطوة لتجهيز متجرك."}</p>
                         {step.stepKey==="preview" ? <div className="mt-4 space-y-3">
-                          <p className="text-sm leading-6 text-muted">أنشئ معاينة من البيانات المحفوظة، ثم راجع المنتجات ووسائل التواصل ومناطق التوصيل قبل النشر. صلاحية المعاينة 24 ساعة، وأي تعديل لاحق على الإعدادات يتطلب معاينة جديدة.</p>
-                          <button type="button" disabled={busy || !publishReadiness?.checks.filter(check=>check.key!=="preview").every(check=>check.isReady)} onClick={createStorePreview} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy ? "جارٍ إنشاء المعاينة…" : previewSummary ? "تحديث المعاينة" : "إنشاء معاينة المتجر"}</button>
+                          <p className="text-sm leading-6 text-muted">أنشئ معاينة من البيانات المحفوظة وراجع شكل المتجر قبل النشر. وسائل التواصل ومناطق التوصيل اختيارية ويمكن إضافتها لاحقاً. صلاحية المعاينة 24 ساعة، وأي تعديل لاحق على الإعدادات يتطلب معاينة جديدة.</p>
+                          <button type="button" disabled={busy || !publishReadiness?.checks.filter(check=>check.key!=="preview").every(check=>!check.isRequired || check.isReady)} onClick={createStorePreview} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy ? "جارٍ إنشاء المعاينة…" : previewSummary ? "تحديث المعاينة" : "إنشاء معاينة المتجر"}</button>
                           {previewSummary && <StorefrontPreview
                             storeName={previewSummary.storeName}
                             storeDescription={identityDescription}
@@ -600,7 +704,7 @@ export default function App() {
                             </label>
                           </div>
                           <div className="flex items-center gap-2 rounded-xl bg-surface p-3"><span className="h-8 w-8 rounded-lg" style={{backgroundColor:brandColor}}/><span className="h-8 w-8 rounded-lg" style={{backgroundColor:accentColor}}/><span className="text-xs text-muted">معاينة ألوان الهوية</span></div>
-                          <button type="button" disabled={busy} onClick={saveVisualIdentity} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy ? "جارٍ الحفظ…" : "حفظ الهوية البصرية"}</button>
+                          <p role="status" aria-live="polite" className="text-xs font-semibold text-muted">{designSaveStatus==="saving"?"جارٍ حفظ الهوية البصرية…":designSaveStatus==="saved"?"تم حفظ الهوية البصرية":designSaveStatus==="error"?"تعذر الحفظ. عدّل الحقول لإعادة المحاولة.":"يُحفظ التعديل تلقائياً بعد التوقف عن التغيير."}</p>
                         </div> : step.stepKey==="contact" ? <div className="mt-4 space-y-3">
                           <div className="grid gap-3 sm:grid-cols-3">
                             <label className="block text-xs font-bold">نوع التواصل
@@ -656,7 +760,7 @@ export default function App() {
                           <input id="store-identity-name" required minLength={2} maxLength={160} value={identityName} onChange={e=>setIdentityName(e.target.value)} className="w-full rounded-xl border border-line px-3 py-3 text-sm outline-none focus:border-primary" />
                           <label htmlFor="store-identity-description" className="block text-xs font-bold">وصف المتجر (اختياري)</label>
                           <textarea id="store-identity-description" rows={4} maxLength={1000} value={identityDescription} onChange={e=>setIdentityDescription(e.target.value)} className="w-full resize-y rounded-xl border border-line px-3 py-3 text-sm outline-none focus:border-primary" placeholder="اكتب وصفاً مختصراً يعرّف العملاء بمتجرك." />
-                          <button disabled={busy || identityName.trim().length<2} onClick={saveIdentity} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy?"جارٍ الحفظ…":"حفظ بيانات المتجر"}</button>
+                          <p role="status" aria-live="polite" className="text-xs font-semibold text-muted">{identitySaveStatus==="saving"?"جارٍ حفظ بيانات المتجر…":identitySaveStatus==="saved"?"تم حفظ بيانات المتجر":identitySaveStatus==="error"?"تعذر الحفظ. عدّل الحقول لإعادة المحاولة.":"يُحفظ التعديل تلقائياً بعد التوقف عن الكتابة."}</p>
                         </div> : step.stepKey==="template" ? <div className="mt-4 rounded-xl bg-surface p-4">
                           {templateDesign ? <>
                             <p className="font-bold">{templateDesign.nameAr}</p>
@@ -679,39 +783,42 @@ export default function App() {
                           {activityError && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800"><p>{activityError}</p><button type="button" onClick={()=>void loadActivityCatalog(activityLocale)} className="mt-2 font-bold underline">إعادة المحاولة</button></div>}
                           {activityLoading ? <p role="status" className="text-sm text-muted">جارٍ تحميل الأنشطة…</p> :
                             activities.length === 0 ? <p className="rounded-xl bg-surface p-3 text-sm text-muted">لا توجد أنشطة متاحة حالياً.</p> :
-                            <div className="matjari-form-grid">
-                              <label className="block text-xs font-bold">النشاط الرئيسي
-                                <select value={primaryActivityId} onChange={e=>{setPrimaryActivityId(e.target.value);setSecondaryActivityId("");setSpecialtyActivityId("");setSelectedActivityId("");}} className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-3 text-sm font-normal">
-                                  <option value="">اختر النشاط الرئيسي</option>{primaryActivities.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
-                                </select>
-                              </label>
-                              <label className="block text-xs font-bold">التصنيف الفرعي
-                                <select value={secondaryActivityId} onChange={e=>{setSecondaryActivityId(e.target.value);setSpecialtyActivityId("");setSelectedActivityId(e.target.value);}} disabled={!primaryActivityId} className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-3 text-sm font-normal disabled:opacity-50">
-                                  <option value="">اختر التصنيف الفرعي</option>{secondaryActivities.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
-                                </select>
-                              </label>
-                              <label className="block text-xs font-bold">التخصص
-                                <select value={specialtyActivityId} onChange={e=>{setSpecialtyActivityId(e.target.value);setSelectedActivityId(e.target.value || secondaryActivityId);}} disabled={!secondaryActivityId || specialtyActivities.length===0} className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-3 text-sm font-normal disabled:opacity-50">
-                                  <option value="">{specialtyActivities.length ? "اختر التخصص" : "لا يوجد تخصص إضافي"}</option>{specialtyActivities.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
-                                </select>
-                              </label>
+                            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                              {primaryActivities.map(item => {
+                                const selected = selectedActivityId === item.id;
+                                return <button key={item.id} type="button" aria-pressed={selected}
+                                  onClick={() => setSelectedActivityId(item.id)}
+                                  className={`min-h-28 rounded-2xl border p-4 text-right transition ${selected ? "border-primary bg-[#fff0f2] ring-1 ring-primary" : "border-line bg-white hover:border-primary/50 hover:bg-surface"}`}>
+                                  <span className="flex items-center justify-between gap-3">
+                                    <span className="grid size-10 place-items-center rounded-xl bg-[#f5f5f6] text-lg font-black text-primary">{item.name.slice(0,1)}</span>
+                                    <span className={`grid size-5 place-items-center rounded-full border text-xs ${selected ? "border-primary bg-primary text-white" : "border-line text-transparent"}`}>✓</span>
+                                  </span>
+                                  <span className="mt-4 block font-extrabold">{item.name}</span>
+                                  <span className="mt-1 block text-xs leading-5 text-muted">{item.nameEn}</span>
+                                </button>;
+                              })}
                             </div>}
-                          {selectedActivity && !selectedActivity.isSelectable && <p className="text-xs text-muted">اختر تصنيفاً فرعياً أو تخصصاً قابلاً للاختيار.</p>}
-                          <button disabled={busy || activityLoading || !canSaveActivity} onClick={saveActivity} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy?"جارٍ الحفظ…":savedActivity?"تحديث النشاط":"حفظ النشاط والمتابعة"}</button>
-                        </div> : step.status!=="completed"&&step.stepKey!=="store_created"&&<div className="mt-3 matjari-balanced-actions"><button disabled={busy} onClick={()=>updateStep(step.stepKey,"in_progress")} className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-white disabled:opacity-50">متابعة الخطوة</button>{!step.isRequired && <button disabled={busy} onClick={()=>updateStep(step.stepKey,"deferred")} className="rounded-lg border border-line px-3 py-2 text-xs font-bold text-muted disabled:opacity-50">تأجيل</button>}</div>}
+                          <button type="button" disabled={busy || activityLoading || !canSaveActivity} onClick={saveActivity} className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy?"جارٍ الحفظ…":savedActivity?"تحديث النشاط":"حفظ النشاط والمتابعة"}</button>
+                        </div> : step.status!=="completed"&&step.stepKey!=="store_created"&&<div className="mt-3 matjari-balanced-actions"><button type="button" disabled={busy} onClick={()=>updateStep(step.stepKey,"in_progress")} className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-white disabled:opacity-50">متابعة الخطوة</button>{!step.isRequired && <button type="button" disabled={busy} onClick={()=>updateStep(step.stepKey,"deferred")} className="rounded-lg border border-line px-3 py-2 text-xs font-bold text-muted disabled:opacity-50">تأجيل</button>}</div>}
                       </div>
                     </div>
                   </article>)}
+                  </div>
                 </div>
               </div>
               <div className={workspaceView === "overview" ? "block" : "hidden"}><MerchantOverview storeId={store.storeId} storeName={store.name} storeStatus={store.status} progressPercent={progress?.completionPercent ?? 0} onNavigate={navigateWorkspace} /></div>
-              <div className={workspaceView === "products" ? "block" : "hidden"}><MerchantProductsWorkspace storeId={store.storeId} /></div>
+              <div className={workspaceView === "products" ? "block" : "hidden"}><MerchantProductsWorkspace storeId={store.storeId} onNavigate={navigateWorkspace} onOpenProduct={productId => { setWorkspaceView("product-detail"); window.history.pushState({}, "", "/merchant/products/" + encodeURIComponent(productId)); }} /></div>
               <div className={workspaceView === "orders" ? "block" : "hidden"}><OrdersWorkspace storeId={store.storeId} /></div>
               <div className={workspaceView === "preview" ? "block" : "hidden"}><section className="space-y-5"><div><p className="text-sm font-bold text-primary">واجهة المتجر</p><h2 className="mt-1 text-3xl font-black">معاينة متجرك</h2><p className="mt-2 text-sm text-muted">اعرض آخر معاينة محفوظة من بيانات متجرك.</p></div>{previewSummary ? <StorefrontPreview storeName={previewSummary.storeName} storeDescription={identityDescription} storeSlug={previewSummary.storeSlug} template={templateDesign} products={products.filter(item=>item.status==="active")} contacts={contactMethods.filter(item=>item.isActive)} deliveryRegions={deliveryRegions.filter(item=>item.isActive)} brandColor={brandColor} accentColor={accentColor} fontFamily={fontFamily} logoUrl={logoUrl} coverImageUrl={coverImageUrl} expiresAt={previewSummary.expiresAt} /> : <div className="rounded-2xl border border-dashed border-line bg-white p-10 text-center"><p className="font-black">لا توجد معاينة محفوظة</p><p className="mt-2 text-sm text-muted">أنشئ معاينة من صفحة إعداد المتجر بعد استكمال البيانات المطلوبة.</p><button type="button" onClick={()=>navigateWorkspace("setup")} className="mt-4 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white">الانتقال إلى إعداد المتجر</button></div>}</section></div>
+              <div className={workspaceView === "customers" ? "block" : "hidden"}>{workspaceView === "customers" && store && <CustomersWorkspace storeId={store.storeId} />}</div>
+              <div className={workspaceView === "shipping" || workspaceView === "contact-methods" ? "block" : "hidden"}>{store && activeMerchantRoute && (workspaceView === "shipping" || workspaceView === "contact-methods") && <MerchantShippingContactWorkspace route={activeMerchantRoute} storeId={store.storeId} contactMethods={contactMethods} deliveryRegions={deliveryRegions} onRefresh={() => restoreStore(store.storeId)} />}</div>
+              <div className={workspaceView === "store-settings" || workspaceView === "notifications" ? "block" : "hidden"}>{store && activeMerchantRoute && (workspaceView === "store-settings" || workspaceView === "notifications") && <MerchantSettingsNotificationsWorkspace route={activeMerchantRoute} identityName={identityName} setIdentityName={setIdentityName} identityDescription={identityDescription} setIdentityDescription={setIdentityDescription} brandColor={brandColor} setBrandColor={setBrandColor} accentColor={accentColor} setAccentColor={setAccentColor} fontFamily={fontFamily} setFontFamily={setFontFamily} logoUrl={logoUrl} setLogoUrl={setLogoUrl} coverImageUrl={coverImageUrl} setCoverImageUrl={setCoverImageUrl} onSaveIdentity={() => persistIdentitySnapshot(JSON.stringify({ name: identityName.trim(), description: identityDescription }))} onSaveVisualIdentity={() => persistDesignSnapshot(JSON.stringify({ brandColor, accentColor, fontFamily, logoUrl, coverImageUrl }))} busy={busy} error={error} notice={notice} />}</div>
+              <div className={["activity-log", "seo"].includes(workspaceView) ? "block" : "hidden"}>{activeMerchantRoute && ["activity-log", "seo"].includes(workspaceView) && <MerchantActivitySeoWorkspace route={activeMerchantRoute} />}</div>
+              <div className={activeMerchantRoute?.status === "ui-first" && !["customers", "shipping", "contact-methods", "store-settings", "notifications", "activity-log", "seo"].includes(workspaceView) ? "block" : "hidden"}>{activeMerchantRoute && !["customers", "shipping", "contact-methods", "store-settings", "notifications", "activity-log", "seo"].includes(workspaceView) && <MerchantRoutePage route={activeMerchantRoute} />}</div>
               {workspaceNavOpen && <button type="button" aria-label="إغلاق القائمة الجانبية" onClick={()=>setWorkspaceNavOpen(false)} className="matjari-sidebar-backdrop lg:hidden" />}<aside id="workspace-sidebar" className={`${workspaceNavOpen?"block":"hidden"} space-y-4 lg:block`}><nav aria-label="القائمة الرئيسية للمتجر" className="rounded-3xl border border-line bg-white p-3 shadow-sm">
                   <div className={`mb-3 flex items-center ${workspaceNavCollapsed?"justify-center":"justify-between"}`}><h2 className={workspaceNavCollapsed?"sr-only":"px-2 text-sm font-black"}>إدارة المتجر</h2><button type="button" onClick={()=>setWorkspaceNavCollapsed(value=>!value)} aria-label={workspaceNavCollapsed?"توسيع القائمة":"طي القائمة"} className="hidden size-9 place-items-center rounded-lg border border-line text-sm font-bold text-muted hover:border-primary hover:text-primary lg:grid">{workspaceNavCollapsed?"«":"»"}</button></div>
                   <div className="grid gap-1.5">
-                    {([{key:"overview",label:"الرئيسية",icon:"⌂"},{key:"orders",label:"الطلبات",icon:"▤"},{key:"products",label:"المنتجات",icon:"▦"},{key:"setup",label:"إعداد المتجر",icon:"⚙"},{key:"preview",label:"معاينة المتجر",icon:"◉"}] as const).map(item=><button key={item.key} type="button" title={item.label} onClick={()=>{navigateWorkspace(item.key);setWorkspaceNavOpen(false);}} aria-current={workspaceView===item.key?"page":undefined} className={`flex min-h-12 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition ${workspaceView===item.key?"bg-[#fff0f2] text-[#d11a32]":"text-[#55555f] hover:bg-[#f6f6f7] hover:text-[#d11a32]"} ${workspaceNavCollapsed?"justify-center":""}`}><span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#f5f5f6] text-lg text-[#d11a32]">{item.icon}</span>{!workspaceNavCollapsed&&<span className="min-w-0 flex-1 text-right">{item.label}</span>}{!workspaceNavCollapsed&&workspaceView===item.key&&<span className="size-1.5 rounded-full bg-primary" />}</button>)}
+                    {getMerchantNavigation().map(section=><div key={section.id} className="mb-4 last:mb-0">{!workspaceNavCollapsed && <p className="px-3 pb-2 text-[11px] font-black text-muted">{section.label}</p>}<div className="grid gap-1">{section.items.map(item=><button key={item.id} type="button" title={item.label} aria-label={item.label} onClick={()=>{navigateWorkspace(item.id);setWorkspaceNavOpen(false);}} aria-current={workspaceView===item.id?"page":undefined} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-bold transition ${workspaceView===item.id?"bg-[#fff0f2] text-[#d11a32]":"text-[#55555f] hover:bg-[#f6f6f7] hover:text-[#d11a32]"} ${workspaceNavCollapsed?"justify-center":""}`}><span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#f5f5f6] text-lg font-bold text-[#d11a32]">{MERCHANT_ICON_GLYPHS[item.icon] ?? "•"}</span>{!workspaceNavCollapsed&&<span className="min-w-0 flex-1 text-right">{item.label}</span>}{!workspaceNavCollapsed&&workspaceView===item.id&&<span className="size-1.5 rounded-full bg-primary" />}</button>)}</div></div>)}
                   </div>
                   {!workspaceNavCollapsed&&<><div className="my-4 border-t border-line" /><p className="px-3 text-[11px] font-bold text-muted">إعدادات المتجر</p><div className="mt-2 grid gap-1">{[{key:"store_identity",label:"بيانات المتجر"},{key:"visual_identity",label:"الهوية البصرية"},{key:"contact",label:"وسائل التواصل"},{key:"delivery",label:"التوصيل"}].map(item=><button key={item.key} type="button" onClick={()=>{navigateWorkspace("setup");setWorkspaceActiveStep(item.key);setWorkspaceNavOpen(false);}} className="rounded-lg px-3 py-2 text-right text-xs font-semibold text-muted hover:bg-surface hover:text-primary">{item.label}</button>)}</div></>}
                 </nav>
@@ -722,7 +829,7 @@ export default function App() {
           </section>
         )}
       </div>
-      {!store && <footer className="border-t border-line bg-white"><div className="mx-auto flex max-w-7xl flex-col items-center gap-4 px-5 py-6 sm:flex-row sm:justify-between lg:px-10"><a href="/" className="inline-flex items-center gap-2.5" aria-label="MATJARI | متجري"><BrandLogo tone="light" /><span className="inline-flex items-center gap-2.5 whitespace-nowrap text-[#111111]"><span className="text-[19px] font-black leading-none tracking-[.08em]">MATJARI</span><span aria-hidden="true" className="h-6 w-px bg-[#111111]/35" /><span dir="rtl" className="text-[19px] font-extrabold leading-none">متجري</span></span></a><span className="text-xs text-muted">© {new Date().getFullYear()} متجري | منصة تجارة إلكترونية متعددة المتاجر</span></div></footer>}
+      {!user && <footer className="border-t border-line bg-white"><div className="mx-auto flex max-w-7xl flex-col items-center gap-4 px-5 py-6 sm:flex-row sm:justify-between lg:px-10"><a href="/" className="inline-flex items-center gap-2.5" aria-label="MATJARI | متجري"><BrandLogo tone="light" /><span className="inline-flex items-center gap-2.5 whitespace-nowrap text-[#111111]"><span className="text-[19px] font-black leading-none tracking-[.08em]">MATJARI</span><span aria-hidden="true" className="h-6 w-px bg-[#111111]/35" /><span dir="rtl" className="text-[19px] font-extrabold leading-none">متجري</span></span></a><span className="text-xs text-muted">© {new Date().getFullYear()} متجري | منصة تجارة إلكترونية متعددة المتاجر</span></div></footer>}
     </main>
   );
 }
