@@ -1305,3 +1305,208 @@ main img {
     transition-duration: .01ms !important;
   }
 }
+
+/* MATJARI human-centered refinement layer */
+:root {
+  font-family: var(--matjari-font-ar);
+  color: var(--matjari-ink);
+  background: var(--matjari-canvas);
+  font-size: 16px;
+  line-height: var(--matjari-body-leading);
+}
+
+html, body {
+  background: var(--matjari-canvas);
+  color: var(--matjari-ink);
+  font-family: var(--matjari-font-ar);
+}
+
+body {
+  font-size: 1rem;
+  line-height: var(--matjari-body-leading);
+  background-image: none;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--matjari-ink);
+  font-family: var(--matjari-font-ar);
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+
+main h1 {
+  font-size: clamp(1.65rem, 2.3vw, 2.4rem);
+  line-height: 1.35;
+  font-weight: 800;
+}
+
+main h2 {
+  font-size: clamp(1.3rem, 1.7vw, 1.8rem);
+  line-height: 1.45;
+  font-weight: 750;
+}
+
+main h3 {
+  font-size: clamp(1.05rem, 1.15vw, 1.25rem);
+  line-height: 1.5;
+  font-weight: 700;
+}
+
+main section.bg-ink h1 {
+  font-size: clamp(2rem, 3.4vw, 3.15rem);
+  line-height: 1.28;
+}
+
+p, li {
+  line-height: 1.75;
+  overflow-wrap: break-word;
+}
+
+h1, h2, h3, h4, label, button, a {
+  overflow-wrap: normal;
+}
+
+.rounded-2xl.border,
+.rounded-3xl.border,
+article.rounded-2xl,
+article.rounded-3xl {
+  border-color: var(--matjari-line);
+  border-radius: var(--matjari-radius-lg);
+  box-shadow: none;
+  background-image: none;
+}
+
+form.rounded-2xl,
+form.rounded-3xl {
+  border-color: var(--matjari-line);
+  border-radius: var(--matjari-radius-xl);
+  box-shadow: 0 2px 12px rgba(17, 17, 17, .04);
+}
+
+button, a, input, select, textarea {
+  transition-duration: var(--matjari-motion-fast);
+}
+
+main button,
+main a[role="button"] {
+  min-height: 44px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[role="button"]:focus-visible,
+[role="tab"]:focus-visible,
+[tabindex="0"]:focus-visible {
+  outline: 3px solid rgba(209, 26, 50, .3);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  border-color: var(--matjari-line-strong);
+  border-radius: var(--matjari-radius-sm);
+  color: var(--matjari-ink);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #73737d;
+  opacity: 1;
+}
+
+input[aria-invalid="true"],
+select[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: #b42318;
+}
+
+.matjari-dashboard-shell {
+  background: #f7f7f8;
+}
+
+.matjari-dashboard-header,
+header.sticky,
+main > header.sticky {
+  background: #ffffff;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 1px 3px rgba(17, 17, 17, .045);
+}
+
+.matjari-dashboard-header {
+  border-bottom-color: var(--matjari-line);
+}
+
+.matjari-dashboard-body {
+  padding-block: clamp(1rem, 2.2vw, 2rem) 2.5rem;
+}
+
+.matjari-workspace-grid .overflow-x-auto,
+.matjari-workspace-grid [data-overflow-container] {
+  max-width: 100%;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+}
+
+.matjari-workspace-grid table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.matjari-workspace-grid th {
+  color: #55555f;
+  font-weight: 700;
+}
+
+.matjari-workspace-grid td,
+.matjari-workspace-grid th {
+  padding-block: .8rem;
+}
+
+.matjari-cta-card {
+  background: var(--matjari-primary);
+  box-shadow: none;
+}
+
+.matjari-icon,
+svg[aria-hidden="true"] {
+  flex-shrink: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rounded-2xl.border:hover,
+  .rounded-3xl.border:hover,
+  article.rounded-2xl:hover,
+  article.rounded-3xl:hover {
+    border-color: rgba(209, 26, 50, .3);
+    box-shadow: var(--matjari-shadow-card-hover);
+  }
+
+  main section article.group:hover,
+  main section a.group:hover {
+    transform: translateY(-1px);
+  }
+}
+
+@media (max-width: 640px) {
+  body { font-size: 16px; }
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea { font-size: 16px; }
+  main section.bg-ink h1 { font-size: clamp(1.9rem, 7vw, 2.6rem); }
+  .matjari-dashboard-body { padding-inline: .75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation: none !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
