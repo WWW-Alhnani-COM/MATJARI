@@ -564,7 +564,7 @@ export default function App() {
   const apiConfigured = true;
   return (
     <main dir="rtl" className={`min-h-screen bg-[#f5f5f6] text-[#111111] ${user ? "matjari-dashboard-shell" : "overflow-hidden"}`}>
-      <header className={`relative sticky top-0 z-40 flex items-center justify-between border-b border-line/70 bg-white/95 px-4 py-3 backdrop-blur-xl sm:px-6 lg:px-8 ${user ? "matjari-dashboard-header" : "mx-auto max-w-7xl"}`}>
+      <header className={`relative sticky top-0 z-40 flex items-center justify-between border-b border-line/70 bg-white px-4 py-3 sm:px-6 lg:px-8 ${user ? "matjari-dashboard-header" : "mx-auto max-w-7xl"}`}>
         <a href="/" className={`inline-flex items-center gap-2.5 ${user ? "matjari-dashboard-brand" : ""}`} aria-label="MATJARI | متجري">
           <BrandLogo tone="light" className={user ? "h-9 sm:h-10" : ""} />
           <span className="inline-flex items-center gap-2.5 whitespace-nowrap text-[#111111]">
@@ -585,7 +585,7 @@ export default function App() {
         {!user ? (
           <section className="grid min-h-[78vh] items-center gap-10 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(390px,460px)] lg:gap-16 lg:py-16">
             <div className="relative isolate overflow-hidden rounded-[2rem] bg-[#111111] p-7 text-white shadow-2xl shadow-black/10 sm:p-10 lg:p-12">
-              <span className="absolute -left-16 -top-16 -z-10 size-64 rounded-full bg-[#d11a32]/25 blur-3xl" />
+              
               <span className="inline-flex rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-bold text-white/75">منصة التجارة الإلكترونية للتجار</span>
               <h1 className="mt-7 max-w-2xl text-4xl font-black leading-[1.3] tracking-tight text-white sm:text-5xl lg:text-[3.4rem]">ابدأ تجارتك من <span className="text-[#ff5268]">متجرك الخاص.</span></h1>
               <p className="mt-6 max-w-xl text-base leading-8 text-white/65">أنشئ متجرك الإلكتروني وأدر منتجاتك وطلباتك من لوحة واحدة، بتجربة عربية تبدأ من احتياجات السوق المحلي.</p>
