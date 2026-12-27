@@ -925,3 +925,431 @@ footer .matjari-footer-copy { margin-inline: auto; }
     transform: translateY(-50%);
   }
 }
+
+
+/* =========================================================
+   UI UX Pro Max — unified MATJARI interface refinement
+   Applies to marketing, authentication, onboarding, merchant
+   workspaces, store preview, and published storefront UI.
+   Brand colors remain #D11A32 / #FFFFFF / #111111.
+   ========================================================= */
+
+:root {
+  --matjari-page-gutter: clamp(1rem, 2.4vw, 2rem);
+  --matjari-card-gap: clamp(.75rem, 1.4vw, 1.25rem);
+  --matjari-panel-border: rgba(17, 17, 17, .085);
+  --matjari-panel-bg: #fff;
+  --matjari-control-bg: #fff;
+  --matjari-focus-shadow: 0 0 0 3px rgba(209, 26, 50, .16);
+}
+
+html {
+  scroll-padding-top: 6rem;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  min-height: 100vh;
+  background: #fff;
+  color: #111;
+}
+
+button, a, input, select, textarea {
+  touch-action: manipulation;
+}
+
+button:not(:disabled), a[href] {
+  cursor: pointer;
+}
+
+button:focus-visible, a:focus-visible, input:focus-visible,
+select:focus-visible, textarea:focus-visible, [tabindex="0"]:focus-visible {
+  outline: 2px solid #d11a32;
+  outline-offset: 3px;
+  box-shadow: var(--matjari-focus-shadow);
+}
+
+button:disabled, input:disabled, select:disabled, textarea:disabled {
+  cursor: not-allowed;
+  opacity: .58;
+}
+
+::placeholder {
+  opacity: 1;
+  color: #85858e;
+}
+
+/* Consistent page heading rhythm across every merchant route. */
+.matjari-workspace-grid > div:first-child > section > header,
+.matjari-workspace-grid > div:first-child > section > div > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: .25rem;
+}
+
+.matjari-workspace-grid > div:first-child h1 {
+  margin-top: .2rem;
+  color: #111;
+  font-size: clamp(1.45rem, 1.15rem + 1.2vw, 2rem);
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+.matjari-workspace-grid > div:first-child h2 {
+  font-size: clamp(1.08rem, .98rem + .5vw, 1.35rem);
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+.matjari-workspace-grid > div:first-child header p,
+.matjari-workspace-grid > div:first-child section > p {
+  text-wrap: pretty;
+}
+
+/* Panels and data cards share one restrained surface language. */
+.matjari-workspace-grid article,
+.matjari-workspace-grid section.rounded-2xl,
+.matjari-workspace-grid section.rounded-3xl,
+.matjari-workspace-grid form.rounded-2xl,
+.matjari-workspace-grid form.rounded-3xl,
+.matjari-dashboard-body > section > article {
+  border-color: var(--matjari-panel-border);
+  background-color: var(--matjari-panel-bg);
+  box-shadow: 0 2px 12px rgba(17, 17, 17, .035);
+}
+
+.matjari-workspace-grid article:hover,
+.matjari-workspace-grid section.rounded-2xl:hover,
+.matjari-workspace-grid section.rounded-3xl:hover {
+  border-color: rgba(209, 26, 50, .2);
+}
+
+.matjari-workspace-grid article,
+.matjari-workspace-grid section,
+.matjari-workspace-grid form {
+  min-width: 0;
+}
+
+.matjari-workspace-grid article h2,
+.matjari-workspace-grid article h3,
+.matjari-workspace-grid article p {
+  overflow-wrap: anywhere;
+}
+
+/* Buttons: consistent height, weight, and interaction feedback. */
+.matjari-workspace-grid button,
+.matjari-workspace-grid a[role="button"],
+.matjari-dashboard-body button,
+.matjari-dashboard-body a[role="button"] {
+  min-height: 44px;
+  border-radius: 12px;
+  font-weight: 700;
+  transition:
+    background-color var(--matjari-motion-fast) ease,
+    border-color var(--matjari-motion-fast) ease,
+    color var(--matjari-motion-fast) ease,
+    box-shadow var(--matjari-motion-fast) ease;
+}
+
+.matjari-workspace-grid button:active:not(:disabled),
+.matjari-dashboard-body button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.matjari-workspace-grid button.bg-primary,
+.matjari-dashboard-body button.bg-primary {
+  background: #d11a32;
+  color: #fff;
+}
+
+.matjari-workspace-grid button.bg-primary:hover:not(:disabled),
+.matjari-dashboard-body button.bg-primary:hover:not(:disabled) {
+  background: #ad1429;
+}
+
+/* Forms: visible labels, readable controls, and stable focus state. */
+.matjari-workspace-grid label,
+.matjari-dashboard-body form label {
+  display: block;
+  color: #29292f;
+  font-size: .84rem;
+  font-weight: 700;
+  line-height: 1.7;
+}
+
+.matjari-workspace-grid input:not([type="checkbox"]):not([type="radio"]),
+.matjari-workspace-grid select,
+.matjari-workspace-grid textarea,
+.matjari-dashboard-body input:not([type="checkbox"]):not([type="radio"]),
+.matjari-dashboard-body select,
+.matjari-dashboard-body textarea {
+  min-height: 46px;
+  border: 1px solid #dedee3;
+  border-radius: 12px;
+  background: var(--matjari-control-bg);
+  color: #171717;
+  padding-inline: .9rem;
+  font-size: .9rem;
+}
+
+.matjari-workspace-grid textarea,
+.matjari-dashboard-body textarea {
+  min-height: 112px;
+  padding-block: .75rem;
+  resize: vertical;
+}
+
+.matjari-workspace-grid input:focus,
+.matjari-workspace-grid select:focus,
+.matjari-workspace-grid textarea:focus,
+.matjari-dashboard-body input:focus,
+.matjari-dashboard-body select:focus,
+.matjari-dashboard-body textarea:focus {
+  border-color: #d11a32;
+  outline: none;
+  box-shadow: var(--matjari-focus-shadow);
+}
+
+/* Tables stay inside their own horizontal scroll region. */
+.matjari-workspace-grid .overflow-x-auto,
+.matjari-workspace-grid [class*="overflow-x-auto"] {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  border-radius: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: #c9c9cf transparent;
+}
+
+.matjari-workspace-grid table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: .86rem;
+}
+
+.matjari-workspace-grid table th {
+  padding: .9rem 1rem;
+  background: #f7f7f8;
+  color: #55555f;
+  font-size: .76rem;
+  font-weight: 800;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.matjari-workspace-grid table td {
+  padding: .9rem 1rem;
+  border-top: 1px solid #ededf0;
+  vertical-align: middle;
+}
+
+.matjari-workspace-grid table tbody tr:hover td {
+  background: #fffafb;
+}
+
+/* Empty, unavailable, error, and success states remain distinguishable. */
+.matjari-workspace-grid [role="alert"],
+.matjari-dashboard-body [role="alert"] {
+  border-radius: 14px;
+  line-height: 1.8;
+}
+
+.matjari-workspace-grid [role="status"],
+.matjari-dashboard-body [role="status"] {
+  border-radius: 14px;
+}
+
+.matjari-workspace-grid .border-dashed {
+  border-style: dashed;
+  border-color: #d8d8de;
+  background: #fcfcfd;
+}
+
+.matjari-workspace-grid [role="tablist"] {
+  gap: .4rem;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.matjari-workspace-grid [role="tab"][aria-selected="true"] {
+  background: #fff1f3;
+  color: #d11a32;
+  box-shadow: inset 0 -2px 0 #d11a32;
+}
+
+/* Navigation: crisp vector icons and a clear active location. */
+.matjari-workspace-grid > aside nav button {
+  min-height: 46px;
+  gap: .7rem;
+  border-radius: 12px;
+  padding-inline: .75rem;
+}
+
+.matjari-workspace-grid > aside nav button > span:first-child {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: #f7f7f8;
+}
+
+.matjari-workspace-grid > aside nav button[aria-current="page"] > span:first-child {
+  background: #fff;
+  color: #d11a32;
+}
+
+.matjari-workspace-grid > aside nav button[aria-current="page"] {
+  background: #fff1f3;
+  color: #ad1429;
+  box-shadow: inset -3px 0 0 #d11a32;
+}
+
+.matjari-workspace-grid > aside nav button svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Public marketing and auth pages use the same spacing and control rules. */
+main:not(.matjari-dashboard-shell) section {
+  min-width: 0;
+}
+
+main:not(.matjari-dashboard-shell) section > div,
+main:not(.matjari-dashboard-shell) article,
+main:not(.matjari-dashboard-shell) form {
+  min-width: 0;
+}
+
+main:not(.matjari-dashboard-shell) form input:not([type="checkbox"]):not([type="radio"]),
+main:not(.matjari-dashboard-shell) form select,
+main:not(.matjari-dashboard-shell) form textarea {
+  min-height: 48px;
+  border-radius: 13px;
+}
+
+main:not(.matjari-dashboard-shell) a[class*="bg-primary"],
+main:not(.matjari-dashboard-shell) button[class*="bg-primary"] {
+  min-height: 46px;
+  border-radius: 13px;
+  font-weight: 800;
+}
+
+main:not(.matjari-dashboard-shell) article.rounded-2xl,
+main:not(.matjari-dashboard-shell) article.rounded-3xl {
+  border-color: var(--matjari-panel-border);
+  box-shadow: 0 4px 18px rgba(17, 17, 17, .04);
+}
+
+main:not(.matjari-dashboard-shell) section h1,
+main:not(.matjari-dashboard-shell) section h2,
+main:not(.matjari-dashboard-shell) section h3 {
+  text-wrap: balance;
+}
+
+/* Storefront and preview: product grids adapt without squeezing content. */
+main .grid[class*="grid-cols-2"] > article,
+main .grid[class*="grid-cols-3"] > article,
+main .grid[class*="grid-cols-4"] > article {
+  min-width: 0;
+}
+
+main img {
+  max-width: 100%;
+}
+
+@media (max-width: 1023px) {
+  .matjari-dashboard-body {
+    padding-inline: 1rem;
+  }
+
+  .matjari-workspace-grid > div:first-child,
+  .matjari-workspace-grid.is-collapsed > div:first-child {
+    margin-right: 0;
+  }
+
+  .matjari-workspace-grid > aside,
+  .matjari-workspace-grid.is-collapsed > aside {
+    max-height: 100dvh;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 767px) {
+  .matjari-dashboard-header {
+    padding-inline: max(.75rem, env(safe-area-inset-left));
+  }
+
+  .matjari-dashboard-body {
+    padding: .85rem .75rem max(1.5rem, env(safe-area-inset-bottom));
+  }
+
+  .matjari-workspace-grid > div:first-child > section > header {
+    gap: .75rem;
+  }
+
+  .matjari-workspace-grid > div:first-child > section > header > button,
+  .matjari-workspace-grid > div:first-child > section > header > a {
+    width: 100%;
+  }
+
+  .matjari-workspace-grid .grid {
+    min-width: 0;
+  }
+
+  .matjari-workspace-grid table {
+    min-width: 600px;
+  }
+
+  .matjari-workspace-grid [role="tablist"] {
+    display: flex;
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    padding: .35rem;
+    scrollbar-width: thin;
+  }
+
+  .matjari-workspace-grid [role="tab"] {
+    flex: 0 0 auto;
+    min-height: 44px;
+  }
+
+  main:not(.matjari-dashboard-shell) section.bg-ink .max-w-7xl {
+    padding-block: 2.75rem;
+  }
+
+  main:not(.matjari-dashboard-shell) form {
+    padding: 1.25rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .matjari-dashboard-header {
+    padding-inline: .5rem;
+  }
+
+  .matjari-workspace-grid > div:first-child {
+    min-width: 0;
+  }
+
+  .matjari-workspace-grid .p-6 {
+    padding: 1rem;
+  }
+
+  .matjari-workspace-grid .text-3xl {
+    font-size: 1.45rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

@@ -35,3 +35,27 @@
   --matjari-motion-fast: 160ms;
   --matjari-motion-base: 240ms;
 }
+
+/* UI UX Pro Max — MATJARI semantic component tokens */
+:root {
+  --matjari-control-height: 2.875rem;
+  --matjari-control-height-compact: 2.625rem;
+  --matjari-icon-sm: 1rem;
+  --matjari-icon-md: 1.25rem;
+  --matjari-icon-lg: 1.5rem;
+  --matjari-space-1: .25rem;
+  --matjari-space-2: .5rem;
+  --matjari-space-3: .75rem;
+  --matjari-space-4: 1rem;
+  --matjari-space-6: 1.5rem;
+  --matjari-space-8: 2rem;
+  --matjari-focus-ring: 0 0 0 3px rgba(209, 26, 50, .18);
+  --matjari-surface-hover: #fafafa;
+  --matjari-surface-selected: #fff1f3;
+  --matjari-line-focus: #d11a32;
+  --matjari-shadow-panel: 0 2px 10px rgba(17, 17, 17, .035);
+  --matjari-shadow-overlay: 0 18px 48px rgba(17, 17, 17, .16);
+  --matjari-ease-standard: cubic-bezier(.2, .7, .2, 1);
+  --matjari-motion-fast: 160ms;
+  --matjari-motion-base: 220ms;
+}
