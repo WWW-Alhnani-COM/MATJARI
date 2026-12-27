@@ -890,3 +890,38 @@ footer .matjari-footer-copy { margin-inline: auto; }
     min-width: 600px;
   }
 }
+
+
+/* Mobile merchant header: centered wordmark, corner menu, and compact actions. */
+@media (max-width: 639px) {
+  .matjari-dashboard-header {
+    position: sticky;
+    min-height: 68px;
+    padding-inline: .75rem;
+  }
+  .matjari-dashboard-header > .matjari-dashboard-brand {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    gap: .4rem;
+  }
+  .matjari-dashboard-header > .matjari-dashboard-brand > span:last-child {
+    gap: .35rem;
+  }
+  .matjari-dashboard-header > .matjari-dashboard-brand > span:last-child > span {
+    font-size: 15px;
+  }
+  .matjari-dashboard-header > div {
+    position: absolute;
+    left: .75rem;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .matjari-dashboard-header .matjari-mobile-menu {
+    position: absolute;
+    right: .75rem;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+}
