@@ -93,6 +93,8 @@ export function MerchantOverview({ storeId, storeName, storeStatus, progressPerc
   useEffect(() => { void refresh(); }, [refresh]);
 
   const activeProducts = products.filter(item => item.status === "active").length;
+  const pendingOrdersInLatestFive = orders.filter(item => item.status === 1).length;
+  const safeProgressPercent = Math.max(0, Math.min(100, progressPercent));
 
   return (
     <section className="space-y-6" aria-labelledby="merchant-overview-title">
@@ -109,7 +111,7 @@ export function MerchantOverview({ storeId, storeName, storeStatus, progressPerc
 
       {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</div>}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <article className="rounded-2xl border border-line bg-white p-5">
           <p className="text-xs font-bold text-muted">إجمالي المنتجات</p>
           <p className="mt-3 text-3xl font-black tabular-nums">{loading ? "—" : products.length}</p>
@@ -122,9 +124,14 @@ export function MerchantOverview({ storeId, storeName, storeStatus, progressPerc
         </article>
         <article className="rounded-2xl border border-line bg-white p-5">
           <p className="text-xs font-bold text-muted">جاهزية الإعداد</p>
-          <p className="mt-3 text-3xl font-black tabular-nums">{progressPercent}%</p>
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full bg-primary" style={{ width: progressPercent + "%" }} /></div>
+          <p className="mt-3 text-3xl font-black tabular-nums">{safeProgressPercent}%</p>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full bg-primary" style={{ width: safeProgressPercent + "%" }} /></div>
           <button type="button" onClick={() => onNavigate("setup")} className="mt-3 text-xs font-bold text-primary">متابعة الإعداد ←</button>
+        </article>
+        <article className="rounded-2xl border border-line bg-white p-5">
+          <p className="text-xs font-bold text-muted">طلبات بانتظار التأكيد</p>
+          <p className="mt-3 text-3xl font-black tabular-nums">{loading ? "—" : pendingOrdersInLatestFive}</p>
+          <p className="mt-3 text-xs text-muted">ضمن آخر خمسة طلبات محمّلة فقط</p>
         </article>
         <article className="rounded-2xl border border-line bg-white p-5">
           <p className="text-xs font-bold text-muted">حالة المتجر</p>
