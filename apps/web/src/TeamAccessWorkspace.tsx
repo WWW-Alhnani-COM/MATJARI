@@ -76,13 +76,17 @@ export default function TeamAccessWorkspace({ route }: Props) {
         ))}
       </div>
 
-      <nav className={`${panel} flex flex-wrap gap-2 p-2`} aria-label="أقسام إدارة الفريق">
+      <nav className={`${panel} flex flex-wrap gap-2 p-2`} aria-label="أقسام إدارة الفريق" role="tablist">
         {tabs.map(item => (
           <button
             key={item.id}
+            id={`team-tab-${item.id}`}
             type="button"
+            role="tab"
+            aria-selected={tab === item.id}
+            aria-controls={`team-panel-${item.id}`}
+            tabIndex={tab === item.id ? 0 : -1}
             onClick={() => setTab(item.id)}
-            aria-current={tab === item.id ? "page" : undefined}
             className={`rounded-xl px-4 py-2.5 text-sm font-bold transition ${tab === item.id ? "bg-[#fff0f2] text-[#d11a32]" : "text-muted hover:bg-[#f6f6f7]"}`}
           >
             {item.label}
@@ -91,7 +95,7 @@ export default function TeamAccessWorkspace({ route }: Props) {
       </nav>
 
       {tab === "members" && (
-        <div className="space-y-4">
+        <div id="team-panel-members" role="tabpanel" aria-labelledby="team-tab-members" tabIndex={0} className="space-y-4">
           <section className={`${panel} space-y-4 p-5`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -101,6 +105,8 @@ export default function TeamAccessWorkspace({ route }: Props) {
               <button
                 type="button"
                 onClick={() => setShowInviteForm(value => !value)}
+                aria-expanded={showInviteForm}
+                aria-controls="team-invite-preview"
                 className="rounded-xl border border-line px-4 py-2.5 text-sm font-bold hover:border-primary hover:text-primary"
               >
                 {showInviteForm ? "إغلاق نموذج الدعوة" : "معاينة دعوة موظف"}
@@ -146,9 +152,9 @@ export default function TeamAccessWorkspace({ route }: Props) {
           </section>
 
           {showInviteForm && (
-            <section className={`${panel} space-y-4 p-5`}>
+            <section id="team-invite-preview" className={`${panel} space-y-4 p-5`} aria-labelledby="team-invite-preview-title">
               <div>
-                <h2 className="font-black">معاينة دعوة موظف</h2>
+                <h2 id="team-invite-preview-title" className="font-black">معاينة دعوة موظف</h2>
                 <p className={muted}>الحقول للمعاينة فقط؛ لا يتم إرسال دعوة أو إنشاء عضوية.</p>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -171,13 +177,13 @@ export default function TeamAccessWorkspace({ route }: Props) {
       )}
 
       {tab === "roles" && (
-        <section className={`${panel} space-y-4 p-5`}>
+        <section id="team-panel-roles" role="tabpanel" aria-labelledby="team-tab-roles" tabIndex={0} className={`${panel} space-y-4 p-5`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-black">الأدوار المخصصة</h2>
               <p className={muted}>أنشئ تصوراً محلياً للدور والصلاحيات دون حفظه في المتجر.</p>
             </div>
-            <button type="button" onClick={() => setShowRoleEditor(value => !value)} className="rounded-xl border border-line px-4 py-2.5 text-sm font-bold hover:border-primary hover:text-primary">
+            <button type="button" onClick={() => setShowRoleEditor(value => !value)} aria-expanded={showRoleEditor} aria-controls="team-role-preview" className="rounded-xl border border-line px-4 py-2.5 text-sm font-bold hover:border-primary hover:text-primary">
               {showRoleEditor ? "إغلاق المحرر" : "معاينة إنشاء دور"}
             </button>
           </div>
@@ -188,8 +194,8 @@ export default function TeamAccessWorkspace({ route }: Props) {
             </p>
           </div>
           {showRoleEditor && (
-            <div className="space-y-4 rounded-xl border border-line bg-[#fafafa] p-4">
-              <h3 className="font-black">محرر دور تجريبي</h3>
+            <div id="team-role-preview" className="space-y-4 rounded-xl border border-line bg-[#fafafa] p-4" aria-labelledby="team-role-preview-title">
+              <h3 id="team-role-preview-title" className="font-black">محرر دور تجريبي</h3>
               <label className="block text-xs font-bold">اسم الدور
                 <input className={field} value={roleName} onChange={event => setRoleName(event.target.value)} placeholder="مثال: مسؤول الطلبات" />
               </label>
@@ -223,7 +229,7 @@ export default function TeamAccessWorkspace({ route }: Props) {
       )}
 
       {tab === "permissions" && (
-        <section className={`${panel} space-y-4 p-5`}>
+        <section id="team-panel-permissions" role="tabpanel" aria-labelledby="team-tab-permissions" tabIndex={0} className={`${panel} space-y-4 p-5`}>
           <div>
             <h2 className="font-black">كتالوج الصلاحيات الموثقة</h2>
             <p className={muted}>الصلاحيات تُفحص في الخادم ضمن نطاق المتجر، ولا يكفي إخفاء عناصر الواجهة لمنع الوصول.</p>

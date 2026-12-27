@@ -37,6 +37,15 @@ const MERCHANT_ICON_GLYPHS: Record<string, string> = {
 };
 
 const API = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
+
+function resolveStorefrontUrl(value: string): string | null {
+  try {
+    const url = new URL(value, window.location.origin);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
 const labels: Record<string, string> = {
   store_created: "إنشاء المتجر", activity: "اختيار النشاط التجاري", store_identity: "بيانات المتجر",
   template: "اختيار القالب الذكي", visual_identity: "الهوية البصرية", first_product: "إضافة أول منتج",
@@ -132,8 +141,18 @@ export default function App() {
     if (window.location.pathname !== route.path) window.history.pushState({}, "", route.path);
   }, []);
   useEffect(() => {
+    if (!workspaceNavOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setWorkspaceNavOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [workspaceNavOpen]);
+
+  useEffect(() => {
     const syncWorkspaceRoute = () => {
       setWorkspaceView(resolveMerchantRoute(window.location.pathname)?.id ?? "overview");
+      setWorkspaceNavOpen(false);
     };
     window.addEventListener("popstate", syncWorkspaceRoute);
     return () => window.removeEventListener("popstate", syncWorkspaceRoute);
@@ -540,6 +559,8 @@ export default function App() {
     finally { setBusy(false); }
   };
 
+  const safeOnboardingPercent = Math.max(0, Math.min(100, Number.isFinite(progress?.completionPercent) ? progress?.completionPercent ?? 0 : 0));
+  const storefrontHref = store?.storefrontUrl ? resolveStorefrontUrl(store.storefrontUrl) : null;
   const orderedSteps = useMemo(() => progress?.steps.slice().sort((a,b) => a.sortOrder-b.sortOrder) ?? [], [progress]);
   const activeSetupStep = orderedSteps.find(step => step.stepKey === workspaceActiveStep) ?? orderedSteps.find(step => step.status !== "completed") ?? orderedSteps[0];
   const rawPathname = window.location.pathname;
@@ -631,8 +652,8 @@ export default function App() {
         ) : (
           <section className="py-8 sm:py-10">
             <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
-              <div><span className="text-sm font-bold text-primary">مساحة التاجر</span><h1 className="mt-2 text-3xl font-black">{({overview:"الرئيسية",orders:"إدارة الطلبات",products:"إدارة المنتجات",setup:"إعداد المتجر",preview:"معاينة المتجر"} as const)[workspaceView] ?? activeMerchantRoute?.label ?? "لوحة التاجر"}</h1><p className="mt-2 text-sm text-muted">{store.name} · {workspaceView==="overview"?"تابع أداء متجرك والمهام اليومية.":workspaceView==="orders"?"راجع الطلبات وحدّث مراحلها التشغيلية.":workspaceView==="products"?"أدر كتالوج المنتجات وحالات النشر.":workspaceView==="preview"?"راجع آخر نسخة معاينة محفوظة.":workspaceView==="setup"?"أكمل بيانات المتجر والهوية والتوصيل.":activeMerchantRoute?.description ?? "إدارة متجرك من مكان واحد."}</p>{store.status === "active" && store.storefrontUrl && <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white p-3"><a href={new URL(store.storefrontUrl, window.location.origin).toString()} target="_blank" rel="noreferrer" className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white">زيارة المتجر</a><button type="button" onClick={() => void navigator.clipboard.writeText(new URL(store.storefrontUrl!, window.location.origin).toString()).then(() => setNotice("تم نسخ رابط المتجر." )).catch(() => setError("تعذر نسخ الرابط من المتصفح."))} className="rounded-lg border border-line px-4 py-2.5 text-xs font-bold">نسخ رابط المتجر</button><span dir="ltr" className="min-w-0 break-all text-xs text-muted">{new URL(store.storefrontUrl, window.location.origin).toString()}</span></div>}</div>
-              <div className="rounded-2xl border border-line bg-white px-5 py-3"><p className="text-xs text-muted">حالة المتجر</p><p className="mt-1 font-extrabold">{store.status === "active" ? "منشور" : "مسودة — غير منشور"}</p></div>
+              <div><span className="text-sm font-bold text-primary">مساحة التاجر</span><h1 className="mt-2 text-3xl font-black">{({overview:"الرئيسية",orders:"إدارة الطلبات",products:"إدارة المنتجات",setup:"إعداد المتجر",preview:"معاينة المتجر"} as const)[workspaceView] ?? activeMerchantRoute?.label ?? "لوحة التاجر"}</h1><p className="mt-2 text-sm text-muted">{store.name} · {workspaceView==="overview"?"تابع أداء متجرك والمهام اليومية.":workspaceView==="orders"?"راجع الطلبات وحدّث مراحلها التشغيلية.":workspaceView==="products"?"أدر كتالوج المنتجات وحالات النشر.":workspaceView==="preview"?"راجع آخر نسخة معاينة محفوظة.":workspaceView==="setup"?"أكمل بيانات المتجر والهوية والتوصيل.":activeMerchantRoute?.description ?? "إدارة متجرك من مكان واحد."}</p>{store.status === "active" && storefrontHref && <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white p-3"><a href={storefrontHref!} target="_blank" rel="noreferrer" className="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white">زيارة المتجر</a><button type="button" onClick={() => void navigator.clipboard.writeText(storefrontHref!).then(() => setNotice("تم نسخ رابط المتجر." )).catch(() => setError("تعذر نسخ الرابط من المتصفح."))} className="rounded-lg border border-line px-4 py-2.5 text-xs font-bold">نسخ رابط المتجر</button><span dir="ltr" className="min-w-0 break-all text-xs text-muted">{storefrontHref!}</span></div>}</div>
+              <div className="min-w-[170px] rounded-2xl border border-line bg-white px-5 py-3 shadow-sm"><p className="text-[11px] font-bold text-muted">حالة المتجر</p><div className="mt-2 flex items-center gap-2"><span aria-hidden="true" className={`size-2.5 rounded-full ${store.status === "active" ? "bg-emerald-600" : "bg-amber-500"}`} /><p className="text-sm font-extrabold">{store.status === "active" ? "منشور" : "مسودة — غير منشور"}</p></div><p className="mt-1 text-[11px] text-muted">{activeMerchantRoute?.label ?? "مساحة التاجر"}</p></div>
             </div>
             <div className={`matjari-workspace-grid mt-8 ${workspaceNavCollapsed?"is-collapsed":""}`}>
               <div className={workspaceView !== "setup" ? "hidden" : "mb-5 rounded-3xl border border-line bg-white p-5 sm:p-7"}>
@@ -649,8 +670,8 @@ export default function App() {
                 {!publishReadiness?.canPublish && <p className="mt-4 rounded-xl bg-surface p-3 text-xs leading-6 text-muted">لن يتاح النشر حتى تصبح جميع المتطلبات جاهزة.</p>}
               </div>
               <div className={workspaceView !== "setup" ? "hidden" : "rounded-3xl border border-line bg-white p-5 sm:p-7"}>
-                <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-black">قائمة إعداد المتجر</h2><p className="mt-1 text-sm text-muted">يمكنك التوقف والعودة لاحقاً؛ يتم حفظ تقدمك.</p></div><strong className="text-2xl text-primary">{progress?.completionPercent ?? 0}%</strong></div>
-                <div className="mt-5 h-2 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full bg-primary transition-all" style={{width:`${progress?.completionPercent ?? 0}%`}} /></div>
+                <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-black">قائمة إعداد المتجر</h2><p className="mt-1 text-sm text-muted">يمكنك التوقف والعودة لاحقاً؛ يتم حفظ تقدمك.</p></div><strong className="text-2xl text-primary">{safeOnboardingPercent}%</strong></div>
+                <div className="mt-5 h-2 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full bg-primary transition-all" style={{width:`${safeOnboardingPercent}%`}} /></div>
                 <div className="mt-6 grid gap-5 lg:grid-cols-[250px_minmax(0,1fr)]">
                   <nav aria-label="خطوات إعداد المتجر" className="h-fit rounded-2xl border border-line bg-[#fafafa] p-2">
                     {orderedSteps.map((step,index)=><button key={step.stepKey} type="button" onClick={()=>setWorkspaceActiveStep(step.stepKey)}

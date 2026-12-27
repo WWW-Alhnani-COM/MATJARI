@@ -45,8 +45,12 @@ export default function MerchantShippingContactWorkspace({ route, storeId, conta
       });
       if (!response.ok) throw new Error(await responseError(response));
       setMethodValue("");
-      await onRefresh();
-      setNotice("تم حفظ وسيلة التواصل وتحديث بيانات المتجر.");
+      setNotice("تم حفظ وسيلة التواصل بنجاح.");
+      try {
+        await onRefresh();
+      } catch {
+        setError("تم الحفظ، لكن تعذر تحديث القائمة المعروضة. أعد تحميل الصفحة للتحقق من أحدث البيانات.");
+      }
     } catch (cause) { setError(cause instanceof Error ? cause.message : "تعذر حفظ وسيلة التواصل."); }
     finally { setBusy(false); }
   };
@@ -61,8 +65,12 @@ export default function MerchantShippingContactWorkspace({ route, storeId, conta
       });
       if (!response.ok) throw new Error(await responseError(response));
       setRegionName(""); setRegionKey(""); setFee("");
-      await onRefresh();
-      setNotice("تم حفظ منطقة التوصيل وتحديث بيانات المتجر.");
+      setNotice("تم حفظ منطقة التوصيل بنجاح.");
+      try {
+        await onRefresh();
+      } catch {
+        setError("تم الحفظ، لكن تعذر تحديث القائمة المعروضة. أعد تحميل الصفحة للتحقق من أحدث البيانات.");
+      }
     } catch (cause) { setError(cause instanceof Error ? cause.message : "تعذر حفظ منطقة التوصيل."); }
     finally { setBusy(false); }
   };

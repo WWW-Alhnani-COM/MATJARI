@@ -86,6 +86,13 @@ function SeoWorkspace() {
   const descriptionLength = description.trim().length;
   const pageLabels: Record<string, string> = { home: "الصفحة الرئيسية", catalog: "صفحة المنتجات", product: "تفاصيل المنتج", category: "صفحة التصنيف" };
   const pageLabel = pageLabels[page] ?? "الصفحة";
+  const resetDraft = () => {
+    setPage("home");
+    setTitle("");
+    setDescription("");
+    setSlug("");
+    setRobots("index,follow");
+  };
 
   return (
     <section className="space-y-6" aria-labelledby="merchant-seo-title">
@@ -101,7 +108,7 @@ function SeoWorkspace() {
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(300px,0.8fr)]">
         <section className="space-y-4 rounded-2xl border border-line bg-white p-5">
-          <h2 className="font-black">بيانات الصفحة</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-black">بيانات الصفحة</h2><button type="button" onClick={resetDraft} className="rounded-xl border border-line px-3 py-2 text-xs font-bold text-muted hover:border-primary hover:text-primary">مسح المعاينة</button></div>
           <label className="block space-y-2 text-sm font-bold">الصفحة
             <select value={page} onChange={event => setPage(event.target.value)} className="w-full rounded-xl border border-line px-3 py-3 font-normal">
               <option value="home">الصفحة الرئيسية</option><option value="catalog">صفحة المنتجات</option><option value="product">تفاصيل المنتج</option><option value="category">صفحة التصنيف</option>
@@ -127,7 +134,7 @@ function SeoWorkspace() {
         <section className="space-y-4">
           <div className="rounded-2xl border border-line bg-white p-5">
             <h2 className="font-black">معاينة نتيجة البحث</h2>
-            <div className="mt-4 rounded-xl border border-line p-4">
+            <div className="mt-4 rounded-xl border border-line p-4" aria-live="polite">
               <p className="truncate text-sm text-emerald-800" dir="ltr">{slug || "مسار الصفحة غير محدد"}</p>
               <p className="mt-1 text-xs text-muted">{pageLabel} · توجيه الفهرسة المقترح: <span dir="ltr">{robots}</span></p>
               <p className="mt-1 text-lg font-medium text-blue-800">{title || "عنوان الصفحة سيظهر هنا"}</p>
